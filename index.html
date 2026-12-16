@@ -50,6 +50,10 @@
   .agenda-fixbox-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; margin-bottom: 2px; }
   .agenda-item-title { font-size: 16px; font-weight: 700; color: var(--navy); line-height: 1.4; }
   .agenda-suggestions { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  .agenda-shots { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+  .agenda-shots figure { margin: 0; flex: 0 0 76px; cursor: pointer; }
+  .agenda-shots img { width: 76px; aspect-ratio: 9 / 14; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); display: block; }
+  .agenda-shots figcaption { font-size: 11px; color: var(--muted); text-align: center; margin-top: 3px; font-weight: 600; }
   .agenda-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; position: sticky; bottom: 12px; z-index: 50; background: rgba(248,250,252,0.92); backdrop-filter: blur(6px); padding: 8px; border-radius: 14px; box-shadow: 0 8px 24px rgba(11,31,58,0.14); }
   .agenda-actions button { white-space: nowrap; font-size: 14px; padding: 12px 8px; }
   .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.5; white-space: nowrap; vertical-align: middle; }
@@ -202,6 +206,8 @@
   .thumb-add .plus { font-size: 28px; line-height: 1; font-weight: 400; }
   .shot-count { color: var(--muted); font-weight: 400; font-size: 13px; }
   .shot-actions { display: flex; gap: 16px; margin-top: 8px; }
+  .thumb-move { display: flex; justify-content: center; gap: 4px; margin-top: 2px; }
+  .thumb-move button { border: 1px solid var(--border); background: white; border-radius: 6px; width: 28px; height: 22px; font-size: 15px; line-height: 1; color: var(--muted); cursor: pointer; }
   .thumb-name { width: 100%; border: none; background: transparent; text-align: center; font-size: 11px; color: var(--muted); margin-top: 4px; padding: 2px 0; font-weight: 600; resize: none; overflow: hidden; field-sizing: content; min-height: 16px; font-family: inherit; line-height: 1.35; }
   .thumb-name:focus { outline: none; color: var(--navy); border-bottom: 1px solid var(--teal); }
   .drag-hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
@@ -704,11 +710,22 @@ function addScreenshot(kind, dataUrl) {
     saveDraftSoon();
   });
 }
+function moveScreenshot(kind, i, dir) {
+  const list = kind === "proposed" ? proposedScreenshots : currentScreenshots;
+  const names = kind === "proposed" ? proposedNames : currentNames;
+  const to = i + dir;
+  if (to < 0 || to >= list.length) return;
+  [list[i], list[to]] = [list[to], list[i]];
+  [names[i], names[to]] = [names[to] || "", names[i] || ""];
+  if (kind === "proposed") renderProposedPreviews(); else renderScreenshotPreviews();
+  saveDraftSoon();
+}
 function thumbHTML(kind, src, i) {
   return `<div class="thumb" data-kind="${kind}" data-index="${i}">
     <div class="thumb-img"><img src="${escapeHTML(src)}" alt="Screenshot ${i + 1}" draggable="false"></div>
     <button type="button" class="thumb-remove" aria-label="Remove screenshot ${i + 1}" onclick="removeScreenshot('${kind}', ${i})">×</button>
     <textarea class="thumb-name" rows="1" placeholder="Step name" onchange="setStepName('${kind}', ${i}, this.value)" onclick="event.stopPropagation()">${escapeHTML((kind === "proposed" ? proposedNames : currentNames)[i] || "")}</textarea>
+    <div class="thumb-move"><button type="button" aria-label="Move left" onclick="event.stopPropagation(); moveScreenshot('${kind}', ${i}, -1)">‹</button><button type="button" aria-label="Move right" onclick="event.stopPropagation(); moveScreenshot('${kind}', ${i}, 1)">›</button></div>
   </div>`;
 }
 function removeScreenshot(kind, i) {
@@ -761,7 +778,7 @@ function renderThumbGrid(elId, countId, kind, list, inputId) {
   if (!el) return;
   el.innerHTML = list.map((src, i) => thumbHTML(kind, src, i)).join("") +
     `<label class="thumb-add" for="${inputId}"><span class="plus">+</span>Add</label>` +
-    (list.length > 1 ? `<div class="drag-hint" style="grid-column: 1 / -1;">Hold and drag to reorder · tap to enlarge</div>` : "");
+    (list.length > 1 ? `<div class="drag-hint" style="grid-column: 1 / -1;">Hold and drag, or use ‹ › to reorder · tap to enlarge</div>` : "");
   const count = document.getElementById(countId);
   if (count) count.textContent = list.length ? "· " + list.length + (list.length === 1 ? " screenshot" : " screenshots") : "";
   attachThumbDrag(el, kind);
@@ -1280,6 +1297,10 @@ function generateAgenda(scroll = true) {
   const suggestions = generateSimpleSuggestions().filter(t => t !== "No screenshots uploaded.");
   area.innerHTML = `
     <h3>Critique Agenda</h3>
+    ${(currentScreenshots.length || proposedScreenshots.length) ? `<div class="agenda-shots">
+      ${currentScreenshots.map((src, i) => `<figure onclick="openLightbox('current', ${i})"><img src="${escapeHTML(src)}" alt="${escapeHTML(currentNames[i] || "Current design")}">${currentNames[i] ? `<figcaption>${escapeHTML(currentNames[i])}</figcaption>` : ""}</figure>`).join("")}
+      ${proposedScreenshots.map((src, i) => `<figure onclick="openLightbox('proposed', ${i})"><img src="${escapeHTML(src)}" alt="${escapeHTML(proposedNames[i] || "Proposed design")}">${proposedNames[i] ? `<figcaption>${escapeHTML(proposedNames[i])}</figcaption>` : ""}</figure>`).join("")}
+    </div>` : ""}
     ${suggestions.length ? `<div class="agenda-suggestions">${suggestions.map(s => escapeHTML(s)).join(" ")}</div>` : ""}
     ${agenda.length ? agenda.map(item => `
       <div class="agenda-item ${escapeHTML(item.score)}">
@@ -1830,7 +1851,8 @@ function generateReport() {
     </div>
   </header>
   <main>
-    ${(notes || recommendation || docs.length || currentShots.length || proposedShots.length) ? `<section class="context" aria-label="Evaluation context">
+    ${(notes || recommendation || docs.length || currentShots.length || proposedShots.length || reviewDate) ? `<section class="context" aria-label="Evaluation context">
+      ${reviewDate ? `<p><strong>Next review:</strong> ${escapeHTML(reviewDate)}</p>` : ""}
       ${notes ? `<p>${escapeHTML(notes)}</p>` : ""}
       ${docs.length ? `<p><strong>Supporting documents:</strong> ${docs.map((d, i) => d.data ? `<a href="#" onclick="downloadDoc(${i}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</p>` : ""}
       ${recommendation ? `<h2>Recommendation</h2><p>${escapeHTML(recommendation)}</p>` : ""}

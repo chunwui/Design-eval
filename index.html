@@ -768,6 +768,7 @@ function renderThumbGrid(elId, countId, kind, list, inputId) {
 }
 function attachThumbDrag(el, kind) {
   el.querySelectorAll(".thumb").forEach(thumb => {
+    thumb.addEventListener("contextmenu", e => e.preventDefault());
     thumb.addEventListener("pointerdown", event => {
       if (event.target.closest(".thumb-remove") || event.target.closest(".thumb-name")) return;
       const list = kind === "proposed" ? proposedScreenshots : currentScreenshots;
@@ -775,7 +776,7 @@ function attachThumbDrag(el, kind) {
       const startX = event.clientX, startY = event.clientY;
       let active = event.pointerType === "mouse";
       let timer = null;
-      const begin = () => { active = true; thumb.classList.add("dragging"); thumb.style.touchAction = "none"; if (navigator.vibrate) navigator.vibrate(10); };
+      const begin = () => { active = true; thumb.classList.add("dragging"); thumb.style.touchAction = "none"; thumb.style.pointerEvents = "none"; thumb.style.zIndex = "20"; if (navigator.vibrate) navigator.vibrate(10); };
       if (!active) timer = setTimeout(begin, 350);
       const move = e => {
         if (!active) {
@@ -810,13 +811,15 @@ function attachThumbDrag(el, kind) {
         document.removeEventListener("pointerup", up);
         document.removeEventListener("pointercancel", up);
       };
-      const up = () => {
+      const up = e => {
         const wasActive = active;
         cleanup();
         thumb.classList.remove("dragging");
         thumb.style.transform = "";
         thumb.style.touchAction = "";
-        if (event.type === "pointerup" && Math.hypot(event.clientX - startX, event.clientY - startY) < 6 && !thumb.dataset.dragged) {
+        thumb.style.pointerEvents = "";
+        thumb.style.zIndex = "";
+        if (e.type === "pointerup" && Math.hypot(e.clientX - startX, e.clientY - startY) < 6 && !thumb.dataset.dragged) {
           openLightbox(kind, Number(thumb.dataset.index));
         } else if (wasActive) {
           if (kind === "proposed") renderProposedPreviews(); else renderScreenshotPreviews();
@@ -1831,8 +1834,8 @@ function generateReport() {
       ${notes ? `<p>${escapeHTML(notes)}</p>` : ""}
       ${docs.length ? `<p><strong>Supporting documents:</strong> ${docs.map((d, i) => d.data ? `<a href="#" onclick="downloadDoc(${i}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</p>` : ""}
       ${recommendation ? `<h2>Recommendation</h2><p>${escapeHTML(recommendation)}</p>` : ""}
-      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map(src => `<img src="${escapeHTML(src)}" alt="Current design">`).join("")}` : ""}
-      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map(src => `<img src="${escapeHTML(src)}" alt="Proposed design">`).join("")}` : ""}
+      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.currentNames || [])[i] || "Current design")}">${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}</figure>`).join("")}` : ""}
+      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.proposedNames || [])[i] || "Proposed design")}">${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}</figure>`).join("")}` : ""}
     </section>` : ""}
     <section aria-label="Scorecard">
       <div class="scorecard">

@@ -16,7 +16,7 @@
     --card: #FFFFFF;
     --border: #E2E8F0;
     --text: #0F172A;
-    --muted: #64748B;
+    --muted: #475569;
   }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
@@ -38,11 +38,12 @@
   .criteria-item:last-child, .eval-row:last-child { border-bottom: none; }
   .score-btns { display: flex; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
   .score-btns button { padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; min-height: 36px; }
-  .score-btns button.pass { background: #ECFDF5; color: var(--green); border: 1px solid #A7F3D0; }
-  .score-btns button.fail { background: #FEF2F2; color: var(--red); border: 1px solid #FECACA; }
-  .score-btns button.mixed { background: #FFFBEB; color: var(--amber); border: 1px solid #FDE68A; }
+  .score-btns button.pass { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+  .score-btns button.fail { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+  .score-btns button.mixed { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
   .score-btns button.selected { outline: 2px solid currentColor; font-weight: 700; }
-  textarea, input[type="text"] { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 14px; margin-top: 4px; }
+  textarea, input[type="text"], input[type="date"] { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 14px; margin-top: 4px; }
+  .field-label { display: block; margin-top: 8px; font-size: 13px; font-weight: 600; }
   .agenda-item { padding: 12px; margin-bottom: 8px; border-radius: 8px; border-left: 4px solid var(--amber); background: #FFFBEB; }
   .agenda-item.fail { border-left-color: var(--red); background: #FEF2F2; }
   .tag-research { background: #DBEAFE; color: #1D4ED8; }
@@ -100,6 +101,8 @@
       <textarea id="project-notes" rows="2" placeholder="What are we reviewing?"></textarea>
       <label style="display:block; margin-top:12px;">UX Team Recommendation (optional)</label>
       <textarea id="recommendation" rows="3" placeholder="What should be done next? Key recommendations for stakeholders."></textarea>
+      <label for="next-review" style="display:block; margin-top:12px;">Next review (optional)</label>
+      <input type="date" id="next-review">
       <label style="display:block; margin-top:12px;">Current Design Screenshots</label>
       <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap;">
         <input type="file" id="screenshot" accept="image/*" multiple onchange="previewScreenshots(event)" style="flex:1; min-width:180px;">
@@ -263,6 +266,7 @@ function clearForm() {
   document.getElementById("project-name").value = "";
   document.getElementById("project-notes").value = "";
   document.getElementById("recommendation").value = "";
+  document.getElementById("next-review").value = "";
   document.getElementById("screenshot").value = "";
   document.getElementById("proposed-screenshot").value = "";
   document.getElementById("supporting-docs").value = "";
@@ -552,7 +556,11 @@ function startScoring() {
             <button class="fail" onclick="setScore(this.closest('.eval-row').dataset.id,'fail', this)">Fail</button>
             <button class="mixed" onclick="setScore(this.closest('.eval-row').dataset.id,'mixed', this)">Mixed</button>
           </div>
+          <label class="field-label" for="comment-${escapeHTML(c.id)}">Comment</label>
           <textarea placeholder="Comment" rows="4" id="comment-${escapeHTML(c.id)}" style="min-height:80px;"></textarea>
+          <label class="field-label" for="fix-${escapeHTML(c.id)}">Recommended fix</label>
+          <textarea rows="2" id="fix-${escapeHTML(c.id)}" style="min-height:60px;"></textarea>
+          <label class="field-label" for="research-${escapeHTML(c.id)}">Research note (optional)</label>
           <textarea placeholder="Research note (optional)" rows="1" id="research-${escapeHTML(c.id)}" style="margin-top:4px; font-size:13px;"></textarea>
         </div>
       `).join("")}
@@ -611,11 +619,14 @@ function generateAgenda() {
   const recEl = document.getElementById("recommendation");
   const notes = notesEl ? notesEl.value : "";
   const recommendation = recEl ? recEl.value : "";
+  const nextReviewEl = document.getElementById("next-review");
+  const nextReview = nextReviewEl ? nextReviewEl.value : "";
   const results = selected.map(c => ({
     ...c,
     score: currentScores[c.id]?.score || "unscored",
     comment: document.getElementById("comment-" + c.id)?.value || "",
-    researchNote: document.getElementById("research-" + c.id)?.value || ""
+    researchNote: document.getElementById("research-" + c.id)?.value || "",
+    recommendedFix: document.getElementById("fix-" + c.id)?.value || ""
   }));
   const agenda = results.filter(r => r.score === "fail" || r.score === "mixed");
 
@@ -640,7 +651,8 @@ function generateAgenda() {
   window._pendingEval = { 
     project, 
     notes, 
-    recommendation, 
+    recommendation,
+    nextReview,
     results, 
     agenda: agenda.map(item => ({ title: item.title, score: item.score, comment: item.comment })),
     date: new Date().toISOString(), 
@@ -673,6 +685,7 @@ function saveEvaluation() {
   document.getElementById("project-name").value = "";
   document.getElementById("project-notes").value = "";
   document.getElementById("recommendation").value = "";
+  document.getElementById("next-review").value = "";
   document.getElementById("screenshot").value = "";
   document.getElementById("screenshot-preview").innerHTML = "";
   document.getElementById("scoring-area").classList.add("hidden");
@@ -693,6 +706,7 @@ function editEvaluation(idx) {
   document.getElementById("project-name").value = e.project || "";
   document.getElementById("project-notes").value = e.notes || "";
   document.getElementById("recommendation").value = e.recommendation || "";
+  document.getElementById("next-review").value = e.nextReview || "";
   currentScreenshots = e.screenshots || (Array.isArray(e.screenshot) ? e.screenshot : (e.screenshot ? [e.screenshot] : []));
   proposedScreenshots = e.proposed || [];
   supportingDocs = e.supportingDocs || [];
@@ -713,6 +727,8 @@ function editEvaluation(idx) {
     e.results.forEach(r => {
       const ta = document.getElementById("comment-" + r.id);
       if (ta && r.comment) ta.value = r.comment;
+      const fix = document.getElementById("fix-" + r.id);
+      if (fix) fix.value = r.recommendedFix || "";
       const rn = document.getElementById("research-" + r.id);
       if (rn && r.researchNote) rn.value = r.researchNote;
     });
@@ -758,15 +774,151 @@ function generateReportFromHistory(idx) {
 function generateReport() {
   if (!window._pendingEval) return;
   const e = window._pendingEval;
-  const fails = e.results.filter(r => r.score === "fail");
-  const mixed = e.results.filter(r => r.score === "mixed");
-  const passes = e.results.filter(r => r.score === "pass");
+  const results = (e.results || []).map((r, i) => Object.assign({ _i: i }, r));
+  const rank = { fail: 0, mixed: 1, pass: 2, unscored: 3 };
+
+  function isDss(r) {
+    return r.cat === "DSS — Accessibility" || String(r.id || "").indexOf("dss-") === 0;
+  }
+
+  function dssSourceUrl(r) {
+    const found = String(r.desc || "").match(/https:\/\/info\.standards\.tech\.gov\.sg\/control-catalog\/dss\/(?:wp|wo|wu|wr)\//);
+    if (found) return found[0];
+    const id = String(r.id || "");
+    if (id.indexOf("dss-wp-") === 0) return "https://info.standards.tech.gov.sg/control-catalog/dss/wp/";
+    if (id.indexOf("dss-wo-") === 0) return "https://info.standards.tech.gov.sg/control-catalog/dss/wo/";
+    if (id.indexOf("dss-wu-") === 0) return "https://info.standards.tech.gov.sg/control-catalog/dss/wu/";
+    if (id.indexOf("dss-wr-") === 0) return "https://info.standards.tech.gov.sg/control-catalog/dss/wr/";
+    return "";
+  }
+
+  function criterionNameHTML(r) {
+    const title = String(r.title || "");
+    const url = dssSourceUrl(r);
+    const match = title.match(/^([A-Z]{2}-\d+)\s*:\s*([\s\S]*)$/);
+    if (url && match) {
+      return `<a class="dss-link" href="${escapeHTML(url)}">${escapeHTML(match[1])}</a>: ${escapeHTML(match[2])}`;
+    }
+    return escapeHTML(title);
+  }
+
+  function byImpact(a, b) {
+    const scoreDiff = (rank[a.score] ?? 9) - (rank[b.score] ?? 9);
+    if (scoreDiff) return scoreDiff;
+    const dssDiff = (isDss(a) ? 0 : 1) - (isDss(b) ? 0 : 1);
+    if (dssDiff) return dssDiff;
+    return a._i - b._i;
+  }
+
+  function scoreClass(score) {
+    if (score === "fail") return "r-fail";
+    if (score === "mixed") return "r-mixed";
+    if (score === "pass") return "r-pass";
+    return "muted";
+  }
+
+  function rowClass(score) {
+    if (score === "fail") return "fail-row";
+    if (score === "mixed") return "mixed-row";
+    if (score === "pass") return "pass-row";
+    return "";
+  }
+
+  function countText(items) {
+    const fails = items.filter(r => r.score === "fail").length;
+    const mixed = items.filter(r => r.score === "mixed").length;
+    const passes = items.filter(r => r.score === "pass").length;
+    const unscored = items.filter(r => r.score !== "fail" && r.score !== "mixed" && r.score !== "pass").length;
+    const parts = [];
+    if (fails) parts.push(fails === 1 ? "1 fail" : fails + " fails");
+    if (mixed) parts.push(mixed + " mixed");
+    if (passes) parts.push(passes === 1 ? "1 pass" : passes + " passes");
+    if (unscored) parts.push(unscored === 1 ? "1 unscored" : unscored + " unscored");
+    return items.length + (parts.length ? " · " + parts.join(", ") : "");
+  }
+
+  function formatNextReview(value) {
+    const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    if (!match) return value ? String(value) : "not set";
+    const month = months[Number(match[2]) - 1];
+    const day = Number(match[3]);
+    if (!month || !day) return String(value);
+    return day + " " + month + " " + match[1];
+  }
+
+  function noteHTML(r) {
+    if (r.score === "fail" || r.score === "mixed") return "See Priority Issues";
+    const parts = [];
+    if (String(r.comment || "").trim()) parts.push(escapeHTML(r.comment));
+    if (String(r.researchNote || "").trim()) parts.push("Research: " + escapeHTML(r.researchNote));
+    return parts.join("<br>");
+  }
+
+  function issueBody(item) {
+    let html = "";
+    if (String(item.comment || "").trim()) html += `<p style="margin:6px 0 0;">${escapeHTML(item.comment)}</p>`;
+    if (String(item.researchNote || "").trim()) html += `<p style="margin:6px 0 0;">Research: ${escapeHTML(item.researchNote)}</p>`;
+    if (String(item.recommendedFix || "").trim()) {
+      html += `<p class="fix"><strong>Recommended fix:</strong> ${escapeHTML(item.recommendedFix)}</p>`;
+    }
+    return html;
+  }
+
+  const fails = results.filter(r => r.score === "fail").sort(byImpact);
+  const mixed = results.filter(r => r.score === "mixed").sort(byImpact);
+  const passes = results.filter(r => r.score === "pass");
+  const priority = fails.concat(mixed);
+
+  const categories = [];
+  function addCategory(cat) {
+    if (categories.indexOf(cat) === -1 && results.some(r => (r.cat || "Custom") === cat)) categories.push(cat);
+  }
+  addCategory("DSS — Accessibility");
+  const seenCats = {};
+  LIBRARY.forEach(c => {
+    if (!seenCats[c.cat]) {
+      seenCats[c.cat] = true;
+      addCategory(c.cat);
+    }
+  });
+  results.forEach(r => addCategory(r.cat || "Custom"));
+
+  const grouped = categories.map(cat => {
+    const items = results.filter(r => (r.cat || "Custom") === cat).sort((a, b) => (rank[a.score] ?? 9) - (rank[b.score] ?? 9) || a._i - b._i);
+    return { cat, items, count: countText(items) };
+  });
+
+  const tableRows = grouped.map(group => `
+      <tr class="cat-row"><th colspan="3" scope="colgroup">${escapeHTML(group.cat)} <span class="cat-count">${escapeHTML(group.count)}</span></th></tr>
+      ${group.items.map(r => `
+      <tr class="${rowClass(r.score)}">
+        <td>${criterionNameHTML(r)}</td>
+        <td class="${scoreClass(r.score)}" style="text-transform:capitalize; font-weight:600;">${escapeHTML(r.score)}</td>
+        <td${r.score === "fail" || r.score === "mixed" ? ' class="muted"' : ""}>${noteHTML(r)}</td>
+      </tr>`).join("")}
+  `).join("");
+
+  const cards = grouped.map(group => `
+    <h3 class="cat">${escapeHTML(group.cat)} <span class="cat-count">${escapeHTML(group.count)}</span></h3>
+    ${group.items.map(r => {
+      const note = noteHTML(r);
+      return `
+    <div class="crit-card ${rowClass(r.score)}">
+      <div class="name">${criterionNameHTML(r)}</div>
+      <div class="res ${scoreClass(r.score)}">${escapeHTML(r.score)}</div>
+      ${note ? `<div class="note${r.score === "fail" || r.score === "mixed" ? " muted" : ""}">${note}</div>` : ""}
+    </div>`;
+    }).join("")}
+  `).join("");
 
   const reportWindow = window.open("", "_blank");
   reportWindow.document.write(`
     <!DOCTYPE html>
-    <html>
+    <html lang="en">
     <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
       <title>UX Review — ${escapeHTML(e.project)}</title>
       <style>
         body { font-family: system-ui, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; color: #1E293B; }
@@ -792,6 +944,35 @@ function generateReport() {
         img { max-width: 100%; border-radius: 8px; margin: 12px 0; border: 1px solid #E2E8F0; }
         .print-btn { margin: 20px 0; padding: 10px 16px; background: #0D9488; color: white; border: none; border-radius: 6px; cursor: pointer; }
         @media print { .print-btn { display: none; } }
+        :root { --muted: #475569; }
+        .meta { color: var(--muted); }
+        .muted { color: var(--muted); }
+        .r-fail { color: #B91C1C; }
+        .r-mixed { color: #B45309; }
+        .r-pass { color: #047857; }
+        .print-btn { background: #0F766E; }
+        .a11y-tag { display: inline-block; font-size: 12px; font-weight: 600; line-height: 1.4; padding: 1px 8px; border-radius: 999px; background: #FCE7F3; color: #BE185D; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
+        .fix { margin: 6px 0 0; }
+        a.dss-link { color: #0269D0; text-decoration: underline; text-underline-offset: 2px; }
+        a.dss-link:hover { color: #014F9E; }
+        a.dss-link:focus-visible, .print-btn:focus-visible { outline: 2px solid #0269D0; outline-offset: 2px; }
+        tr.cat-row th { background: #F1F5F9; color: #0F2850; font-size: 15px; border-bottom: 1px solid #E2E8F0; }
+        .cat-count { font-weight: 400; color: var(--muted); }
+        .cards { display: none; }
+        .next-review { color: #1E293B; font-size: 14px; font-weight: 600; margin-top: 32px; }
+        @media (max-width: 599px) {
+          body { margin: 20px auto; }
+          table.results { display: none; }
+          .cards { display: block; margin-top: 12px; }
+          .cards h3.cat { background: #F1F5F9; color: #0F2850; font-size: 15px; margin: 16px 0 8px; padding: 8px; border-radius: 6px; }
+          .crit-card { border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px; margin: 8px 0; }
+          .crit-card .name { font-weight: 600; }
+          .crit-card .res { font-weight: 600; text-transform: capitalize; margin-top: 6px; }
+          .crit-card .note { margin-top: 4px; }
+          .crit-card.fail-row { border-left: 4px solid #DC2626; }
+          .crit-card.mixed-row { border-left: 4px solid #D97706; }
+          .crit-card.pass-row { border-left: 4px solid #059669; }
+        }
       </style>
     </head>
     <body>
@@ -804,7 +985,7 @@ function generateReport() {
         <span><span class="dot dot-pass"></span> Pass — Meets criteria</span>
       </div>
       ${e.supportingDocs && e.supportingDocs.length ? `<p><strong>Supporting Documents:</strong> ${e.supportingDocs.map(d => escapeHTML(d.name)).join(", ")}</p>` : ""}
-      ${e.notes ? `<p>${escapeHTML(e.notes)}</p>` : ""}
+      ${String(e.notes || "").trim() ? `<p>${escapeHTML(e.notes)}</p>` : ""}
       ${e.screenshots && e.screenshots.length ? `<h3>Current Design</h3>${e.screenshots.map(src => `<img src="${escapeHTML(src)}" alt="Current design" style="max-width:100%; margin:8px 0;">`).join("")}` : ""}
       ${e.proposed && e.proposed.length ? `<h3>Proposed Design</h3>${e.proposed.map(src => `<img src="${escapeHTML(src)}" alt="Proposed design" style="max-width:100%; margin:8px 0;">`).join("")}` : ""}
 
@@ -812,47 +993,48 @@ function generateReport() {
         <strong>Overall:</strong> ${fails.length} clear fail${fails.length === 1 ? "" : "s"} · ${mixed.length} mixed · ${passes.length} pass${passes.length === 1 ? "" : "es"}
       </div>
 
-      ${e.recommendation ? `
+      ${String(e.recommendation || "").trim() ? `
         <h2>UX Team Recommendation</h2>
         <div class="summary" style="border-left:4px solid #0D9488;">${escapeHTML(e.recommendation)}</div>
       ` : ""}
 
+      ${priority.length ? `
       <h2>Priority Issues for Stakeholders</h2>
-      ${fails.length || mixed.length ? [...fails, ...mixed].map(item => `
+      ${priority.map(item => `
         <div class="issue ${escapeHTML(item.score)}">
-          <strong>${escapeHTML(item.title)}</strong> — <span style="text-transform:capitalize;">${escapeHTML(item.score)}</span>
-          ${item.comment ? `<p style="margin:6px 0 0;">${escapeHTML(item.comment)}</p>` : ""}
+          <strong>${criterionNameHTML(item)}</strong> — <span class="${scoreClass(item.score)}" style="text-transform:capitalize;">${escapeHTML(item.score)}</span>${isDss(item) ? '<span class="a11y-tag">Accessibility · compliance</span>' : ""}
+          ${issueBody(item)}
         </div>
-      `).join("") : "<p>No significant issues identified.</p>"}
+      `).join("")}
+      ` : ""}
 
+      ${results.length ? `
       <h2>Full Criteria Results</h2>
-      <table>
-        <tr><th>Criterion</th><th>Result</th><th>Notes</th></tr>
-        ${e.results.map(r => `
-          <tr class="${r.score === 'fail' ? 'fail-row' : r.score === 'mixed' ? 'mixed-row' : r.score === 'pass' ? 'pass-row' : ''}">
-            <td>${escapeHTML(r.title)}${r.researchNote ? `<br><small style="color:#0F766E;">Research: ${escapeHTML(r.researchNote)}</small>` : ""}</td>
-            <td style="text-transform:capitalize; font-weight:600; color:${r.score === 'fail' ? '#DC2626' : r.score === 'mixed' ? '#D97706' : r.score === 'pass' ? '#059669' : '#64748B'};">${escapeHTML(r.score)}</td>
-            <td>${escapeHTML(r.comment || "")}</td>
-          </tr>
-        `).join("")}
+      <table class="results">
+        <tbody>
+          <tr><th scope="col">Criterion</th><th scope="col">Result</th><th scope="col">Notes</th></tr>
+          ${tableRows}
+        </tbody>
       </table>
+      <div class="cards">${cards}</div>
+      ` : ""}
 
       <h2>Recommended Focus Areas</h2>
       ${fails.length ? `
-        <h3 style="color:#DC2626; margin-top:16px;">Address (Fails)</h3>
+        <h3 style="color:#B91C1C; margin-top:16px;">Address (Fails)</h3>
         <ul style="margin:8px 0 16px 0;">
-          ${fails.map(f => `<li style="margin-bottom:8px;"><strong>${escapeHTML(f.title)}</strong>${f.comment ? `<div style="color:#64748B; margin-top:2px;">${escapeHTML(f.comment)}</div>` : ""}</li>`).join("")}
+          ${fails.map(f => `<li style="margin-bottom:8px;"><strong>${criterionNameHTML(f)}</strong></li>`).join("")}
         </ul>
       ` : ""}
       ${mixed.length ? `
-        <h3 style="color:#D97706; margin-top:16px;">Clarify (Mixed)</h3>
+        <h3 style="color:#B45309; margin-top:16px;">Clarify (Mixed)</h3>
         <ul style="margin:8px 0 16px 0;">
-          ${mixed.map(m => `<li style="margin-bottom:8px;"><strong>${escapeHTML(m.title)}</strong>${m.comment ? `<div style="color:#64748B; margin-top:2px;">${escapeHTML(m.comment)}</div>` : ""}</li>`).join("")}
+          ${mixed.map(m => `<li style="margin-bottom:8px;"><strong>${criterionNameHTML(m)}</strong></li>`).join("")}
         </ul>
       ` : ""}
       <p style="margin-top:16px; padding:12px; background:#F8FAFC; border-radius:6px; border-left:4px solid #0D9488;">Re-evaluate updated designs against the same criteria before the next stakeholder review.</p>
 
-      <p style="color:#64748B; font-size:13px; margin-top:32px;">Generated by Eval Loop · Human judgment remains primary</p>
+      <p class="next-review">Next review: ${escapeHTML(formatNextReview(e.nextReview))}</p>
     </body>
     </html>
   `);
@@ -896,7 +1078,7 @@ function renderHistory() {
     const mixed = e.results.filter(r => r.score === "mixed").length;
     const passes = e.results.filter(r => r.score === "pass").length;
     const scoreBadge = (score) => {
-      const colors = { pass: "background:#ECFDF5;color:#059669;", fail: "background:#FEF2F2;color:#DC2626;", mixed: "background:#FFFBEB;color:#D97706;", unscored: "background:#F1F5F9;color:#64748B;" };
+      const colors = { pass: "background:#ECFDF5;color:#047857;", fail: "background:#FEF2F2;color:#B91C1C;", mixed: "background:#FFFBEB;color:#B45309;", unscored: "background:#F1F5F9;color:#475569;" };
       return `<span style="display:inline-block; padding:2px 10px; border-radius:12px; font-size:12px; font-weight:600; text-transform:capitalize; ${colors[score] || colors.unscored}">${escapeHTML(score)}</span>`;
     };
     return `<div class="card">
@@ -925,6 +1107,7 @@ function renderHistory() {
                 <div style="font-weight:500;">${escapeHTML(r.title)}</div>
                 ${r.researchNote ? `<div style="font-size:12px; color:#0F766E; margin-top:2px;">Research: ${escapeHTML(r.researchNote)}</div>` : ""}
                 ${r.comment ? `<div class="muted" style="margin-top:2px;">${escapeHTML(r.comment)}</div>` : ""}
+                ${r.recommendedFix ? `<div class="muted" style="margin-top:2px;"><b>Recommended fix:</b> ${escapeHTML(r.recommendedFix)}</div>` : ""}
               </div>
               <div style="margin-left:12px;">${scoreBadge(r.score)}</div>
             </div>

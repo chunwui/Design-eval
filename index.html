@@ -498,6 +498,7 @@ function restoreDraft() {
   supportingDocs = d.supportingDocs || [];
   currentScreenshots = d.screenshots || []; proposedScreenshots = d.proposed || [];
   renderSelected(); renderCriteriaSelector(); renderDocsList();
+  window._draftFields = d.fields || {};
   if (d.scoringStarted && selected.length && d.project) {
     startScoring(true);
     Object.entries(d.fields || {}).forEach(([id, f]) => {
@@ -890,6 +891,15 @@ function startScoring(restoring = false) {
     </div>
   `;
   updateScoreProgress();
+  if (window._draftFields) {
+    Object.entries(window._draftFields).forEach(([id, f]) => {
+      const setF = (fid, v) => { const el = document.getElementById(fid); if (el && v) el.value = v; };
+      setF("comment-" + id, f.comment); setF("fix-" + id, f.fix); setF("research-" + id, f.research);
+      if (f.research) { const r = document.getElementById("research-wrap-" + id); if (r) r.classList.remove("hidden"); }
+    });
+    restoreScoreButtons();
+    updateScoreProgress();
+  }
   document.getElementById("start-bar").classList.add("hidden");
   if (!restoring) area.scrollIntoView({ behavior: "smooth", block: "start" });
   saveDraftSoon();

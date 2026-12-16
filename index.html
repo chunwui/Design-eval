@@ -953,6 +953,7 @@ async function addCustomCriterion() {
   if (!result) return;
   selected.push({ id: "custom-" + Date.now(), title: result.title, desc: result.desc, cat: result.cat || "Custom" });
   renderSelected();
+  syncAfterCriteriaChange();
 }
 
 function startScoring(restoring = false) {
@@ -982,14 +983,14 @@ function startScoring(restoring = false) {
             </div>
           </div>
           <label class="field-label" for="comment-${escapeHTML(c.id)}">Comment</label>
-          <textarea placeholder="What did you observe?" rows="2" id="comment-${escapeHTML(c.id)}" oninput="saveDraftSoon()"></textarea>
+          <textarea placeholder="What did you observe?" rows="2" id="comment-${escapeHTML(c.id)}" oninput="saveDraftSoon(); refreshAgendaSoon()"></textarea>
           <div id="fix-wrap-${escapeHTML(c.id)}" class="hidden">
             <label class="field-label" for="fix-${escapeHTML(c.id)}">Recommended fix</label>
-            <textarea rows="2" id="fix-${escapeHTML(c.id)}" oninput="saveDraftSoon()"></textarea>
+            <textarea rows="2" id="fix-${escapeHTML(c.id)}" oninput="saveDraftSoon(); refreshAgendaSoon()"></textarea>
           </div>
           <button type="button" class="research-toggle" onclick="document.getElementById('research-wrap-${escapeHTML(c.id)}').classList.toggle('hidden')">+ Research note</button>
           <div id="research-wrap-${escapeHTML(c.id)}" class="hidden">
-            <textarea placeholder="Research note (optional)" rows="1" id="research-${escapeHTML(c.id)}" style="margin-top:4px; font-size:13px;" oninput="saveDraftSoon()"></textarea>
+            <textarea placeholder="Research note (optional)" rows="1" id="research-${escapeHTML(c.id)}" style="margin-top:4px; font-size:13px;" oninput="saveDraftSoon(); refreshAgendaSoon()"></textarea>
           </div>
         </div>
       `).join("")}
@@ -1059,11 +1060,19 @@ function updateScoreProgress() {
   const scored = selected.filter(c => currentScores[c.id]?.score).length;
   el.textContent = scored + " of " + selected.length + " scored";
 }
+let agendaRefreshTimer = null;
+function refreshAgendaSoon() {
+  const agenda = document.getElementById("agenda-area");
+  if (!agenda || agenda.classList.contains("hidden")) return;
+  clearTimeout(agendaRefreshTimer);
+  agendaRefreshTimer = setTimeout(() => generateAgenda(false), 400);
+}
 function setPriority(id, priority, btn) {
   currentScores[id] = { ...(currentScores[id] || {}), priority };
   btn.parentElement.querySelectorAll("button").forEach(b => b.classList.remove("selected"));
   btn.classList.add("selected");
   saveDraftSoon();
+  refreshAgendaSoon();
 }
 function setScore(id, score, btn) {
   currentScores[id] = { ...(currentScores[id] || {}), score };
@@ -1075,6 +1084,7 @@ function setScore(id, score, btn) {
   if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass");
   updateScoreProgress();
   saveDraftSoon();
+  refreshAgendaSoon();
 }
 
 function generateSimpleSuggestions() {
@@ -1144,7 +1154,7 @@ function generateAgenda(scroll = true) {
         <div class="agenda-fixbox"><div class="agenda-fixbox-label">Comment</div>${escapeHTML(item.comment)}</div>
       </div>`).join("")}` : ""}
     <div class="agenda-actions">
-      <button class="primary" onclick="saveEvaluation()">Save Evaluation</button>
+      <button class="primary" onclick="saveEvaluation()">Save</button>
       <button class="secondary" onclick="generateReport()">Report</button>
     </div>
   `;

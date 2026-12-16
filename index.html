@@ -2109,7 +2109,7 @@ function renderHistory() {
     return;
   }
   const groups = groupEvaluations();
-  if (historyProjectFilter && !groups.some(g => g.project === historyProjectFilter)) historyProjectFilter = "";
+  if (historyProjectFilter && !groups.some(g => g.project.trim().toLowerCase() === historyProjectFilter.trim().toLowerCase())) historyProjectFilter = "";
   const filterEl = document.getElementById("project-filter");
   if (filterEl) {
     const item = (project, label, count) => `<button type="button" class="project-menu-item ${historyProjectFilter === project ? "on" : ""}" data-filter-item="1" data-project="${escapeHTML(project)}"><span class="project-menu-name">${escapeHTML(label)} ${historyProjectFilter === project ? '<span class="project-menu-check">✓</span>' : ""}</span><span class="project-menu-count">${count} review${count === 1 ? "" : "s"}</span></button>`;
@@ -2124,7 +2124,7 @@ function renderHistory() {
   document.querySelectorAll("[data-filter-item]").forEach(btn => {
     btn.addEventListener("click", e => { e.stopPropagation(); setProjectFilter(btn.dataset.project); });
   });
-  const visibleGroups = historyProjectFilter ? groups.filter(g => g.project === historyProjectFilter) : groups;
+  const visibleGroups = historyProjectFilter ? groups.filter(g => g.project.trim().toLowerCase() === historyProjectFilter.trim().toLowerCase()) : groups;
   const historyEntries = visibleGroups.flatMap(group =>
     group.items.map((item, pos) => ({ ...item, group, showHead: pos === 0 && group.items.length > 1 })));
   el.innerHTML = historyEntries.map(({ e, idx, group, showHead }) => {

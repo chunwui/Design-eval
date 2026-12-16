@@ -57,7 +57,7 @@
   .tag-research { background: #DBEAFE; color: #1D4ED8; }
   .tag-service { background: #D1FAE5; color: #047857; }
   .tag-clarity { background: #FEF3C7; color: #B45309; }
-  .tag-access { background: #FCE7F3; color: #BE185D; }
+  .tag-access { background: #EDE9FE; color: #6D28D9; }
   .tag-consistency { background: #E0E7FF; color: #4338CA; }
   .tag-decision { background: #FED7AA; color: #C2410C; }
   .tag-custom { background: #F1F5F9; color: #475569; }
@@ -95,6 +95,17 @@
   .drop-grid .dropzone { padding: 16px 12px; }
   .drop-grid .drop-icon { font-size: 20px; }
   @media (max-width: 640px) { .drop-grid { grid-template-columns: 1fr; } .eval-section { padding: 16px; } }
+  .drop-grid > div { min-width: 0; }
+  .dropzone { box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere; }
+  .doc-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; min-width: 0; }
+  .doc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .doc-remove { padding: 2px 8px; font-size: 11px; min-height: 24px; flex-shrink: 0; }
+  .history-actions { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; margin-top: 12px; }
+  .history-actions button { font-size: 13px; white-space: nowrap; padding: 8px 12px; }
+  .result-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; }
+  .result-title { font-weight: 600; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+  .score-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; text-transform: capitalize; white-space: nowrap; border: 1px solid currentColor; background: #FFFFFF; }
+  .score-badge.pass { color: #047857; } .score-badge.fail { color: #B91C1C; } .score-badge.mixed { color: #B45309; } .score-badge.unscored { color: #475569; }
   #criteria-selector { max-height: 420px; overflow-y: auto; padding: 0 16px 12px; margin-bottom: 0; }
   .criteria-cat-head { position: sticky; top: 0; background: white; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--navy); padding: 14px 0 6px; z-index: 1; }
   .criteria-pick { display: flex; gap: 10px; align-items: center; padding: 9px 10px; margin: 0 -10px; border-radius: 8px; cursor: pointer; font-size: 14px; min-height: 40px; }
@@ -390,9 +401,9 @@ function renderDocsList() {
     return;
   }
   el.innerHTML = supportingDocs.map((d, i) => `
-    <div style="display:flex; align-items:center; gap:8px; padding:4px 0;">
-      <span>📄 ${escapeHTML(d.name)}</span>
-      <button class="secondary" style="padding:2px 8px; font-size:11px; min-height:24px;" onclick="supportingDocs.splice(${i},1); renderDocsList();">Remove</button>
+    <div class="doc-item">
+      <span class="doc-name" title="${escapeHTML(d.name)}">📄 ${escapeHTML(d.name)}</span>
+      <button class="secondary doc-remove" onclick="supportingDocs.splice(${i},1); renderDocsList();">Remove</button>
     </div>
   `).join("");
 }
@@ -1213,7 +1224,7 @@ function generateReport() {
   .pill.mixed { color: var(--mixed); background: #FFF8C5; }
   .pill.pass { color: var(--pass); background: #DAFBE1; }
   .pill.unscored { color: var(--text-2); background: var(--bg-subtle); }
-  .a11y-tag { display: inline-block; padding: 1px 8px; border: 1px solid var(--border-strong); border-radius: 999px; background: #FFFFFF; color: var(--text-2); font-size: 14px; font-weight: 400; line-height: 1.4; white-space: nowrap; }
+  .a11y-tag { display: inline-block; padding: 1px 8px; border: 1px solid #C4B5FD; border-radius: 999px; background: #EDE9FE; color: #6D28D9; font-weight: 600; font-size: 14px; font-weight: 400; line-height: 1.4; white-space: nowrap; }
   .rows { margin: 12px 0 0; }
   .row { display: block; margin-top: 8px; }
   .row dt { font-size: 14px; font-weight: 600; color: var(--text-2); }
@@ -1433,10 +1444,7 @@ function renderHistory() {
     const fails = e.results.filter(r => r.score === "fail").length;
     const mixed = e.results.filter(r => r.score === "mixed").length;
     const passes = e.results.filter(r => r.score === "pass").length;
-    const scoreBadge = (score) => {
-      const colors = { pass: "background:#ECFDF5;color:#047857;", fail: "background:#FEF2F2;color:#B91C1C;", mixed: "background:#FFFBEB;color:#B45309;", unscored: "background:#F1F5F9;color:#475569;" };
-      return `<span style="display:inline-block; padding:2px 10px; border-radius:12px; font-size:12px; font-weight:600; text-transform:capitalize; ${colors[score] || colors.unscored}">${escapeHTML(score)}</span>`;
-    };
+    const scoreBadge = (score) => `<span class="score-badge ${["pass","fail","mixed"].includes(score) ? score : "unscored"}">${escapeHTML(score)}</span>`;
     return `<div class="card">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px;">
         <div>
@@ -1453,14 +1461,15 @@ function renderHistory() {
       ${e.proposed && e.proposed.length ? `<div style="margin-bottom:12px;"><div class="muted" style="margin-bottom:4px;">Proposed</div><div style="display:flex; gap:8px; flex-wrap:wrap;">${e.proposed.slice(0,3).map(src => `<img src="${escapeHTML(src)}" style="max-width:100px; max-height:70px; border-radius:6px; border:1px solid #0D9488; object-fit:cover;">`).join("")}</div></div>` : ""}
       ${e.notes ? `<div style="margin-bottom:10px; font-size:14px; color:#334155;">${escapeHTML(e.notes)}</div>` : ""}
       ${e.supportingDocs && e.supportingDocs.length ? `<div style="margin-bottom:12px; font-size:13px;"><b>Supporting Documents:</b> ${e.supportingDocs.map(d => escapeHTML(d.name)).join(", ")}</div>` : ""}
-      ${e.agenda && e.agenda.length ? `<div style="margin-bottom:12px;"><div style="font-size:13px; font-weight:600; margin-bottom:6px;">Critique Agenda</div><ul style="margin:0; padding-left:18px; font-size:13px; color:#334155;">${e.agenda.map(a => `<li style="margin-bottom:4px;">${escapeHTML(a.title)} ${scoreBadge(a.score)}</li>`).join("")}</ul></div>` : ""}
+      ${e.agenda && e.agenda.length ? `<div style="margin-bottom:12px;"><div style="font-size:13px; font-weight:600; margin-bottom:6px;">Critique Agenda</div><ul style="margin:0; padding-left:18px; font-size:13px; color:#334155;">${e.agenda.map(a => `<li style="margin-bottom:4px;">${escapeHTML(a.title)}</li>`).join("")}</ul></div>` : ""}
       <div style="margin-top:8px;">
         <div style="font-size:13px; font-weight:600; margin-bottom:8px;">Criteria Results</div>
         <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden;">
           ${e.results.map((r, i) => `
-            <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; ${i < e.results.length - 1 ? "border-bottom:1px solid var(--border);" : ""} background:${r.score === "fail" ? "#FEF2F2" : r.score === "mixed" ? "#FFFBEB" : "white"};">
-              <div style="flex:1;">
-                <div style="font-weight:500;">${escapeHTML(r.title)}</div>
+            <div class="result-row" style=" ${i < e.results.length - 1 ? "border-bottom:1px solid var(--border);" : ""} background:${r.score === "fail" ? "#FEF2F2" : r.score === "mixed" ? "#FFFBEB" : "white"};">
+              <div style="flex:1; min-width:0;">
+                <div class="result-title">${escapeHTML(r.title)}</div>
+                ${r.category ? `<span class="tag ${getCategoryClass(r.category)}" style="margin-top:4px;">${escapeHTML(r.category)}</span>` : ""}
                 ${r.researchNote ? `<div style="font-size:12px; color:#0F766E; margin-top:2px;">Research: ${escapeHTML(r.researchNote)}</div>` : ""}
                 ${r.comment ? `<div class="muted" style="margin-top:2px;">${escapeHTML(r.comment)}</div>` : ""}
                 ${r.recommendedFix ? `<div class="muted" style="margin-top:2px;"><b>Recommended fix:</b> ${escapeHTML(r.recommendedFix)}</div>` : ""}
@@ -1470,9 +1479,9 @@ function renderHistory() {
           `).join("")}
         </div>
       </div>
-      <div class="row" style="margin-top:12px; flex-wrap:nowrap;">
-        <button class="secondary" style="font-size:13px;" onclick="editEvaluation(${idx})">Edit</button>
-        <button class="secondary" style="font-size:13px;" onclick="generateReportFromHistory(${idx})">Generate Report</button>
+      <div class="history-actions">
+        <button class="secondary" onclick="editEvaluation(${idx})">Edit</button>
+        <button class="secondary" onclick="generateReportFromHistory(${idx})">Generate Report</button>
         <button class="secondary" style="font-size:13px; color:var(--red);" onclick="deleteEvaluation(${idx})">Delete</button>
       </div>
     </div>`;

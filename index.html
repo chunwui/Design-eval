@@ -1257,10 +1257,26 @@ function renderHome() {
 function renderHistory() {
   const el = document.getElementById("history-list");
   if (!evaluations.length) {
-    el.innerHTML = `<div class="card">
-      <p class="muted">No evaluations saved yet.</p>
-      <p style="margin-top:8px; font-size:14px;">Start a new evaluation to select criteria, score a design, and generate a critique agenda and stakeholder report.</p>
-      <button class="primary" style="margin-top:8px;" onclick="showView('eval')">+ New Evaluation</button>
+    el.innerHTML = `
+    <div class="card empty-state">
+      <svg width="220" height="168" viewBox="0 0 220 168" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustration of an empty evaluation archive">
+        <circle cx="110" cy="84" r="72" fill="#F0FDF9"/>
+        <circle cx="110" cy="84" r="72" stroke="#CCFBF1" stroke-width="2" stroke-dasharray="4 6"/>
+        <rect x="62" y="62" width="96" height="66" rx="10" fill="#FFFFFF" stroke="#0B1F3A" stroke-width="3"/>
+        <path d="M62 72 a10 10 0 0 1 10-10 h76 a10 10 0 0 1 10 10 v10 H62 Z" fill="#0F766E"/>
+        <rect x="96" y="88" width="28" height="8" rx="4" fill="#E2E8F0"/>
+        <rect x="86" y="104" width="48" height="7" rx="3.5" fill="#F1F5F9"/>
+        <circle cx="152" cy="52" r="24" fill="#0B1F3A"/>
+        <circle cx="152" cy="52" r="17" fill="#FFFFFF"/>
+        <path d="M152 42 v10 l7 5" stroke="#0F766E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="152" cy="52" r="2.2" fill="#0B1F3A"/>
+        <path d="M48 44 L53 49 M53 44 L48 49" stroke="#14B8A6" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="170" cy="112" r="3.5" fill="#D97706"/>
+        <circle cx="42" cy="104" r="3" fill="#0F766E"/>
+      </svg>
+      <h3>No evaluations saved yet</h3>
+      <p>Saved evaluations land here with their scores, critique agenda and stakeholder report, ready to revisit or export.</p>
+      <button class="primary" onclick="showView('eval')">+ New Evaluation</button>
     </div>`;
     return;
   }

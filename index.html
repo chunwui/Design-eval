@@ -1819,7 +1819,7 @@ function generateReport() {
   <main>
     ${(notes || recommendation || docs.length || currentShots.length || proposedShots.length) ? `<section class="context" aria-label="Evaluation context">
       ${notes ? `<p>${escapeHTML(notes)}</p>` : ""}
-      ${docs.length ? `<p><strong>Supporting documents:</strong> ${docs.map(d => d.data ? `<a href="${escapeHTML(d.data)}" download="${escapeHTML(d.name)}" target="_blank" rel="noopener">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</p>` : ""}
+      ${docs.length ? `<p><strong>Supporting documents:</strong> ${docs.map((d, i) => d.data ? `<a href="#" onclick="downloadDoc(${i}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</p>` : ""}
       ${recommendation ? `<h2>Recommendation</h2><p>${escapeHTML(recommendation)}</p>` : ""}
       ${currentShots.length ? `<h2>Current design</h2>${currentShots.map(src => `<img src="${escapeHTML(src)}" alt="Current design">`).join("")}` : ""}
       ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map(src => `<img src="${escapeHTML(src)}" alt="Proposed design">`).join("")}` : ""}
@@ -1878,6 +1878,24 @@ function generateReport() {
   <footer>${footer}</footer>
 </div>
 <script>
+var DOCS = ${JSON.stringify(docs.map(d => ({ name: d.name, type: d.type || "", data: d.data || "" }))).replace(/</g, "\\u003c")};
+function downloadDoc(i) {
+  var d = DOCS[i];
+  if (!d || !d.data) return;
+  var parts = d.data.split(",");
+  var mime = (parts[0].match(/:(.*?);/) || [])[1] || d.type || "application/octet-stream";
+  var bin = atob(parts[1] || "");
+  var bytes = new Uint8Array(bin.length);
+  for (var j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
+  var url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = d.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+}
 function downloadReport() {
   var html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
   var url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
@@ -2053,7 +2071,7 @@ function renderHistory() {
       ${e.screenshots && e.screenshots.length ? `<div style="margin-bottom:8px;"><div class="muted" style="margin-bottom:4px; display:flex; align-items:center; gap:8px;">Current ${e.proposed && e.proposed.length ? `<button class="secondary" style="padding:4px 8px; font-size:12px; min-height:28px;" onclick="showCompare(${idx})" title="Compare">⇄</button>` : ""}</div><div style="display:flex; gap:8px; flex-wrap:wrap;">${e.screenshots.slice(0,3).map(src => `<img src="${escapeHTML(src)}" style="max-width:100px; max-height:70px; border-radius:6px; border:1px solid var(--border); object-fit:cover;">`).join("")}</div></div>` : ""}
       ${e.proposed && e.proposed.length ? `<div style="margin-bottom:12px;"><div class="muted" style="margin-bottom:4px;">Proposed</div><div style="display:flex; gap:8px; flex-wrap:wrap;">${e.proposed.slice(0,3).map(src => `<img src="${escapeHTML(src)}" style="max-width:100px; max-height:70px; border-radius:6px; border:1px solid #0D9488; object-fit:cover;">`).join("")}</div></div>` : ""}
       ${e.notes ? `<div class="result-detail" style="margin-bottom:12px;"><div class="result-detail-label">Notes</div><div class="result-detail-value">${linkifyText(e.notes)}</div></div>` : ""}
-      ${e.supportingDocs && e.supportingDocs.length ? `<div style="margin-bottom:12px; font-size:13px;"><b>Supporting documents:</b> ${e.supportingDocs.map(d => d.data ? `<a href="${escapeHTML(d.data)}" download="${escapeHTML(d.name)}" target="_blank" rel="noopener">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</div>` : ""}
+      ${e.supportingDocs && e.supportingDocs.length ? `<div style="margin-bottom:12px; font-size:13px;"><b>Supporting documents:</b> ${e.supportingDocs.map((d, di) => d.data ? `<a href="#" onclick="downloadHistoryDoc(${idx}, ${di}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</div>` : ""}
       <div style="margin-top:8px;">
         <div style="font-size:13px; font-weight:600; margin-bottom:8px;">Criteria results</div>
         <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden;">
@@ -2079,6 +2097,20 @@ function renderHistory() {
   }).join("");
 }
 
+function downloadHistoryDoc(idx, di) {
+  const d = evaluations[idx]?.supportingDocs?.[di];
+  if (!d || !d.data) return;
+  const parts = d.data.split(",");
+  const mime = (parts[0].match(/:(.*?);/) || [])[1] || d.type || "application/octet-stream";
+  const bin = atob(parts[1] || "");
+  const bytes = new Uint8Array(bin.length);
+  for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+  const a = document.createElement("a");
+  a.href = url; a.download = d.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
 function exportData() {
   const blob = new Blob([JSON.stringify(evaluations, null, 2)], { type: "application/json" });
   const a = document.createElement("a");

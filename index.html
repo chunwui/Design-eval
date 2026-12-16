@@ -176,7 +176,8 @@
   </div>
 
   <div id="view-eval" class="hidden">
-    <h2>New Evaluation</h2>
+    <h2 style="margin-bottom:2px;">New Evaluation</h2>
+    <div class="muted" id="draft-status" style="font-size:12px; margin-bottom:12px;"></div>
 
     <section class="eval-section">
       <div class="eval-section-head"><span class="step-num">1</span><h3>Details</h3></div>
@@ -483,6 +484,8 @@ function saveDraftSoon() {
       const d = collectDraft();
       if (!d.project && !d.selected.length && !d.notes) { localStorage.removeItem("evalLoopDraft"); return; }
       localStorage.setItem("evalLoopDraft", JSON.stringify(d));
+      const ds = document.getElementById("draft-status");
+      if (ds) ds.textContent = "Draft saved " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     } catch (e) { /* storage full: draft simply not saved */ }
   }, 400);
 }
@@ -507,6 +510,8 @@ function restoreDraft() {
     });
     restoreScoreButtons();
   }
+  const ds = document.getElementById("draft-status");
+  if (ds) ds.textContent = "Draft restored";
   showToast("Draft restored");
   return true;
 }
@@ -800,6 +805,25 @@ function renderLibrary() {
   `).join("") : `<div class="card"><p class="muted" style="margin:0;">No criteria match your search.</p></div>`;
 }
 
+function syncAfterCriteriaChange() {
+  const scoring = document.getElementById("scoring-area");
+  const agenda = document.getElementById("agenda-area");
+  const scoringOpen = scoring && !scoring.classList.contains("hidden");
+  const agendaOpen = agenda && !agenda.classList.contains("hidden");
+  if (!scoringOpen && !agendaOpen) return;
+  window._draftFields = collectDraft().fields;
+  if (scoringOpen && selected.length) startScoring(true);
+  if (scoringOpen && !selected.length) { scoring.classList.add("hidden"); document.getElementById("start-bar").classList.remove("hidden"); }
+  if (agendaOpen) {
+    if (selected.length) generateAgenda(false);
+    else agenda.classList.add("hidden");
+  }
+}
+function removeSelected(i) {
+  selected.splice(i, 1);
+  renderSelected(); renderCriteriaSelector(); renderLibrary();
+  syncAfterCriteriaChange();
+}
 function toggleCriterion(id) {
   const c = LIBRARY.find(x => x.id === id);
   const idx = selected.findIndex(s => s.id === id);
@@ -808,6 +832,7 @@ function toggleCriterion(id) {
   renderLibrary();
   renderSelected();
   renderCriteriaSelector();
+  syncAfterCriteriaChange();
 }
 
 function renderSelected() {
@@ -842,7 +867,7 @@ function renderSelected() {
         <div class="selected-item-title">${escapeHTML(c.title)}</div>
         <span class="tag ${getCategoryClass(c.cat)}">${escapeHTML(c.cat || "Custom")}</span>
       </div>
-      <button class="secondary selected-remove" onclick="selected.splice(${i},1); renderSelected(); renderCriteriaSelector();">Remove</button>
+      <button class="secondary selected-remove" onclick="removeSelected(${i})">Remove</button>
     </div>
   `).join("");
 }
@@ -928,6 +953,16 @@ function startScoring(restoring = false) {
   });
 }
 
+function restoreScoreButtons() {
+  selected.forEach(c => {
+    const score = currentScores[c.id]?.score;
+    if (!score) return;
+    const btn = document.querySelector(`.eval-row[data-id="${CSS.escape(c.id)}"] button.${score}`);
+    if (btn) btn.classList.add("selected");
+    const fixWrap = document.getElementById("fix-wrap-" + c.id);
+    if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass");
+  });
+}
 function updateScoreProgress() {
   const el = document.getElementById("score-progress");
   if (!el) return;
@@ -962,7 +997,7 @@ function generateSimpleSuggestions() {
   return suggestions;
 }
 
-function generateAgenda() {
+function generateAgenda(scroll = true) {
   const project = document.getElementById("project-name").value.trim() || "Untitled";
   const notesEl = document.getElementById("project-notes");
   const recEl = document.getElementById("recommendation");
@@ -1002,6 +1037,7 @@ function generateAgenda() {
       <button class="secondary" onclick="generateReport()">Stakeholder Report</button>
     </div>
   `;
+  if (scroll) area.scrollIntoView({ behavior: "smooth", block: "start" });
   window._pendingEval = { 
     project, 
     notes, 
@@ -1018,7 +1054,7 @@ function generateAgenda() {
 
 async function saveEvaluation() {
   // The agenda snapshot goes stale as soon as scores or notes change. Read the form again.
-  generateAgenda();
+  generateAgenda(false);
   if (!window._pendingEval) return;
   if (window._editingIndex !== undefined) {
     if (!await confirmDialog("Update this existing evaluation?", "Update")) return;

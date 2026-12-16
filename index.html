@@ -51,7 +51,7 @@
   .agenda-item-title { font-size: 16px; font-weight: 700; color: var(--navy); line-height: 1.4; }
   .agenda-suggestions { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
   .agenda-shots-label { font-size: 13px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
-  .agenda-shots { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
+  .agenda-shots { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; scrollbar-width: none; } .agenda-shots::-webkit-scrollbar { display: none; }
   .agenda-shots figure { margin: 0; flex: 0 0 76px; cursor: pointer; }
   .agenda-shots img { width: 76px; aspect-ratio: 9 / 14; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); display: block; }
   .agenda-shots figcaption { font-size: 11px; color: var(--muted); text-align: center; margin-top: 3px; font-weight: 600; }
@@ -743,11 +743,21 @@ function openLightbox(kind, index) {
   lightboxState = { kind, index };
   renderLightbox();
 }
+function openHistoryLightbox(idx, kind, index) {
+  const e = evaluations[idx];
+  if (!e) return;
+  lightboxState = {
+    kind, index,
+    list: kind === "proposed" ? (e.proposed || []) : (e.screenshots || []),
+    names: kind === "proposed" ? (e.proposedNames || []) : (e.currentNames || [])
+  };
+  renderLightbox();
+}
 function renderLightbox() {
   document.querySelector(".lightbox")?.remove();
   if (!lightboxState) return;
-  const list = lightboxState.kind === "proposed" ? proposedScreenshots : currentScreenshots;
-  const names = lightboxState.kind === "proposed" ? proposedNames : currentNames;
+  const list = lightboxState.list || (lightboxState.kind === "proposed" ? proposedScreenshots : currentScreenshots);
+  const names = lightboxState.names || (lightboxState.kind === "proposed" ? proposedNames : currentNames);
   if (!list.length) { lightboxState = null; return; }
   lightboxState.index = Math.max(0, Math.min(lightboxState.index, list.length - 1));
   const i = lightboxState.index;
@@ -2058,6 +2068,15 @@ document.addEventListener("click", event => {
   const menu = document.getElementById("project-menu");
   if (wrap && menu && !wrap.contains(event.target)) menu.classList.add("hidden");
 });
+function historyShotsHTML(e, idx, kind) {
+  const list = kind === "proposed" ? (e.proposed || []) : (e.screenshots || []);
+  if (!list.length) return "";
+  const names = kind === "proposed" ? (e.proposedNames || []) : (e.currentNames || []);
+  const label = kind === "proposed" ? "Proposed design" : "Current design";
+  return `<div class="agenda-shots-label">${label} · ${list.length}</div><div class="agenda-shots">
+    ${list.map((src, i) => `<figure onclick="openHistoryLightbox(${idx}, '${kind}', ${i})"><img src="${escapeHTML(src)}" alt="${escapeHTML(names[i] || label)}">${names[i] ? `<figcaption>${escapeHTML(names[i])}</figcaption>` : ""}</figure>`).join("")}
+  </div>`;
+}
 function renderHistory() {
   const el = document.getElementById("history-list");
   if (!evaluations.length) {
@@ -2118,8 +2137,8 @@ function renderHistory() {
           </span>
         </div>
       </div>
-      ${e.screenshots && e.screenshots.length ? `<div style="margin-bottom:8px;"><div class="muted" style="margin-bottom:4px; display:flex; align-items:center; gap:8px;">Current ${e.proposed && e.proposed.length ? `<button class="secondary" style="padding:4px 8px; font-size:12px; min-height:28px;" onclick="showCompare(${idx})" title="Compare">⇄</button>` : ""}</div><div style="display:flex; gap:8px; flex-wrap:wrap;">${e.screenshots.slice(0,3).map(src => `<img src="${escapeHTML(src)}" style="max-width:100px; max-height:70px; border-radius:6px; border:1px solid var(--border); object-fit:cover;">`).join("")}</div></div>` : ""}
-      ${e.proposed && e.proposed.length ? `<div style="margin-bottom:12px;"><div class="muted" style="margin-bottom:4px;">Proposed</div><div style="display:flex; gap:8px; flex-wrap:wrap;">${e.proposed.slice(0,3).map(src => `<img src="${escapeHTML(src)}" style="max-width:100px; max-height:70px; border-radius:6px; border:1px solid #0D9488; object-fit:cover;">`).join("")}</div></div>` : ""}
+      ${historyShotsHTML(e, idx, "current")}
+      ${historyShotsHTML(e, idx, "proposed")}
       ${e.notes ? `<div class="result-detail" style="margin-bottom:12px;"><div class="result-detail-label">Notes</div><div class="result-detail-value">${linkifyText(e.notes)}</div></div>` : ""}
       ${e.supportingDocs && e.supportingDocs.length ? `<div style="margin-bottom:12px; font-size:13px;"><b>Supporting documents:</b> ${e.supportingDocs.map((d, di) => d.data ? `<a href="#" onclick="downloadHistoryDoc(${idx}, ${di}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</div>` : ""}
       <div style="margin-top:8px;">

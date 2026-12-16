@@ -739,31 +739,49 @@ function editEvaluation(idx) {
   }
 }
 
+function openHtmlDocument(html) {
+  const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  const win = window.open(url, "_blank");
+  if (!win) {
+    location.assign(url);
+    return null;
+  }
+  const revoke = () => URL.revokeObjectURL(url);
+  win.addEventListener("load", revoke);
+  setTimeout(revoke, 30000);
+  return win;
+}
+
 function showCompare(idx) {
   const e = evaluations[idx];
   const current = e.screenshots || [];
   const proposed = e.proposed || [];
-  const win = window.open("", "_blank");
-  win.document.write(`
+  openHtmlDocument(`
     <!DOCTYPE html>
-    <html><head><title>Compare — ${escapeHTML(e.project)}</title>
+    <html lang="en"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Compare — ${escapeHTML(e.project)}</title>
     <style>
-      body { font-family: system-ui, sans-serif; margin: 20px; background: #F1F5F9; }
+      html { box-sizing: border-box; }
+      *, *::before, *::after { box-sizing: inherit; }
+      body { font-family: system-ui, sans-serif; width: 100%; max-width: min(1100px, 100%); margin: 0 auto; padding: 16px; background: #F1F5F9; color: #1E293B; overflow-wrap: anywhere; }
       h1 { color: #0F2850; }
       .pair { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
-      .col { flex: 1; min-width: 280px; background: white; padding: 12px; border-radius: 8px; border: 1px solid #E2E8F0; }
+      .col { flex: 1; min-width: min(280px, 100%); background: white; padding: 12px; border-radius: 8px; border: 1px solid #E2E8F0; }
       .col h3 { margin: 0 0 8px; color: #0F2850; }
-      img { max-width: 100%; border-radius: 6px; }
+      img { max-width: 100%; height: auto; border-radius: 6px; }
+      @media (min-width: 600px) { body { padding: 24px; } }
+      @media (min-width: 1024px) { body { padding: 40px; } }
     </style></head>
     <body>
       <h1>Compare: ${escapeHTML(e.project)}</h1>
       <div class="pair">
-        <div class="col"><h3>Current Design</h3>${current.map(s => `<img src="${escapeHTML(s)}">`).join("") || "<p>None</p>"}</div>
-        <div class="col"><h3>Proposed Design</h3>${proposed.map(s => `<img src="${escapeHTML(s)}">`).join("") || "<p>None</p>"}</div>
+        <div class="col"><h3>Current Design</h3>${current.map(s => `<img src="${escapeHTML(s)}" alt="Current design">`).join("") || "<p>None</p>"}</div>
+        <div class="col"><h3>Proposed Design</h3>${proposed.map(s => `<img src="${escapeHTML(s)}" alt="Proposed design">`).join("") || "<p>None</p>"}</div>
       </div>
     </body></html>
   `);
-  win.document.close();
 }
 
 function generateReportFromHistory(idx) {
@@ -912,8 +930,7 @@ function generateReport() {
     }).join("")}
   `).join("");
 
-  const reportWindow = window.open("", "_blank");
-  reportWindow.document.write(`
+  openHtmlDocument(`
     <!DOCTYPE html>
     <html lang="en">
     <head>
@@ -921,12 +938,14 @@ function generateReport() {
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <title>UX Review — ${escapeHTML(e.project)}</title>
       <style>
-        body { font-family: system-ui, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; color: #1E293B; }
+        html { box-sizing: border-box; }
+        *, *::before, *::after { box-sizing: inherit; }
+        body { font-family: system-ui, sans-serif; width: 100%; max-width: min(1100px, 100%); margin: 0 auto; padding: 16px; color: #1E293B; overflow-wrap: anywhere; }
         h1 { color: #0F2850; margin-bottom: 4px; }
         h2 { color: #0F2850; border-bottom: 2px solid #0D9488; padding-bottom: 4px; margin-top: 28px; }
         .meta { color: #64748B; margin-bottom: 20px; }
-        .legend { margin: 0 0 20px; }
-        .legend > span { display: inline-flex; align-items: center; margin-right: 16px; }
+        .legend { margin: 0 0 20px; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+        .legend > span { display: inline-flex; align-items: center; }
         .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; flex-shrink: 0; }
         .dot-fail { background: #DC2626; }
         .dot-mixed { background: #D97706; }
@@ -935,13 +954,13 @@ function generateReport() {
         .issue { margin: 16px 0; padding: 12px; border-radius: 8px; }
         .fail { background: #FEF2F2; border-left: 4px solid #DC2626; }
         .mixed { background: #FFFBEB; border-left: 4px solid #D97706; }
-        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        table { width: 100%; max-width: 100%; border-collapse: collapse; margin-top: 12px; }
         th { background: #0F2850; color: white; text-align: left; padding: 8px; }
         td { padding: 8px; border-bottom: 1px solid #E2E8F0; }
         .fail-row { background: #FEF2F2; }
         .mixed-row { background: #FFFBEB; }
         .pass-row { background: #ECFDF5; }
-        img { max-width: 100%; border-radius: 8px; margin: 12px 0; border: 1px solid #E2E8F0; }
+        img { max-width: 100%; height: auto; border-radius: 8px; margin: 12px 0; border: 1px solid #E2E8F0; }
         .print-btn { margin: 20px 0; padding: 10px 16px; background: #0D9488; color: white; border: none; border-radius: 6px; cursor: pointer; }
         @media print { .print-btn { display: none; } }
         :root { --muted: #475569; }
@@ -960,8 +979,9 @@ function generateReport() {
         .cat-count { font-weight: 400; color: var(--muted); }
         .cards { display: none; }
         .next-review { color: #1E293B; font-size: 14px; font-weight: 600; margin-top: 32px; }
+        @media (min-width: 600px) { body { padding: 24px; } }
+        @media (min-width: 1024px) { body { padding: 40px; } }
         @media (max-width: 599px) {
-          body { margin: 20px auto; }
           table.results { display: none; }
           .cards { display: block; margin-top: 12px; }
           .cards h3.cat { background: #F1F5F9; color: #0F2850; font-size: 15px; margin: 16px 0 8px; padding: 8px; border-radius: 6px; }
@@ -1038,7 +1058,6 @@ function generateReport() {
     </body>
     </html>
   `);
-  reportWindow.document.close();
 }
 
 function renderHome() {

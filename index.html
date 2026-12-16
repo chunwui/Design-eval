@@ -85,8 +85,8 @@
   .step-num { width: 26px; height: 26px; border-radius: 50%; background: var(--teal); color: white; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .eval-section-head h3 { margin: 0; color: var(--navy); font-size: 16px; }
   .eval-section-head .muted { margin-left: auto; }
-  .field-label-main { display: block; margin-top: 14px; font-size: 13px; font-weight: 600; color: var(--navy); }
-  .field-label-main:first-of-type { margin-top: 0; }
+  .field-label-main { display: block; margin: 20px 0 8px; font-size: 13px; font-weight: 600; color: var(--navy); }
+  .eval-section-head + .field-label-main { margin-top: 0; }
   .optional-group { margin-top: 20px; padding-top: 4px; border-top: 1px dashed var(--border); }
   .optional-divider { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 10px 0 2px; }
   .optional-group .field-label-main { color: var(--muted); font-weight: 500; }
@@ -180,6 +180,36 @@
   .agenda-empty-icon { width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 50%; background: #ECFDF5; color: #047857; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; }
   .agenda-empty h4 { margin: 0 0 6px; font-size: 17px; color: var(--navy); }
   .agenda-empty p { margin: 0; color: var(--muted); font-size: 14px; }
+  .thumb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .thumb { position: relative; touch-action: pan-y; cursor: grab; }
+  .thumb-img { aspect-ratio: 9 / 14; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: #F1F5F9; }
+  .thumb-caption { text-align: center; font-size: 11px; color: var(--muted); margin-top: 4px; font-weight: 600; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+  
+  .thumb-remove { position: absolute; top: 2px; right: 2px; width: 28px; height: 28px; border: none; background: rgba(11,31,58,0.55); color: white; border-radius: 50%; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .thumb.dragging { opacity: 0.85; box-shadow: 0 12px 28px rgba(11,31,58,0.28); cursor: grabbing; z-index: 5; }
+  .thumb-add { aspect-ratio: 9 / 14; margin-bottom: 23px; border: 1.5px dashed #CBD5E1; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); background: #F8FAFC; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .thumb-add .plus { font-size: 28px; line-height: 1; font-weight: 400; }
+  .shot-count { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .shot-actions { display: flex; gap: 16px; margin-top: 8px; }
+  .thumb-name { width: 100%; border: none; background: transparent; text-align: center; font-size: 11px; color: var(--muted); margin-top: 4px; padding: 2px 0; font-weight: 600; }
+  .thumb-name:focus { outline: none; color: var(--navy); border-bottom: 1px solid var(--teal); }
+  .drag-hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .doc-row { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .doc-row-text { flex: 1; min-width: 0; }
+  .doc-row-text b { display: block; }
+  .doc-row-text span { color: var(--muted); font-size: 13px; }
+  .lightbox { position: fixed; inset: 0; background: rgba(11,31,58,0.94); z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  .lightbox img { max-width: 100%; max-height: 78vh; border-radius: 12px; }
+  .lightbox-bar { display: flex; align-items: center; gap: 18px; margin-top: 16px; color: white; }
+  .lightbox-bar button { background: rgba(255,255,255,0.14); color: white; border: none; width: 42px; height: 42px; border-radius: 50%; font-size: 20px; cursor: pointer; }
+  .lightbox-name { color: white; font-weight: 600; margin-top: 12px; }
+  .lightbox-count { color: rgba(255,255,255,0.7); font-size: 13px; }
+  .doc-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .doc-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; padding: 7px 8px 7px 12px; font-size: 13px; font-weight: 600; background: white; max-width: 100%; }
+  .doc-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .doc-chip button { border: none; background: none; color: var(--muted); font-size: 15px; cursor: pointer; padding: 0 2px; line-height: 1; }
+  .doc-chip-add { border: 1.5px dashed #CBD5E1; color: var(--teal); cursor: pointer; padding: 7px 12px; }
 </style>
 </head>
 <body>
@@ -235,46 +265,23 @@
 
     <section class="eval-section">
       <div class="eval-section-head"><span class="step-num">2</span><h3>Designs &amp; documents</h3></div>
-      <label class="field-label-main">Current design screenshots</label>
-      <div class="dropzone" ondragover="event.preventDefault(); this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="handleDrop(event, 'screenshot')">
-        <label for="screenshot">
-          <div class="drop-icon">🖼️</div>
-          <div class="drop-title">Drop screenshots here, or browse</div>
-          <div class="drop-hint">Images of the current design</div>
-        </label>
-        <input type="file" id="screenshot" accept="image/*" multiple onchange="previewScreenshots(event)">
-        <div class="drop-actions">
-          <button type="button" class="secondary" onclick="captureScreen()">Capture Screen</button>
-          <button type="button" class="secondary" onclick="pasteFromClipboard()">Paste</button>
-        </div>
+      <label class="field-label-main">Current design <span class="shot-count" id="current-count"></span></label>
+      <div id="screenshot-preview" class="thumb-grid"></div>
+      <input type="file" id="screenshot" accept="image/*" multiple style="display:none" onchange="previewScreenshots(event)">
+      <div class="shot-actions">
+        <button type="button" class="text-link" onclick="captureScreen()">Capture screen</button>
+        <button type="button" class="text-link" onclick="pasteFromClipboard()">Paste</button>
       </div>
-      <div id="screenshot-preview" style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px;"></div>
 
-      <div class="drop-grid">
-        <div>
-          <label class="field-label-main" style="margin-top:0;">Proposed Design <span class="muted">(optional)</span></label>
-          <div class="dropzone" ondragover="event.preventDefault(); this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="handleDrop(event, 'proposed-screenshot')">
-            <label for="proposed-screenshot">
-              <div class="drop-icon">✨</div>
-              <div class="drop-title">Drop proposed design, or browse</div>
-              <div class="drop-hint">The redesign being considered</div>
-            </label>
-            <input type="file" id="proposed-screenshot" accept="image/*" multiple onchange="previewProposed(event)">
-          </div>
-          <div id="proposed-preview" style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px;"></div>
-        </div>
-        <div>
-          <label class="field-label-main" style="margin-top:0;">Supporting documents <span class="muted">(optional)</span></label>
-          <div class="dropzone" ondragover="event.preventDefault(); this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="handleDrop(event, 'supporting-docs')">
-            <label for="supporting-docs">
-              <div class="drop-icon">📄</div>
-              <div class="drop-title">Drop documents, or browse</div>
-              <div class="drop-hint">Research, specs, or other files</div>
-            </label>
-            <input type="file" id="supporting-docs" multiple onchange="addSupportingDocs(event)">
-          </div>
-          <div id="docs-list" style="margin-top:8px; font-size:13px;"></div>
-        </div>
+      <div>
+          <label class="field-label-main">Proposed design <span class="muted">(optional)</span> <span class="shot-count" id="proposed-count"></span></label>
+          <div id="proposed-preview" class="thumb-grid"></div>
+          <input type="file" id="proposed-screenshot" accept="image/*" multiple style="display:none" onchange="previewProposed(event)">
+      </div>
+      <div>
+          <label class="field-label-main">Supporting documents <span class="muted">(optional)</span></label>
+          <div id="docs-list"></div>
+          <input type="file" id="supporting-docs" multiple style="display:none" onchange="addSupportingDocs(event)">
       </div>
     </section>
 
@@ -443,6 +450,8 @@ let currentScores = {};
 let evaluations = JSON.parse(localStorage.getItem("evalLoop") || "[]");
 let currentScreenshots = [];
 let proposedScreenshots = [];
+let currentNames = [];
+let proposedNames = [];
 let supportingDocs = [];
 
 function formatDate(ts) {
@@ -540,7 +549,7 @@ function collectDraft() {
   return {
     project: val("project-name"), notes: val("project-notes"), recommendation: val("recommendation"),
     nextReview: val("next-review"), selected, currentScores, fields, supportingDocs,
-    screenshots: currentScreenshots, proposed: proposedScreenshots,
+    screenshots: currentScreenshots, proposed: proposedScreenshots, currentNames, proposedNames,
     scoringStarted: !document.getElementById("scoring-area").classList.contains("hidden")
   };
 }
@@ -566,7 +575,7 @@ function restoreDraft() {
   set("recommendation", d.recommendation); set("next-review", d.nextReview);
   selected = d.selected || []; currentScores = d.currentScores || {};
   supportingDocs = d.supportingDocs || [];
-  currentScreenshots = d.screenshots || []; proposedScreenshots = d.proposed || [];
+  currentScreenshots = d.screenshots || []; proposedScreenshots = d.proposed || []; currentNames = d.currentNames || []; proposedNames = d.proposedNames || [];
   renderSelected(); renderCriteriaSelector(); renderDocsList();
   window._draftFields = d.fields || {};
   if (d.scoringStarted && selected.length && d.project) {
@@ -601,6 +610,8 @@ function clearForm() {
   currentScores = {};
   currentScreenshots = [];
   proposedScreenshots = [];
+  currentNames = [];
+  proposedNames = [];
   supportingDocs = [];
   window._editingIndex = undefined;
   window._pendingEval = null;
@@ -611,8 +622,8 @@ function clearForm() {
   document.getElementById("screenshot").value = "";
   document.getElementById("proposed-screenshot").value = "";
   document.getElementById("supporting-docs").value = "";
-  document.getElementById("screenshot-preview").innerHTML = "";
-  document.getElementById("proposed-preview").innerHTML = "";
+  renderScreenshotPreviews();
+  renderProposedPreviews();
   document.getElementById("docs-list").innerHTML = "";
   document.getElementById("scoring-area").classList.add("hidden");
   document.getElementById("agenda-area").classList.add("hidden");
@@ -646,40 +657,175 @@ function addSupportingDocs(event) {
 function renderDocsList() {
   const el = document.getElementById("docs-list");
   if (!el) return;
-  if (!supportingDocs.length) {
-    el.innerHTML = "";
-    return;
-  }
-  el.innerHTML = supportingDocs.map((d, i) => `
-    <div class="doc-item">
-      <span class="doc-name" title="${escapeHTML(d.name)}">📄 ${escapeHTML(d.name)}</span>
-      <button class="secondary doc-remove" onclick="supportingDocs.splice(${i},1); renderDocsList();">Remove</button>
-    </div>
-  `).join("");
+  el.innerHTML = `<div class="doc-chips">
+    ${supportingDocs.map((d, i) => `<span class="doc-chip"><span class="doc-chip-name" title="${escapeHTML(d.name)}">${escapeHTML(d.name)}</span><button type="button" aria-label="Remove ${escapeHTML(d.name)}" onclick="supportingDocs.splice(${i},1); renderDocsList(); saveDraftSoon();">×</button></span>`).join("")}
+    <label class="doc-chip doc-chip-add" for="supporting-docs">+ Add</label>
+  </div>`;
 }
 
+function compressImage(dataUrl, done) {
+  const img = new Image();
+  img.onload = () => {
+    const max = 1600;
+    const scale = Math.min(1, max / Math.max(img.width, img.height));
+    if (scale === 1 && dataUrl.length < 600000) { done(dataUrl); return; }
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    done(canvas.toDataURL("image/jpeg", 0.82));
+  };
+  img.onerror = () => done(dataUrl);
+  img.src = dataUrl;
+}
+function addScreenshot(kind, dataUrl) {
+  compressImage(dataUrl, out => {
+    const list = kind === "proposed" ? proposedScreenshots : currentScreenshots;
+    if (list.includes(out)) { showToast("That screenshot is already added"); return; }
+    list.push(out);
+    (kind === "proposed" ? proposedNames : currentNames).push("");
+    if (kind === "proposed") renderProposedPreviews(); else renderScreenshotPreviews();
+    saveDraftSoon();
+  });
+}
+function thumbHTML(kind, src, i) {
+  return `<div class="thumb" data-kind="${kind}" data-index="${i}">
+    <div class="thumb-img"><img src="${escapeHTML(src)}" alt="Screenshot ${i + 1}" draggable="false"></div>
+    <button type="button" class="thumb-remove" aria-label="Remove screenshot ${i + 1}" onclick="removeScreenshot('${kind}', ${i})">×</button>
+    <input class="thumb-name" placeholder="Step name" value="${escapeHTML((kind === "proposed" ? proposedNames : currentNames)[i] || "")}" onchange="setStepName('${kind}', ${i}, this.value)" onclick="event.stopPropagation()">
+  </div>`;
+}
+function removeScreenshot(kind, i) {
+  if (kind === "proposed") { proposedScreenshots.splice(i, 1); proposedNames.splice(i, 1); renderProposedPreviews(); }
+  else { currentScreenshots.splice(i, 1); currentNames.splice(i, 1); renderScreenshotPreviews(); }
+  saveDraftSoon();
+}
+function setStepName(kind, i, value) {
+  (kind === "proposed" ? proposedNames : currentNames)[i] = value.trim();
+  saveDraftSoon();
+}
+let lightboxState = null;
+function openLightbox(kind, index) {
+  lightboxState = { kind, index };
+  renderLightbox();
+}
+function renderLightbox() {
+  document.querySelector(".lightbox")?.remove();
+  if (!lightboxState) return;
+  const list = lightboxState.kind === "proposed" ? proposedScreenshots : currentScreenshots;
+  const names = lightboxState.kind === "proposed" ? proposedNames : currentNames;
+  if (!list.length) { lightboxState = null; return; }
+  lightboxState.index = Math.max(0, Math.min(lightboxState.index, list.length - 1));
+  const i = lightboxState.index;
+  const box = document.createElement("div");
+  box.className = "lightbox";
+  box.innerHTML = `<img src="${escapeHTML(list[i])}" alt="Screenshot ${i + 1}">
+    ${names[i] ? `<div class="lightbox-name">${escapeHTML(names[i])}</div>` : ""}
+    <div class="lightbox-bar">
+      <button aria-label="Previous" onclick="stepLightbox(-1)">‹</button>
+      <span class="lightbox-count">${i + 1} / ${list.length}</span>
+      <button aria-label="Next" onclick="stepLightbox(1)">›</button>
+      <button aria-label="Close" onclick="closeLightbox()">×</button>
+    </div>`;
+  box.addEventListener("click", e => { if (e.target === box) closeLightbox(); });
+  let touchX = null;
+  box.addEventListener("touchstart", e => { touchX = e.touches[0].clientX; }, { passive: true });
+  box.addEventListener("touchend", e => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 40) stepLightbox(dx < 0 ? 1 : -1);
+    touchX = null;
+  }, { passive: true });
+  document.body.appendChild(box);
+}
+function stepLightbox(dir) { if (lightboxState) { lightboxState.index += dir; renderLightbox(); } }
+function closeLightbox() { lightboxState = null; document.querySelector(".lightbox")?.remove(); }
+function renderThumbGrid(elId, countId, kind, list, inputId) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  el.innerHTML = list.map((src, i) => thumbHTML(kind, src, i)).join("") +
+    `<label class="thumb-add" for="${inputId}"><span class="plus">+</span>Add</label>` +
+    (list.length > 1 ? `<div class="drag-hint" style="grid-column: 1 / -1;">Hold and drag to reorder · tap to enlarge</div>` : "");
+  const count = document.getElementById(countId);
+  if (count) count.textContent = list.length ? "· " + list.length + (list.length === 1 ? " screenshot" : " screenshots") : "";
+  attachThumbDrag(el, kind);
+}
+function attachThumbDrag(el, kind) {
+  el.querySelectorAll(".thumb").forEach(thumb => {
+    thumb.addEventListener("pointerdown", event => {
+      if (event.target.closest(".thumb-remove")) return;
+      const list = kind === "proposed" ? proposedScreenshots : currentScreenshots;
+      let from = Number(thumb.dataset.index);
+      const startX = event.clientX, startY = event.clientY;
+      let active = event.pointerType === "mouse";
+      let timer = null;
+      const begin = () => { active = true; thumb.classList.add("dragging"); thumb.style.touchAction = "none"; if (navigator.vibrate) navigator.vibrate(10); };
+      if (!active) timer = setTimeout(begin, 350);
+      const move = e => {
+        if (!active) {
+          if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10) { clearTimeout(timer); cleanup(); }
+          return;
+        }
+        e.preventDefault();
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) thumb.dataset.dragged = "1";
+        thumb.style.transform = `translate(${e.clientX - startX}px, ${e.clientY - startY}px) scale(1.04)`;
+        const over = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".thumb");
+        if (over && over !== thumb && over.dataset.kind === kind) {
+          const to = Number(over.dataset.index);
+          const [moved] = list.splice(from, 1);
+          list.splice(to, 0, moved);
+          const names = kind === "proposed" ? proposedNames : currentNames;
+          const [movedName] = names.splice(from, 1);
+          names.splice(to, 0, movedName || "");
+          from = to;
+          el.querySelectorAll(".thumb").forEach(t => { t.dataset.index = [...el.querySelectorAll(".thumb")].indexOf(t); });
+          const thumbs = [...el.querySelectorAll(".thumb")];
+          const ref = thumbs[to];
+          if (to > Number(thumb.dataset.index)) ref.after(thumb); else ref.before(thumb);
+          [...el.querySelectorAll(".thumb")].forEach((t, i) => {
+            t.dataset.index = i;
+            const cap = t.querySelector(".thumb-caption"); if (cap) cap.textContent = i + 1;
+          });
+        }
+      };
+      const cleanup = () => {
+        clearTimeout(timer);
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", up);
+        document.removeEventListener("pointercancel", up);
+      };
+      const up = () => {
+        const wasActive = active;
+        cleanup();
+        thumb.classList.remove("dragging");
+        thumb.style.transform = "";
+        thumb.style.touchAction = "";
+        if (event.type === "pointerup" && Math.hypot(event.clientX - startX, event.clientY - startY) < 6 && !thumb.dataset.dragged) {
+          openLightbox(kind, Number(thumb.dataset.index));
+        } else if (wasActive) {
+          if (kind === "proposed") renderProposedPreviews(); else renderScreenshotPreviews();
+          saveDraftSoon();
+        }
+        delete thumb.dataset.dragged;
+      };
+      document.addEventListener("pointermove", move, { passive: false });
+      document.addEventListener("pointerup", up);
+      document.addEventListener("pointercancel", up);
+    });
+  });
+}
 function previewProposed(event) {
   const files = Array.from(event.target.files);
   files.forEach(file => {
     const reader = new FileReader();
     reader.onload = e => {
-      proposedScreenshots.push(e.target.result);
-      renderProposedPreviews();
+      addScreenshot("proposed", e.target.result);
     };
     reader.readAsDataURL(file);
   });
 }
 
-function renderProposedPreviews() {
-  const el = document.getElementById("proposed-preview");
-  if (!el) return;
-  el.innerHTML = proposedScreenshots.map((src, i) => `
-    <div style="position:relative;">
-      <img src="${escapeHTML(src)}" style="max-width:140px; max-height:100px; border-radius:6px; border:1px solid var(--border);">
-      <button onclick="proposedScreenshots.splice(${i},1); renderProposedPreviews();" style="position:absolute; top:-6px; right:-6px; background:var(--red); color:white; border:none; border-radius:50%; width:18px; height:18px; font-size:12px; cursor:pointer;">×</button>
-    </div>
-  `).join("");
-}
+function renderProposedPreviews() { renderThumbGrid("proposed-preview", "proposed-count", "proposed", proposedScreenshots, "proposed-screenshot"); }
 
 function previewScreenshots(event) {
   const files = Array.from(event.target.files);
@@ -687,23 +833,13 @@ function previewScreenshots(event) {
   files.forEach(file => {
     const reader = new FileReader();
     reader.onload = e => {
-      currentScreenshots.push(e.target.result);
-      renderScreenshotPreviews();
+      addScreenshot("current", e.target.result);
     };
     reader.readAsDataURL(file);
   });
 }
 
-function renderScreenshotPreviews() {
-  const el = document.getElementById("screenshot-preview");
-  if (!el) return;
-  el.innerHTML = currentScreenshots.map((src, i) => `
-    <div style="position:relative;">
-      <img src="${escapeHTML(src)}" style="max-width:140px; max-height:100px; border-radius:6px; border:1px solid var(--border);">
-      <button onclick="currentScreenshots.splice(${i},1); renderScreenshotPreviews();" style="position:absolute; top:-6px; right:-6px; background:var(--red); color:white; border:none; border-radius:50%; width:18px; height:18px; font-size:12px; cursor:pointer;">×</button>
-    </div>
-  `).join("");
-}
+function renderScreenshotPreviews() { renderThumbGrid("screenshot-preview", "current-count", "current", currentScreenshots, "screenshot"); }
 
 async function captureScreen() {
   try {
@@ -721,8 +857,7 @@ async function captureScreen() {
     canvas.height = video.videoHeight;
     canvas.getContext("2d").drawImage(video, 0, 0);
     stream.getTracks().forEach(t => t.stop());
-    currentScreenshots.push(canvas.toDataURL("image/png"));
-    renderScreenshotPreviews();
+    addScreenshot("current", canvas.toDataURL("image/png"));
   } catch (err) {
     if (err.name !== "NotAllowedError") {
       showToast("Screen capture failed: " + (err.message || "Unknown error"));
@@ -745,8 +880,7 @@ async function pasteFromClipboard() {
           const blob = await item.getType(type);
           const reader = new FileReader();
           reader.onload = e => {
-            currentScreenshots.push(e.target.result);
-            renderScreenshotPreviews();
+            addScreenshot("current", e.target.result);
           };
           reader.readAsDataURL(blob);
         }
@@ -768,8 +902,7 @@ document.addEventListener("paste", async (e) => {
       if (!blob) continue;
       const reader = new FileReader();
       reader.onload = ev => {
-        currentScreenshots.push(ev.target.result);
-        renderScreenshotPreviews();
+        addScreenshot("current", ev.target.result);
       };
       reader.readAsDataURL(blob);
     }
@@ -1169,6 +1302,7 @@ function generateAgenda(scroll = true) {
     date: new Date().toISOString(), 
     screenshots: currentScreenshots.length ? currentScreenshots.slice() : null,
     proposed: proposedScreenshots.length ? proposedScreenshots.slice() : null,
+    currentNames: currentNames.slice(), proposedNames: proposedNames.slice(),
     supportingDocs: supportingDocs.length ? supportingDocs.slice() : null 
   };
 }
@@ -1192,15 +1326,17 @@ async function saveEvaluation() {
   currentScores = {};
   currentScreenshots = [];
   proposedScreenshots = [];
+  currentNames = [];
+  proposedNames = [];
   supportingDocs = [];
   document.getElementById("docs-list").innerHTML = "";
-  document.getElementById("proposed-preview").innerHTML = "";
+  renderProposedPreviews();
   document.getElementById("project-name").value = "";
   document.getElementById("project-notes").value = "";
   document.getElementById("recommendation").value = "";
   document.getElementById("next-review").value = "";
   document.getElementById("screenshot").value = "";
-  document.getElementById("screenshot-preview").innerHTML = "";
+  renderScreenshotPreviews();
   document.getElementById("scoring-area").classList.add("hidden");
   document.getElementById("agenda-area").classList.add("hidden");
   showView("history");
@@ -1222,6 +1358,8 @@ function editEvaluation(idx) {
   document.getElementById("next-review").value = e.nextReview || "";
   currentScreenshots = e.screenshots || (Array.isArray(e.screenshot) ? e.screenshot : (e.screenshot ? [e.screenshot] : []));
   proposedScreenshots = e.proposed || [];
+  currentNames = e.currentNames || [];
+  proposedNames = e.proposedNames || [];
   supportingDocs = e.supportingDocs || [];
   renderScreenshotPreviews();
   renderProposedPreviews();
@@ -1963,6 +2101,9 @@ function importData(event) {
   event.target.value = "";
 }
 
+renderScreenshotPreviews();
+renderProposedPreviews();
+renderDocsList();
 showView("home");
 updateHistoryBadge();
 </script>

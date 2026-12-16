@@ -800,37 +800,37 @@ function attachThumbDrag(el, kind) {
     thumb.addEventListener("pointerdown", event => {
       if (event.target.closest(".thumb-remove") || event.target.closest(".thumb-name") || event.target.closest(".thumb-move")) return;
       const list = kind === "proposed" ? proposedScreenshots : currentScreenshots;
+      const names = kind === "proposed" ? proposedNames : currentNames;
       let from = Number(thumb.dataset.index);
       const startX = event.clientX, startY = event.clientY;
-      let active = event.pointerType === "mouse";
-      let timer = null;
-      const begin = () => { active = true; thumb.classList.add("dragging"); thumb.style.touchAction = "none"; thumb.style.pointerEvents = "none"; thumb.style.zIndex = "20"; if (navigator.vibrate) navigator.vibrate(10); };
-      if (!active) timer = setTimeout(begin, 350);
+      const rect = thumb.getBoundingClientRect();
+      let active = false, ghost = null, timer = null, moved = false;
+      const begin = () => {
+        active = true;
+        ghost = thumb.cloneNode(true);
+        ghost.className = "thumb drag-ghost";
+        ghost.style.cssText = `position:fixed;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;z-index:200;pointer-events:none;opacity:0.92;box-shadow:0 16px 36px rgba(11,31,58,0.28);border-radius:10px;background:white;`;
+        document.body.appendChild(ghost);
+        thumb.style.opacity = "0.35";
+        if (navigator.vibrate) navigator.vibrate(15);
+      };
+      if (event.pointerType === "mouse") begin(); else timer = setTimeout(begin, 300);
       const move = e => {
         if (!active) {
-          if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10) { clearTimeout(timer); cleanup(); }
+          if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) { clearTimeout(timer); cleanup(); }
           return;
         }
         e.preventDefault();
-        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) thumb.dataset.dragged = "1";
-        thumb.style.transform = `translate(${e.clientX - startX}px, ${e.clientY - startY}px) scale(1.04)`;
-        const over = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".thumb");
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) moved = true;
+        ghost.style.transform = `translate(${e.clientX - startX}px, ${e.clientY - startY}px) scale(1.04)`;
+        const over = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".thumb:not(.drag-ghost)");
         if (over && over !== thumb && over.dataset.kind === kind) {
           const to = Number(over.dataset.index);
-          const [moved] = list.splice(from, 1);
-          list.splice(to, 0, moved);
-          const names = kind === "proposed" ? proposedNames : currentNames;
-          const [movedName] = names.splice(from, 1);
-          names.splice(to, 0, movedName || "");
+          const [item] = list.splice(from, 1); list.splice(to, 0, item);
+          const [nm] = names.splice(from, 1); names.splice(to, 0, nm || "");
+          if (to > from) over.after(thumb); else over.before(thumb);
           from = to;
-          el.querySelectorAll(".thumb").forEach(t => { t.dataset.index = [...el.querySelectorAll(".thumb")].indexOf(t); });
-          const thumbs = [...el.querySelectorAll(".thumb")];
-          const ref = thumbs[to];
-          if (to > Number(thumb.dataset.index)) ref.after(thumb); else ref.before(thumb);
-          [...el.querySelectorAll(".thumb")].forEach((t, i) => {
-            t.dataset.index = i;
-            const cap = t.querySelector(".thumb-caption"); if (cap) cap.textContent = i + 1;
-          });
+          [...el.querySelectorAll(".thumb:not(.drag-ghost)")].forEach((t, i) => { t.dataset.index = i; });
         }
       };
       const cleanup = () => {
@@ -842,18 +842,14 @@ function attachThumbDrag(el, kind) {
       const up = e => {
         const wasActive = active;
         cleanup();
-        thumb.classList.remove("dragging");
-        thumb.style.transform = "";
-        thumb.style.touchAction = "";
-        thumb.style.pointerEvents = "";
-        thumb.style.zIndex = "";
-        if (e.type === "pointerup" && Math.hypot(e.clientX - startX, e.clientY - startY) < 6 && !thumb.dataset.dragged) {
+        if (ghost) ghost.remove();
+        thumb.style.opacity = "";
+        if (e.type === "pointerup" && !moved && Math.hypot(e.clientX - startX, e.clientY - startY) < 6) {
           openLightbox(kind, Number(thumb.dataset.index));
         } else if (wasActive) {
           if (kind === "proposed") renderProposedPreviews(); else renderScreenshotPreviews();
           saveDraftSoon();
         }
-        delete thumb.dataset.dragged;
       };
       document.addEventListener("pointermove", move, { passive: false });
       document.addEventListener("pointerup", up);

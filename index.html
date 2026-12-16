@@ -187,6 +187,12 @@ let currentScreenshots = [];
 let proposedScreenshots = [];
 let supportingDocs = [];
 
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, function (ch) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+  });
+}
+
 function clearForm() {
   selected = [];
   currentScores = {};
@@ -232,7 +238,7 @@ function renderDocsList() {
   }
   el.innerHTML = supportingDocs.map((d, i) => `
     <div style="display:flex; align-items:center; gap:8px; padding:4px 0;">
-      <span>📄 ${d.name}</span>
+      <span>📄 ${escapeHTML(d.name)}</span>
       <button class="secondary" style="padding:2px 8px; font-size:11px; min-height:24px;" onclick="supportingDocs.splice(${i},1); renderDocsList();">Remove</button>
     </div>
   `).join("");
@@ -255,7 +261,7 @@ function renderProposedPreviews() {
   if (!el) return;
   el.innerHTML = proposedScreenshots.map((src, i) => `
     <div style="position:relative;">
-      <img src="${src}" style="max-width:140px; max-height:100px; border-radius:6px; border:1px solid var(--border);">
+      <img src="${escapeHTML(src)}" style="max-width:140px; max-height:100px; border-radius:6px; border:1px solid var(--border);">
       <button onclick="proposedScreenshots.splice(${i},1); renderProposedPreviews();" style="position:absolute; top:-6px; right:-6px; background:var(--red); color:white; border:none; border-radius:50%; width:18px; height:18px; font-size:12px; cursor:pointer;">×</button>
     </div>
   `).join("");
@@ -279,7 +285,7 @@ function renderScreenshotPreviews() {
   if (!el) return;
   el.innerHTML = currentScreenshots.map((src, i) => `
     <div style="position:relative;">
-      <img src="${src}" style="max-width:140px; max-height:100px; border-radius:6px; border:1px solid var(--border);">
+      <img src="${escapeHTML(src)}" style="max-width:140px; max-height:100px; border-radius:6px; border:1px solid var(--border);">
       <button onclick="currentScreenshots.splice(${i},1); renderScreenshotPreviews();" style="position:absolute; top:-6px; right:-6px; background:var(--red); color:white; border:none; border-radius:50%; width:18px; height:18px; font-size:12px; cursor:pointer;">×</button>
     </div>
   `).join("");
@@ -405,11 +411,11 @@ function renderCriteriaSelector() {
   const cats = [...new Set(LIBRARY.map(c => c.cat))];
   el.innerHTML = cats.map(cat => `
     <div style="margin-bottom:10px;">
-      <div style="font-size:12px; font-weight:600; color:var(--navy); margin-bottom:4px;">${cat}</div>
+      <div style="font-size:12px; font-weight:600; color:var(--navy); margin-bottom:4px;">${escapeHTML(cat)}</div>
       ${LIBRARY.filter(c => c.cat === cat).map(c => `
         <label style="display:flex; gap:8px; align-items:flex-start; padding:4px 0; cursor:pointer; font-size:14px;">
           <input type="checkbox" ${selected.find(s => s.id === c.id) ? "checked" : ""} onchange="toggleCriterion('${c.id}')" style="margin-top:3px;">
-          <span>${c.title}</span>
+          <span>${escapeHTML(c.title)}</span>
         </label>
       `).join("")}
     </div>
@@ -421,12 +427,12 @@ function renderLibrary() {
   const cats = [...new Set(LIBRARY.map(c => c.cat))];
   el.innerHTML = cats.map(cat => `
     <div class="card">
-      <strong style="color:var(--navy)">${cat}</strong>
+      <strong style="color:var(--navy)">${escapeHTML(cat)}</strong>
       ${LIBRARY.filter(c => c.cat === cat).map(c => `
         <div class="criteria-item">
           <label style="display:flex; gap:8px; align-items:flex-start; cursor:pointer;">
             <input type="checkbox" ${selected.find(s => s.id === c.id) ? "checked" : ""} onchange="toggleCriterion('${c.id}')" style="margin-top:3px;">
-            <div><b>${c.title}</b> <span class="tag ${getCategoryClass(c.cat)}">${c.cat}</span><div class="muted">${c.desc}</div></div>
+            <div><b>${escapeHTML(c.title)}</b> <span class="tag ${getCategoryClass(c.cat)}">${escapeHTML(c.cat)}</span><div class="muted">${escapeHTML(c.desc)}</div></div>
           </label>
         </div>
       `).join("")}
@@ -454,8 +460,8 @@ function renderSelected() {
   el.innerHTML = `<div style="font-size:13px; font-weight:600; margin-bottom:10px; color:var(--navy);">Selected (${selected.length})</div>` + selected.map((c, i) => `
     <div style="display:flex; justify-content:space-between; align-items:flex-start; padding:12px 0; border-bottom:1px solid var(--border);">
       <div style="flex:1; padding-right:12px;">
-        <div style="font-weight:600; font-size:15px; line-height:1.3;">${c.title}</div>
-        <span class="tag ${getCategoryClass(c.cat)}" style="margin-top:6px; display:inline-block;">${c.cat || "Custom"}</span>
+        <div style="font-weight:600; font-size:15px; line-height:1.3;">${escapeHTML(c.title)}</div>
+        <span class="tag ${getCategoryClass(c.cat)}" style="margin-top:6px; display:inline-block;">${escapeHTML(c.cat || "Custom")}</span>
       </div>
       <button class="secondary" style="padding:6px 12px; font-size:12px; flex-shrink:0;" onclick="selected.splice(${i},1); renderSelected(); renderCriteriaSelector();">Remove</button>
     </div>
@@ -476,19 +482,19 @@ function startScoring() {
   const area = document.getElementById("scoring-area");
   area.classList.remove("hidden");
   area.innerHTML = `
-    <h3 style="margin-top:20px;">Scoring — ${project}</h3>
+    <h3 style="margin-top:20px;">Scoring — ${escapeHTML(project)}</h3>
     <div class="card">
       ${selected.map(c => `
-        <div class="eval-row" data-id="${c.id}">
-          <b>${c.title}</b>
-          <div class="muted">${c.desc || ""}</div>
+        <div class="eval-row" data-id="${escapeHTML(c.id)}">
+          <b>${escapeHTML(c.title)}</b>
+          <div class="muted">${escapeHTML(c.desc || "")}</div>
           <div class="score-btns">
-            <button class="pass" onclick="setScore('${c.id}','pass', this)">Pass</button>
-            <button class="fail" onclick="setScore('${c.id}','fail', this)">Fail</button>
-            <button class="mixed" onclick="setScore('${c.id}','mixed', this)">Mixed</button>
+            <button class="pass" onclick="setScore(this.closest('.eval-row').dataset.id,'pass', this)">Pass</button>
+            <button class="fail" onclick="setScore(this.closest('.eval-row').dataset.id,'fail', this)">Fail</button>
+            <button class="mixed" onclick="setScore(this.closest('.eval-row').dataset.id,'mixed', this)">Mixed</button>
           </div>
-          <textarea placeholder="Comment" rows="4" id="comment-${c.id}" style="min-height:80px;"></textarea>
-          <textarea placeholder="Research note (optional)" rows="1" id="research-${c.id}" style="margin-top:4px; font-size:13px;"></textarea>
+          <textarea placeholder="Comment" rows="4" id="comment-${escapeHTML(c.id)}" style="min-height:80px;"></textarea>
+          <textarea placeholder="Research note (optional)" rows="1" id="research-${escapeHTML(c.id)}" style="margin-top:4px; font-size:13px;"></textarea>
         </div>
       `).join("")}
     </div>
@@ -510,7 +516,7 @@ function startScoring() {
   selected.forEach(c => {
     if (currentScores[c.id]?.score) {
       const score = currentScores[c.id].score;
-      const btn = document.querySelector(`.eval-row[data-id="${c.id}"] button.${score}`);
+      const btn = document.querySelector(`.eval-row[data-id="${CSS.escape(c.id)}"] button.${score}`);
       if (btn) btn.classList.add("selected");
     }
   });
@@ -562,9 +568,9 @@ function generateAgenda() {
     <p class="muted">These are the items to discuss first in the critique session.</p>
     ${suggestions.length ? `<div style="background:#FFFBEB; padding:10px; border-radius:6px; margin-bottom:10px; font-size:13px;"><b>Suggestions:</b><ul style="margin:4px 0 0 16px;">${suggestions.map(s => `<li>${s}</li>`).join("")}</ul></div>` : ""}
     ${agenda.length ? agenda.map(item => `
-      <div class="agenda-item ${item.score}">
-        <b>${item.title}</b> — <span style="text-transform:capitalize; font-weight:600;">${item.score}</span>
-        ${item.comment ? `<div class="muted" style="margin-top:4px;">${item.comment}</div>` : ""}
+      <div class="agenda-item ${escapeHTML(item.score)}">
+        <b>${escapeHTML(item.title)}</b> — <span style="text-transform:capitalize; font-weight:600;">${escapeHTML(item.score)}</span>
+        ${item.comment ? `<div class="muted" style="margin-top:4px;">${escapeHTML(item.comment)}</div>` : ""}
       </div>
     `).join("") : "<p>No fails or mixed scores.</p>"}
     <div class="row">
@@ -663,7 +669,7 @@ function showCompare(idx) {
   const win = window.open("", "_blank");
   win.document.write(`
     <!DOCTYPE html>
-    <html><head><title>Compare — ${e.project}</title>
+    <html><head><title>Compare — ${escapeHTML(e.project)}</title>
     <style>
       body { font-family: system-ui, sans-serif; margin: 20px; background: #F1F5F9; }
       h1 { color: #0F2850; }
@@ -673,10 +679,10 @@ function showCompare(idx) {
       img { max-width: 100%; border-radius: 6px; }
     </style></head>
     <body>
-      <h1>Compare: ${e.project}</h1>
+      <h1>Compare: ${escapeHTML(e.project)}</h1>
       <div class="pair">
-        <div class="col"><h3>Current Design</h3>${current.map(s => `<img src="${s}">`).join("") || "<p>None</p>"}</div>
-        <div class="col"><h3>Proposed Design</h3>${proposed.map(s => `<img src="${s}">`).join("") || "<p>None</p>"}</div>
+        <div class="col"><h3>Current Design</h3>${current.map(s => `<img src="${escapeHTML(s)}">`).join("") || "<p>None</p>"}</div>
+        <div class="col"><h3>Proposed Design</h3>${proposed.map(s => `<img src="${escapeHTML(s)}">`).join("") || "<p>None</p>"}</div>
       </div>
     </body></html>
   `);
@@ -700,12 +706,18 @@ function generateReport() {
     <!DOCTYPE html>
     <html>
     <head>
-      <title>UX Review — ${e.project}</title>
+      <title>UX Review — ${escapeHTML(e.project)}</title>
       <style>
         body { font-family: system-ui, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; color: #1E293B; }
         h1 { color: #0F2850; margin-bottom: 4px; }
         h2 { color: #0F2850; border-bottom: 2px solid #0D9488; padding-bottom: 4px; margin-top: 28px; }
         .meta { color: #64748B; margin-bottom: 20px; }
+        .legend { margin: 0 0 20px; }
+        .legend > span { display: inline-flex; align-items: center; margin-right: 16px; }
+        .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; flex-shrink: 0; }
+        .dot-fail { background: #DC2626; }
+        .dot-mixed { background: #D97706; }
+        .dot-pass { background: #059669; }
         .summary { background: #F8FAFC; padding: 16px; border-radius: 8px; border: 1px solid #E2E8F0; }
         .issue { margin: 16px 0; padding: 12px; border-radius: 8px; }
         .fail { background: #FEF2F2; border-left: 4px solid #DC2626; }
@@ -724,31 +736,31 @@ function generateReport() {
     <body>
       <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
       <h1>UX Design Review</h1>
-      <div class="meta">${e.project} · ${new Date(e.date).toLocaleDateString()}</div>
+      <div class="meta">${escapeHTML(e.project)} · ${new Date(e.date).toLocaleDateString()}</div>
       <div class="legend">
-        <span><span class="dot" style="background:#DC2626;"></span> Fail — Needs attention</span>
-        <span><span class="dot" style="background:#D97706;"></span> Mixed — Needs clarification</span>
-        <span><span class="dot" style="background:#059669;"></span> Pass — Meets criteria</span>
+        <span><span class="dot dot-fail"></span> Fail — Needs attention</span>
+        <span><span class="dot dot-mixed"></span> Mixed — Needs clarification</span>
+        <span><span class="dot dot-pass"></span> Pass — Meets criteria</span>
       </div>
-      ${e.supportingDocs && e.supportingDocs.length ? `<p><strong>Supporting Documents:</strong> ${e.supportingDocs.map(d => d.name).join(", ")}</p>` : ""}
-      ${e.notes ? `<p>${e.notes}</p>` : ""}
-      ${e.screenshots && e.screenshots.length ? `<h3>Current Design</h3>${e.screenshots.map(src => `<img src="${src}" alt="Current design" style="max-width:100%; margin:8px 0;">`).join("")}` : ""}
-      ${e.proposed && e.proposed.length ? `<h3>Proposed Design</h3>${e.proposed.map(src => `<img src="${src}" alt="Proposed design" style="max-width:100%; margin:8px 0;">`).join("")}` : ""}
+      ${e.supportingDocs && e.supportingDocs.length ? `<p><strong>Supporting Documents:</strong> ${e.supportingDocs.map(d => escapeHTML(d.name)).join(", ")}</p>` : ""}
+      ${e.notes ? `<p>${escapeHTML(e.notes)}</p>` : ""}
+      ${e.screenshots && e.screenshots.length ? `<h3>Current Design</h3>${e.screenshots.map(src => `<img src="${escapeHTML(src)}" alt="Current design" style="max-width:100%; margin:8px 0;">`).join("")}` : ""}
+      ${e.proposed && e.proposed.length ? `<h3>Proposed Design</h3>${e.proposed.map(src => `<img src="${escapeHTML(src)}" alt="Proposed design" style="max-width:100%; margin:8px 0;">`).join("")}` : ""}
 
       <div class="summary">
-        <strong>Overall:</strong> ${fails.length} clear fails · ${mixed.length} mixed · ${passes.length} passes
+        <strong>Overall:</strong> ${fails.length} clear fail${fails.length === 1 ? "" : "s"} · ${mixed.length} mixed · ${passes.length} pass${passes.length === 1 ? "" : "es"}
       </div>
 
       ${e.recommendation ? `
         <h2>UX Team Recommendation</h2>
-        <div class="summary" style="border-left:4px solid #0D9488;">${e.recommendation}</div>
+        <div class="summary" style="border-left:4px solid #0D9488;">${escapeHTML(e.recommendation)}</div>
       ` : ""}
 
       <h2>Priority Issues for Stakeholders</h2>
       ${fails.length || mixed.length ? [...fails, ...mixed].map(item => `
-        <div class="issue ${item.score}">
-          <strong>${item.title}</strong> — <span style="text-transform:capitalize;">${item.score}</span>
-          ${item.comment ? `<p style="margin:6px 0 0;">${item.comment}</p>` : ""}
+        <div class="issue ${escapeHTML(item.score)}">
+          <strong>${escapeHTML(item.title)}</strong> — <span style="text-transform:capitalize;">${escapeHTML(item.score)}</span>
+          ${item.comment ? `<p style="margin:6px 0 0;">${escapeHTML(item.comment)}</p>` : ""}
         </div>
       `).join("") : "<p>No significant issues identified.</p>"}
 
@@ -757,9 +769,9 @@ function generateReport() {
         <tr><th>Criterion</th><th>Result</th><th>Notes</th></tr>
         ${e.results.map(r => `
           <tr class="${r.score === 'fail' ? 'fail-row' : r.score === 'mixed' ? 'mixed-row' : r.score === 'pass' ? 'pass-row' : ''}">
-            <td>${r.title}${r.researchNote ? `<br><small style="color:#0F766E;">Research: ${r.researchNote}</small>` : ""}</td>
-            <td style="text-transform:capitalize; font-weight:600; color:${r.score === 'fail' ? '#DC2626' : r.score === 'mixed' ? '#D97706' : r.score === 'pass' ? '#059669' : '#64748B'};">${r.score}</td>
-            <td>${r.comment || ""}</td>
+            <td>${escapeHTML(r.title)}${r.researchNote ? `<br><small style="color:#0F766E;">Research: ${escapeHTML(r.researchNote)}</small>` : ""}</td>
+            <td style="text-transform:capitalize; font-weight:600; color:${r.score === 'fail' ? '#DC2626' : r.score === 'mixed' ? '#D97706' : r.score === 'pass' ? '#059669' : '#64748B'};">${escapeHTML(r.score)}</td>
+            <td>${escapeHTML(r.comment || "")}</td>
           </tr>
         `).join("")}
       </table>
@@ -768,13 +780,13 @@ function generateReport() {
       ${fails.length ? `
         <h3 style="color:#DC2626; margin-top:16px;">Address (Fails)</h3>
         <ul style="margin:8px 0 16px 0;">
-          ${fails.map(f => `<li style="margin-bottom:8px;"><strong>${f.title}</strong>${f.comment ? `<div style="color:#64748B; margin-top:2px;">${f.comment}</div>` : ""}</li>`).join("")}
+          ${fails.map(f => `<li style="margin-bottom:8px;"><strong>${escapeHTML(f.title)}</strong>${f.comment ? `<div style="color:#64748B; margin-top:2px;">${escapeHTML(f.comment)}</div>` : ""}</li>`).join("")}
         </ul>
       ` : ""}
       ${mixed.length ? `
         <h3 style="color:#D97706; margin-top:16px;">Clarify (Mixed)</h3>
         <ul style="margin:8px 0 16px 0;">
-          ${mixed.map(m => `<li style="margin-bottom:8px;"><strong>${m.title}</strong>${m.comment ? `<div style="color:#64748B; margin-top:2px;">${m.comment}</div>` : ""}</li>`).join("")}
+          ${mixed.map(m => `<li style="margin-bottom:8px;"><strong>${escapeHTML(m.title)}</strong>${m.comment ? `<div style="color:#64748B; margin-top:2px;">${escapeHTML(m.comment)}</div>` : ""}</li>`).join("")}
         </ul>
       ` : ""}
       <p style="margin-top:16px; padding:12px; background:#F8FAFC; border-radius:6px; border-left:4px solid #0D9488;">Re-evaluate updated designs against the same criteria before the next stakeholder review.</p>
@@ -797,7 +809,7 @@ function renderHome() {
     return `<div class="card">
       <div style="display:flex; justify-content:space-between; align-items:flex-start;">
         <div>
-          <b>${e.project}</b>
+          <b>${escapeHTML(e.project)}</b>
           <div class="muted">${new Date(e.date).toLocaleDateString()}</div>
         </div>
         <div class="stats">
@@ -824,12 +836,12 @@ function renderHistory() {
     const passes = e.results.filter(r => r.score === "pass").length;
     const scoreBadge = (score) => {
       const colors = { pass: "background:#ECFDF5;color:#059669;", fail: "background:#FEF2F2;color:#DC2626;", mixed: "background:#FFFBEB;color:#D97706;", unscored: "background:#F1F5F9;color:#64748B;" };
-      return `<span style="display:inline-block; padding:2px 10px; border-radius:12px; font-size:12px; font-weight:600; text-transform:capitalize; ${colors[score] || colors.unscored}">${score}</span>`;
+      return `<span style="display:inline-block; padding:2px 10px; border-radius:12px; font-size:12px; font-weight:600; text-transform:capitalize; ${colors[score] || colors.unscored}">${escapeHTML(score)}</span>`;
     };
     return `<div class="card">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px;">
         <div>
-          <div style="font-size:16px; font-weight:600;">${e.project}</div>
+          <div style="font-size:16px; font-weight:600;">${escapeHTML(e.project)}</div>
           <div class="muted">${new Date(e.date).toLocaleString()}</div>
         </div>
         <div style="display:flex; gap:12px; font-size:13px;">
@@ -838,20 +850,20 @@ function renderHistory() {
           ${passes ? `<span style="color:#059669; font-weight:600;">${passes} Pass</span>` : ""}
         </div>
       </div>
-      ${e.screenshots && e.screenshots.length ? `<div style="margin-bottom:8px;"><div class="muted" style="margin-bottom:4px; display:flex; align-items:center; gap:8px;">Current ${e.proposed && e.proposed.length ? `<button class="secondary" style="padding:4px 8px; font-size:12px; min-height:28px;" onclick="showCompare(${idx})" title="Compare">⇄</button>` : ""}</div><div style="display:flex; gap:8px; flex-wrap:wrap;">${e.screenshots.slice(0,3).map(src => `<img src="${src}" style="max-width:100px; max-height:70px; border-radius:6px; border:1px solid var(--border); object-fit:cover;">`).join("")}</div></div>` : ""}
-      ${e.proposed && e.proposed.length ? `<div style="margin-bottom:12px;"><div class="muted" style="margin-bottom:4px;">Proposed</div><div style="display:flex; gap:8px; flex-wrap:wrap;">${e.proposed.slice(0,3).map(src => `<img src="${src}" style="max-width:100px; max-height:70px; border-radius:6px; border:1px solid #0D9488; object-fit:cover;">`).join("")}</div></div>` : ""}
-      ${e.notes ? `<div style="margin-bottom:10px; font-size:14px; color:#334155;">${e.notes}</div>` : ""}
-      ${e.supportingDocs && e.supportingDocs.length ? `<div style="margin-bottom:12px; font-size:13px;"><b>Supporting Documents:</b> ${e.supportingDocs.map(d => d.name).join(", ")}</div>` : ""}
-      ${e.agenda && e.agenda.length ? `<div style="margin-bottom:12px;"><div style="font-size:13px; font-weight:600; margin-bottom:6px;">Critique Agenda</div><ul style="margin:0; padding-left:18px; font-size:13px; color:#334155;">${e.agenda.map(a => `<li style="margin-bottom:4px;">${a.title} ${scoreBadge(a.score)}</li>`).join("")}</ul></div>` : ""}
+      ${e.screenshots && e.screenshots.length ? `<div style="margin-bottom:8px;"><div class="muted" style="margin-bottom:4px; display:flex; align-items:center; gap:8px;">Current ${e.proposed && e.proposed.length ? `<button class="secondary" style="padding:4px 8px; font-size:12px; min-height:28px;" onclick="showCompare(${idx})" title="Compare">⇄</button>` : ""}</div><div style="display:flex; gap:8px; flex-wrap:wrap;">${e.screenshots.slice(0,3).map(src => `<img src="${escapeHTML(src)}" style="max-width:100px; max-height:70px; border-radius:6px; border:1px solid var(--border); object-fit:cover;">`).join("")}</div></div>` : ""}
+      ${e.proposed && e.proposed.length ? `<div style="margin-bottom:12px;"><div class="muted" style="margin-bottom:4px;">Proposed</div><div style="display:flex; gap:8px; flex-wrap:wrap;">${e.proposed.slice(0,3).map(src => `<img src="${escapeHTML(src)}" style="max-width:100px; max-height:70px; border-radius:6px; border:1px solid #0D9488; object-fit:cover;">`).join("")}</div></div>` : ""}
+      ${e.notes ? `<div style="margin-bottom:10px; font-size:14px; color:#334155;">${escapeHTML(e.notes)}</div>` : ""}
+      ${e.supportingDocs && e.supportingDocs.length ? `<div style="margin-bottom:12px; font-size:13px;"><b>Supporting Documents:</b> ${e.supportingDocs.map(d => escapeHTML(d.name)).join(", ")}</div>` : ""}
+      ${e.agenda && e.agenda.length ? `<div style="margin-bottom:12px;"><div style="font-size:13px; font-weight:600; margin-bottom:6px;">Critique Agenda</div><ul style="margin:0; padding-left:18px; font-size:13px; color:#334155;">${e.agenda.map(a => `<li style="margin-bottom:4px;">${escapeHTML(a.title)} ${scoreBadge(a.score)}</li>`).join("")}</ul></div>` : ""}
       <div style="margin-top:8px;">
         <div style="font-size:13px; font-weight:600; margin-bottom:8px;">Criteria Results</div>
         <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden;">
           ${e.results.map((r, i) => `
             <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; ${i < e.results.length - 1 ? "border-bottom:1px solid var(--border);" : ""} background:${r.score === "fail" ? "#FEF2F2" : r.score === "mixed" ? "#FFFBEB" : "white"};">
               <div style="flex:1;">
-                <div style="font-weight:500;">${r.title}</div>
-                ${r.researchNote ? `<div style="font-size:12px; color:#0F766E; margin-top:2px;">Research: ${r.researchNote}</div>` : ""}
-                ${r.comment ? `<div class="muted" style="margin-top:2px;">${r.comment}</div>` : ""}
+                <div style="font-weight:500;">${escapeHTML(r.title)}</div>
+                ${r.researchNote ? `<div style="font-size:12px; color:#0F766E; margin-top:2px;">Research: ${escapeHTML(r.researchNote)}</div>` : ""}
+                ${r.comment ? `<div class="muted" style="margin-top:2px;">${escapeHTML(r.comment)}</div>` : ""}
               </div>
               <div style="margin-left:12px;">${scoreBadge(r.score)}</div>
             </div>

@@ -42,7 +42,7 @@
   .score-btns button.fail { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
   .score-btns button.mixed { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
   .score-btns button.selected { outline: 2px solid currentColor; font-weight: 700; }
-  textarea, input[type="text"], input[type="date"] { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 14px; margin-top: 4px; }
+  textarea, select, input[type="text"], input[type="date"] { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 14px; margin-top: 4px; }
   .field-label { display: block; margin-top: 8px; font-size: 13px; font-weight: 600; }
   .agenda-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; margin-bottom: 8px; border: 1px solid var(--border); border-left: 4px solid var(--amber); border-radius: 10px; background: white; }
   .agenda-item.fail { border-left-color: var(--red); }
@@ -57,6 +57,7 @@
   .selected-item:last-child { border-bottom: none; padding-bottom: 2px; }
   .selected-item-title { font-weight: 600; font-size: 14px; line-height: 1.35; color: var(--text); }
   .selected-item .tag { margin-top: 4px; }
+  .selected-remove { flex-shrink: 0; padding: 6px 12px; font-size: 13px; min-height: 36px; }
   .selected-remove { padding: 5px 10px; font-size: 12px; flex-shrink: 0; }
   .tag-research { background: #DBEAFE; color: #1D4ED8; }
   .tag-service { background: #D1FAE5; color: #047857; }
@@ -126,7 +127,7 @@
   .home-chevron { color: var(--muted); font-size: 20px; line-height: 1; flex-shrink: 0; }
   .group-head { margin: 20px 0 10px; }
   .group-head-title { font-size: 15px; font-weight: 700; color: var(--navy); }
-  .modal-backdrop { position: fixed; inset: 0; background: rgba(11,31,58,0.5); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(11,31,58,0.5); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 100; }
   .modal { background: white; border-radius: 14px; padding: 20px; width: 100%; max-width: 420px; box-shadow: 0 18px 50px rgba(11,31,58,0.3); }
   .modal h3 { margin: 0 0 8px; color: var(--navy); font-size: 16px; }
   .modal p { margin: 0 0 16px; color: #334155; font-size: 14px; line-height: 1.5; }
@@ -457,12 +458,17 @@ function confirmDialog(message, okLabel = "Confirm", danger = false) {
 }
 function customCriterionDialog() {
   return new Promise(resolve => {
+    const cats = [...new Set(LIBRARY.map(c => c.cat))];
+    if (!cats.includes("Custom")) cats.push("Custom");
     const wrap = document.createElement("div");
     wrap.className = "modal-backdrop";
     wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
       <h3>Add custom criterion</h3>
       <label class="field-label-main" for="custom-title">Criterion title</label>
       <input type="text" id="custom-title" placeholder="e.g. Error state is recoverable">
+      <div id="custom-error" class="hidden" style="color:#B91C1C; font-size:13px; margin-top:6px;">Add a title first.</div>
+      <label class="field-label-main" for="custom-cat">Category</label>
+      <select id="custom-cat">${cats.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join("")}</select>
       <label class="field-label-main" for="custom-desc">Short description (optional)</label>
       <input type="text" id="custom-desc">
       <div class="modal-actions">
@@ -470,14 +476,31 @@ function customCriterionDialog() {
         <button class="primary" data-act="ok">Add</button>
       </div></div>`;
     document.body.appendChild(wrap);
-    wrap.querySelector("#custom-title").focus();
+    const titleInput = wrap.querySelector("#custom-title");
+    titleInput.focus();
+    titleInput.addEventListener("input", () => {
+      wrap.querySelector("#custom-error").classList.add("hidden");
+      titleInput.style.borderColor = "";
+    });
     wrap.addEventListener("click", e => {
       const act = e.target.dataset && e.target.dataset.act;
       if (!act && e.target !== wrap) return;
-      const title = wrap.querySelector("#custom-title").value.trim();
-      const desc = wrap.querySelector("#custom-desc").value.trim();
+      if (act === "ok") {
+        const title = titleInput.value.trim();
+        if (!title) {
+          wrap.querySelector("#custom-error").classList.remove("hidden");
+          titleInput.style.borderColor = "#B91C1C";
+          titleInput.focus();
+          return;
+        }
+        const desc = wrap.querySelector("#custom-desc").value.trim();
+        const cat = wrap.querySelector("#custom-cat").value;
+        wrap.remove();
+        resolve({ title, desc, cat });
+        return;
+      }
       wrap.remove();
-      resolve(act === "ok" && title ? { title, desc } : null);
+      resolve(null);
     });
   });
 }
@@ -902,7 +925,7 @@ function renderSelected() {
 async function addCustomCriterion() {
   const result = await customCriterionDialog();
   if (!result) return;
-  selected.push({ id: "custom-" + Date.now(), title: result.title, desc: result.desc, cat: "Custom" });
+  selected.push({ id: "custom-" + Date.now(), title: result.title, desc: result.desc, cat: result.cat || "Custom" });
   renderSelected();
 }
 

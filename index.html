@@ -2131,9 +2131,9 @@ function renderHistory() {
     group.items.map((item, pos) => ({ ...item, group, showHead: pos === 0 && group.items.length > 1 })));
   el.innerHTML = historyEntries.map(({ e, idx, group, showHead }) => {
     const groupHead = showHead ? `<div class="group-head"><div class="group-head-title">${escapeHTML(group.project)} · ${group.items.length} reviews</div></div>` : "";
-    const fails = e.results.filter(r => r.score === "fail").length;
-    const mixed = e.results.filter(r => r.score === "mixed").length;
-    const passes = e.results.filter(r => r.score === "pass").length;
+    const results = e.results || []; const fails = results.filter(r => r.score === "fail").length;
+    const mixed = results.filter(r => r.score === "mixed").length;
+    const passes = results.filter(r => r.score === "pass").length;
     const scoreBadge = (score) => `<span class="score-badge ${["pass","fail","mixed"].includes(score) ? score : "unscored"}">${escapeHTML(score)}</span>`;
     return groupHead + `<div class="card">
       <div class="history-head">
@@ -2152,10 +2152,10 @@ function renderHistory() {
       ${e.notes ? `<div class="result-detail" style="margin-bottom:12px;"><div class="result-detail-label">Notes</div><div class="result-detail-value">${linkifyText(e.notes)}</div></div>` : ""}
       ${e.supportingDocs && e.supportingDocs.length ? `<div style="margin-bottom:12px; font-size:13px;"><div class="result-detail-label">Supporting documents</div>${e.supportingDocs.map((d, di) => d.data ? `<a href="#" onclick="downloadHistoryDoc(${idx}, ${di}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</div>` : ""}
       <details style="margin-top:8px;" open>
-        <summary style="font-size:13px; font-weight:600; margin-bottom:8px; cursor:pointer;">Criteria results · ${e.results.length}</summary>
+        <summary style="font-size:13px; font-weight:600; margin-bottom:8px; cursor:pointer;">Criteria results · ${results.length}</summary>
         <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden;">
-          ${e.results.map((r, i) => `
-            <div class="result-row" style=" ${i < e.results.length - 1 ? "border-bottom:1px solid var(--border);" : ""} background:${r.score === "fail" ? "#FEF2F2" : r.score === "mixed" ? "#FFFBEB" : "white"};">
+          ${results.map((r, i) => `
+            <div class="result-row" style=" ${i < results.length - 1 ? "border-bottom:1px solid var(--border);" : ""} background:${r.score === "fail" ? "#FEF2F2" : r.score === "mixed" ? "#FFFBEB" : "white"};">
               <div class="result-head">
                 <div class="result-title">${escapeHTML(r.title)}</div>
                 <span style="display:inline-flex;gap:6px;flex-shrink:0;">${scoreBadge(r.score)}<span class="priority-badge ${escapeHTML(r.priority || "med")}">${escapeHTML((r.priority || "med").toUpperCase())}</span></span>

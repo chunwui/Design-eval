@@ -2133,7 +2133,7 @@ function renderHistory() {
       <div class="history-head">
         <div class="history-title">${escapeHTML(e.project)}</div>
         <div class="history-meta">
-          <span class="muted">${formatDateTime(e.date)}</span>
+          <span class="muted">${formatDateTime(e.date)}${e.nextReview ? ` · Next review ${escapeHTML(formatCalendarDate(e.nextReview) || e.nextReview)}` : ""}</span>
           <span style="display:inline-flex; gap:14px; white-space:nowrap;">
           ${fails ? `<span class="stat-fail">${fails} Fail</span>` : ""}
           ${mixed ? `<span class="stat-mixed">${mixed} Mixed</span>` : ""}
@@ -2144,15 +2144,15 @@ function renderHistory() {
       ${historyShotsHTML(e, idx, "current")}
       ${historyShotsHTML(e, idx, "proposed")}
       ${e.notes ? `<div class="result-detail" style="margin-bottom:12px;"><div class="result-detail-label">Notes</div><div class="result-detail-value">${linkifyText(e.notes)}</div></div>` : ""}
-      ${e.supportingDocs && e.supportingDocs.length ? `<div style="margin-bottom:12px; font-size:13px;"><b>Supporting documents:</b> ${e.supportingDocs.map((d, di) => d.data ? `<a href="#" onclick="downloadHistoryDoc(${idx}, ${di}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</div>` : ""}
-      <div style="margin-top:8px;">
-        <div style="font-size:13px; font-weight:600; margin-bottom:8px;">Criteria results</div>
+      ${e.supportingDocs && e.supportingDocs.length ? `<div style="margin-bottom:12px; font-size:13px;"><div class="result-detail-label">Supporting documents</div>${e.supportingDocs.map((d, di) => d.data ? `<a href="#" onclick="downloadHistoryDoc(${idx}, ${di}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</div>` : ""}
+      <details style="margin-top:8px;" open>
+        <summary style="font-size:13px; font-weight:600; margin-bottom:8px; cursor:pointer;">Criteria results · ${e.results.length}</summary>
         <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden;">
           ${e.results.map((r, i) => `
             <div class="result-row" style=" ${i < e.results.length - 1 ? "border-bottom:1px solid var(--border);" : ""} background:${r.score === "fail" ? "#FEF2F2" : r.score === "mixed" ? "#FFFBEB" : "white"};">
               <div class="result-head">
                 <div class="result-title">${escapeHTML(r.title)}</div>
-                ${scoreBadge(r.score)}
+                <span style="display:inline-flex;gap:6px;flex-shrink:0;">${scoreBadge(r.score)}<span class="priority-badge ${escapeHTML(r.priority || "med")}">${escapeHTML((r.priority || "med").toUpperCase())}</span></span>
               </div>
               ${categoryForResult(r) ? `<span class="tag ${getCategoryClass(categoryForResult(r))}" style="margin-top:4px;">${escapeHTML(categoryForResult(r))}</span>` : ""}
               ${r.researchNote ? `<div class="result-detail"><div class="result-detail-label">Research</div><div class="result-detail-value">${linkifyText(r.researchNote)}</div></div>` : ""}
@@ -2160,7 +2160,7 @@ function renderHistory() {
             </div>
           `).join("")}
         </div>
-      </div>
+      </details>
       <div class="history-actions">
         <button class="secondary" onclick="editEvaluation(${idx})">Edit</button>
         <button class="primary" onclick="generateReportFromHistory(${idx})">Report</button>

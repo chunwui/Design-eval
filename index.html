@@ -47,6 +47,8 @@
   .agenda-item { padding: 12px; margin-bottom: 8px; border-radius: 8px; border-left: 4px solid var(--amber); background: #FFFBEB; }
   .agenda-item.fail { border-left-color: var(--red); background: #FEF2F2; }
   .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.5; white-space: nowrap; vertical-align: middle; }
+  .source-link { display: inline-flex; align-items: center; gap: 2px; color: #0F766E; font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .source-link:hover { text-decoration: underline; text-underline-offset: 2px; }
   .selected-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
   .selected-item:last-child { border-bottom: none; padding-bottom: 2px; }
   .selected-item-title { font-weight: 600; font-size: 14px; line-height: 1.35; color: var(--text); }
@@ -519,6 +521,12 @@ function linkify(text) {
   return text.replace(urlPattern, '<a href="$1" target="_blank" rel="noopener" style="color:#0D9488; text-decoration:underline;">$1</a>');
 }
 
+function descHTML(text) {
+  if (!text) return "";
+  return escapeHTML(text).replace(/\s*Source:\s*(https?:\/\/[^\s<]+)/g,
+    ' <a class="source-link" href="$1" target="_blank" rel="noopener" aria-label="Open source (opens in new tab)">Source <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a>');
+}
+
 function getCategoryClass(cat) {
   if (!cat) return "tag-custom";
   const c = cat.toLowerCase();
@@ -592,7 +600,7 @@ function renderLibrary() {
         <div class="criteria-item">
           <label style="display:flex; gap:8px; align-items:flex-start; cursor:pointer;">
             <input type="checkbox" ${selected.find(s => s.id === c.id) ? "checked" : ""} onchange="toggleCriterion('${c.id}')" style="margin-top:3px;">
-            <div><b>${escapeHTML(c.title)}</b> <span class="tag ${getCategoryClass(c.cat)}">${escapeHTML(c.cat)}</span><div class="muted">${escapeHTML(c.desc)}</div></div>
+            <div><b>${escapeHTML(c.title)}</b> <span class="tag ${getCategoryClass(c.cat)}">${escapeHTML(c.cat)}</span><div class="muted">${descHTML(c.desc)}</div></div>
           </label>
         </div>
       `).join("")}
@@ -667,7 +675,7 @@ function startScoring() {
       ${selected.map(c => `
         <div class="eval-row" data-id="${escapeHTML(c.id)}">
           <b>${escapeHTML(c.title)}</b>
-          <div class="muted">${escapeHTML(c.desc || "")}</div>
+          <div class="muted">${descHTML(c.desc || "")}</div>
           <div class="score-btns">
             <button class="pass" onclick="setScore(this.closest('.eval-row').dataset.id,'pass', this)">Pass</button>
             <button class="fail" onclick="setScore(this.closest('.eval-row').dataset.id,'fail', this)">Fail</button>
@@ -1169,7 +1177,7 @@ function generateReport() {
     --pass: #1A7F37;
   }
   * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
   body { margin: 0; background: #FFFFFF; color: var(--text); font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
   .page { max-width: 880px; margin: 0 auto; padding: 24px 16px 40px; }
   .header { display: flex; flex-direction: column; gap: 16px; }
@@ -1180,6 +1188,10 @@ function generateReport() {
   :focus-visible { outline: 2px solid #0269D0; outline-offset: 2px; }
   .scorecard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px; }
   .tile { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 16px 8px; background: #FFFFFF; border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+  a.tile { text-decoration: none; color: inherit; cursor: pointer; }
+  a.tile:hover { border-color: var(--border-strong); box-shadow: 0 2px 8px rgba(31,35,40,.08); }
+  section[id], h2[id] { scroll-margin-top: 16px; }
+  .header-actions { display: flex; flex-direction: column; gap: 8px; }
   .tile .num { font-size: 32px; font-weight: 700; line-height: 1.2; }
   .tile .lbl { font-size: 14px; font-weight: 600; color: var(--text); }
   .tile svg { width: 24px; height: 24px; }
@@ -1256,10 +1268,13 @@ function generateReport() {
       <p class="subtitle">${escapeHTML(e.project || "Untitled")}</p>
       ${stamp ? `<p class="date">${escapeHTML(stamp)}</p>` : ""}
     </div>
-    <button type="button" class="btn-pdf" onclick="window.print()">
-      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-      Save as PDF
-    </button>
+    <div class="header-actions">
+      <button type="button" class="btn-pdf" onclick="saveAsPDF()">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        Save as PDF
+      </button>
+      <button type="button" class="btn-pdf" onclick="downloadReport()">Download report (.html)</button>
+    </div>
   </header>
   <main>
     ${(notes || recommendation || docs.length || currentShots.length || proposedShots.length) ? `<section class="context" aria-label="Evaluation context">
@@ -1271,21 +1286,21 @@ function generateReport() {
     </section>` : ""}
     <section aria-label="Scorecard">
       <div class="scorecard">
-        <div class="tile">
+        <a class="tile" href="${priority.length ? "#issues-h" : "#all-h"}" aria-label="Fail count, jump to issues">
           <svg class="c-fail" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
           <span class="num c-fail">${fails.length}</span>
           <span class="lbl">Fail</span>
-        </div>
-        <div class="tile">
+        </a>
+        <a class="tile" href="${priority.length ? "#issues-h" : "#all-h"}" aria-label="Mixed count, jump to issues">
           <svg class="c-mixed" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
           <span class="num c-mixed">${mixed.length}</span>
           <span class="lbl">Mixed</span>
-        </div>
-        <div class="tile">
+        </a>
+        <a class="tile" href="#all-h" aria-label="Pass count, jump to all criteria">
           <svg class="c-pass" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
           <span class="num c-pass">${passes.length}</span>
           <span class="lbl">Pass</span>
-        </div>
+        </a>
       </div>
       <p class="verdict">${verdictText(fails.length, mixed.length)}</p>
     </section>
@@ -1311,6 +1326,27 @@ function generateReport() {
   </main>
   <footer>${footer}</footer>
 </div>
+<script>
+function downloadReport() {
+  var html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  var url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "ux-design-review.html";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+}
+function saveAsPDF() {
+  try {
+    window.focus();
+    window.print();
+  } catch (err) {
+    downloadReport();
+  }
+}
+<\/script>
 </body>
 </html>`);
 }

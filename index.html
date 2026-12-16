@@ -44,8 +44,12 @@
   .score-btns button.selected { outline: 2px solid currentColor; font-weight: 700; }
   textarea, input[type="text"], input[type="date"] { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 14px; margin-top: 4px; }
   .field-label { display: block; margin-top: 8px; font-size: 13px; font-weight: 600; }
-  .agenda-item { padding: 12px; margin-bottom: 8px; border-radius: 8px; border-left: 4px solid var(--amber); background: #FFFBEB; }
-  .agenda-item.fail { border-left-color: var(--red); background: #FEF2F2; }
+  .agenda-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; margin-bottom: 8px; border: 1px solid var(--border); border-left: 4px solid var(--amber); border-radius: 10px; background: white; }
+  .agenda-item.fail { border-left-color: var(--red); }
+  .agenda-item-title { font-size: 15px; font-weight: 600; color: var(--navy); line-height: 1.4; }
+  .agenda-suggestions { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  .agenda-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .agenda-actions button { white-space: nowrap; font-size: 14px; padding: 12px 8px; }
   .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.5; white-space: nowrap; vertical-align: middle; }
   .source-link { display: inline-flex; align-items: center; gap: 2px; color: #0F766E; font-weight: 600; text-decoration: none; white-space: nowrap; }
   .source-link:hover { text-decoration: underline; text-underline-offset: 2px; }
@@ -364,6 +368,36 @@ const LIBRARY = [
   { id: "dss-wr-2", cat: "DSS — Accessibility", title: "WR-2: Status Messages", desc: "Ensure that assistive technology can identify and announce system status changes that don't receive focus. Source: https://info.standards.tech.gov.sg/control-catalog/dss/wr/" }
 ];
 
+const GUIDES = {
+  anxiety: "Check: does the design name and ease the user's main worry?",
+  recovery: "Check: if something goes wrong, is the way back obvious?",
+  nextstep: "Check: is the next action obvious?",
+  support: "Check: is help easy to find when users get stuck?",
+  tone: "Check: does the tone fit how the user feels here?",
+  mental: "Check: does this work the way users expect?",
+  stage: "Check: does this match what the user needs at this stage?",
+  handoff: "Check: is it clear who or what happens next?",
+  status: "Check: does the user know what is happening and how long it takes?",
+  progress: "Check: can the user see where they are and what remains?",
+  plain: "Check: would users understand every word?",
+  trust: "Check: does the design reassure users it is safe and honest?",
+  error: "Check: do errors explain the problem and offer a next step?",
+  consequences: "Check: does the user know the impact before acting?",
+  wp1: "Check: do images and media have text alternatives?",
+  wp11: "Check: is meaning ever carried by colour alone?",
+  wp13: "Check: is text contrast at least 4.5:1?",
+  wp17: "Check: are controls and icons at least 3:1 contrast?",
+  wo1: "Check: can every action be done by keyboard?",
+  wo2: "Check: can keyboard focus always move away?",
+  wo7: "Check: can users skip repeated content?",
+  wo12: "Check: do headings and labels describe their purpose?",
+  wo13: "Check: is keyboard focus clearly visible?",
+  system: "Check: are design system patterns used correctly?",
+  hierarchy: "Check: does the main action stand out most?",
+  terms: "Check: is the same word used for the same thing?",
+  options: "Check: can users easily compare the options?",
+  recommend: "Check: is one option clearly recommended, with a reason?"
+};
 let selected = [];
 let currentScores = {};
 let evaluations = JSON.parse(localStorage.getItem("evalLoop") || "[]");
@@ -828,7 +862,7 @@ function startScoring(restoring = false) {
       ${selected.map(c => `
         <div class="eval-row" data-id="${escapeHTML(c.id)}">
           <b>${escapeHTML(c.title)}</b>
-          <div class="muted">${descHTML(c.desc || "")}</div>
+          <div class="muted">${descHTML(c.desc || "")}</div>${GUIDES[c.id] ? `<div class="muted" style="font-size:12px; margin-top:4px;">${escapeHTML(GUIDES[c.id])}</div>` : ""}
           <div class="score-btns">
             <button class="pass" onclick="setScore(this.closest('.eval-row').dataset.id,'pass', this)">Pass</button>
             <button class="fail" onclick="setScore(this.closest('.eval-row').dataset.id,'fail', this)">Fail</button>
@@ -863,8 +897,8 @@ function startScoring(restoring = false) {
   if (early.length) {
     const sugDiv = document.createElement("div");
     sugDiv.id = "early-suggestions";
-    sugDiv.style.cssText = "background:#FFFBEB; padding:12px; border-radius:8px; margin-bottom:12px; font-size:13px; border-left:4px solid #D97706;";
-    sugDiv.innerHTML = `<b>Suggestions</b><ul style="margin:6px 0 0 16px;">${early.map(s => `<li>${s}</li>`).join("")}</ul>`;
+    sugDiv.className = "agenda-suggestions";
+    sugDiv.textContent = early.join(" ");
     area.prepend(sugDiv);
   }
 
@@ -937,16 +971,21 @@ function generateAgenda() {
   area.innerHTML = `
     <h3>Critique Agenda</h3>
     <p class="muted">These are the items to discuss first in the critique session.</p>
-    ${suggestions.length ? `<div style="background:#FFFBEB; padding:10px; border-radius:6px; margin-bottom:10px; font-size:13px;"><b>Suggestions:</b><ul style="margin:4px 0 0 16px;">${suggestions.map(s => `<li>${s}</li>`).join("")}</ul></div>` : ""}
+    ${suggestions.length ? `<div class="agenda-suggestions">${suggestions.map(s => escapeHTML(s)).join(" ")}</div>` : ""}
     ${agenda.length ? agenda.map(item => `
       <div class="agenda-item ${escapeHTML(item.score)}">
-        <b>${escapeHTML(item.title)}</b> — <span style="text-transform:capitalize; font-weight:600;">${escapeHTML(item.score)}</span>
-        ${item.comment ? `<div class="muted" style="margin-top:4px;">${escapeHTML(item.comment)}</div>` : ""}
+        <div style="flex:1; min-width:0;">
+          <div class="agenda-item-title">${escapeHTML(item.title)}</div>
+          ${categoryForResult(item) ? `<span class="tag ${getCategoryClass(categoryForResult(item))}" style="margin-top:4px;">${escapeHTML(categoryForResult(item))}</span>` : ""}
+          ${item.comment ? `<div class="muted" style="margin-top:6px;">${escapeHTML(item.comment)}</div>` : ""}
+          ${item.recommendedFix ? `<div class="muted" style="margin-top:4px;"><b>Fix:</b> ${escapeHTML(item.recommendedFix)}</div>` : ""}
+        </div>
+        <span class="score-badge ${escapeHTML(item.score)}">${escapeHTML(item.score)}</span>
       </div>
     `).join("") : "<p>No fails or mixed scores.</p>"}
-    <div class="row">
+    <div class="agenda-actions">
       <button class="primary" onclick="saveEvaluation()">Save Evaluation</button>
-      <button class="secondary" onclick="generateReport()">Generate Stakeholder Report</button>
+      <button class="secondary" onclick="generateReport()">Stakeholder Report</button>
     </div>
   `;
   window._pendingEval = { 

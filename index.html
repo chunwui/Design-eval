@@ -106,8 +106,8 @@
   .doc-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; min-width: 0; }
   .doc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
   .doc-remove { padding: 2px 8px; font-size: 11px; min-height: 24px; flex-shrink: 0; }
-  .history-actions { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; margin-top: 12px; }
-  .history-actions button { font-size: 13px; white-space: nowrap; padding: 8px 12px; }
+  .history-actions { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; }
+  .history-actions button { font-size: 13px; white-space: nowrap; padding: 8px 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .result-row { padding: 14px; }
   .result-head { display: flex; align-items: flex-start; gap: 10px; }
   .result-head .result-title { flex: 1; min-width: 0; }
@@ -165,6 +165,15 @@
   .priority-badge.high { background: #FEE2E2; color: #B91C1C; }
   .priority-badge.med { background: #FEF3C7; color: #B45309; }
   .priority-badge.low { background: #E2E8F0; color: #475569; }
+  .project-filter { position: relative; margin-bottom: 12px; }
+  .project-filter-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 13px 14px; border: 1px solid var(--border); border-radius: 10px; background: white; font-weight: 600; color: var(--navy); cursor: pointer; }
+  .project-menu { position: absolute; left: 0; right: 0; top: calc(100% + 8px); background: white; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 32px rgba(11,31,58,0.16); overflow-y: auto; max-height: 320px; z-index: 55; }
+  .project-menu-item { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border: none; border-bottom: 1px solid #F1F5F9; background: white; cursor: pointer; text-align: left; }
+  .project-menu-item:last-child { border-bottom: none; }
+  .project-menu-item.on { background: #F0FDF9; }
+  .project-menu-name { font-weight: 600; color: var(--navy); }
+  .project-menu-count { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .project-menu-check { color: var(--teal); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -297,6 +306,7 @@
         <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
       </div>
     </div>
+    <div id="project-filter"></div>
     <div id="history-list"></div>
   </div>
 </div>
@@ -1130,7 +1140,7 @@ function generateAgenda(scroll = true) {
       </div>`).join("")}` : ""}
     <div class="agenda-actions">
       <button class="primary" onclick="saveEvaluation()">Save Evaluation</button>
-      <button class="secondary" onclick="generateReport()">Generate Report</button>
+      <button class="secondary" onclick="generateReport()">Report</button>
     </div>
   `;
   if (scroll) area.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1807,6 +1817,20 @@ function renderHome() {
   }).join("");
 }
 
+let historyProjectFilter = "";
+function toggleProjectMenu() {
+  const menu = document.getElementById("project-menu");
+  if (menu) menu.classList.toggle("hidden");
+}
+function setProjectFilter(project) {
+  historyProjectFilter = project;
+  renderHistory();
+}
+document.addEventListener("click", event => {
+  const wrap = document.getElementById("project-filter");
+  const menu = document.getElementById("project-menu");
+  if (wrap && menu && !wrap.contains(event.target)) menu.classList.add("hidden");
+});
 function renderHistory() {
   const el = document.getElementById("history-list");
   if (!evaluations.length) {
@@ -1833,7 +1857,21 @@ function renderHistory() {
     </div>`;
     return;
   }
-  const historyEntries = groupEvaluations().flatMap(group =>
+  const groups = groupEvaluations();
+  if (historyProjectFilter && !groups.some(g => g.project === historyProjectFilter)) historyProjectFilter = "";
+  const filterEl = document.getElementById("project-filter");
+  if (filterEl) {
+    const item = (project, label, count) => `<button type="button" class="project-menu-item ${historyProjectFilter === project ? "on" : ""}" onclick="setProjectFilter(this.dataset.project)" data-project="${escapeHTML(project)}"><span class="project-menu-name">${escapeHTML(label)} ${historyProjectFilter === project ? '<span class="project-menu-check">✓</span>' : ""}</span><span class="project-menu-count">${count} review${count === 1 ? "" : "s"}</span></button>`;
+    filterEl.innerHTML = groups.length > 1 ? `<div class="project-filter">
+      <button type="button" class="project-filter-btn" onclick="toggleProjectMenu()"><span>${escapeHTML(historyProjectFilter || "All projects")}</span><span aria-hidden="true">⌄</span></button>
+      <div id="project-menu" class="project-menu hidden">
+        ${item("", "All projects", evaluations.length)}
+        ${groups.map(g => item(g.project, g.project, g.items.length)).join("")}
+      </div>
+    </div>` : "";
+  }
+  const visibleGroups = historyProjectFilter ? groups.filter(g => g.project === historyProjectFilter) : groups;
+  const historyEntries = visibleGroups.flatMap(group =>
     group.items.map((item, pos) => ({ ...item, group, showHead: pos === 0 && group.items.length > 1 })));
   el.innerHTML = historyEntries.map(({ e, idx, group, showHead }) => {
     const groupHead = showHead ? `<div class="group-head"><div class="group-head-title">${escapeHTML(group.project)} · ${group.items.length} reviews</div></div>` : "";
@@ -1867,7 +1905,6 @@ function renderHistory() {
                 ${scoreBadge(r.score)}
               </div>
               ${categoryForResult(r) ? `<span class="tag ${getCategoryClass(categoryForResult(r))}" style="margin-top:4px;">${escapeHTML(categoryForResult(r))}</span>` : ""}
-              ${r.comment ? `<div class="result-detail"><div class="result-detail-label">Comment</div><div class="result-detail-value">${linkifyText(r.comment)}</div></div>` : ""}
               ${r.researchNote ? `<div class="result-detail"><div class="result-detail-label">Research</div><div class="result-detail-value">${linkifyText(r.researchNote)}</div></div>` : ""}
               ${r.recommendedFix ? `<div class="result-detail"><div class="result-detail-label">Recommended fix</div><div class="result-detail-value">${linkifyText(r.recommendedFix)}</div></div>` : ""}
             </div>
@@ -1876,7 +1913,7 @@ function renderHistory() {
       </div>
       <div class="history-actions">
         <button class="secondary" onclick="editEvaluation(${idx})">Edit</button>
-        <button class="primary" onclick="generateReportFromHistory(${idx})">Generate Report</button>
+        <button class="primary" onclick="generateReportFromHistory(${idx})">Report</button>
         <button class="secondary" style="font-size:13px; color:var(--red);" onclick="deleteEvaluation(${idx})">Delete</button>
       </div>
     </div>`;

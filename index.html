@@ -64,6 +64,43 @@
   .stats { display: flex; gap: 16px; font-size: 13px; }
   .stat-fail { color: var(--red); font-weight: 600; }
   .stat-mixed { color: var(--amber); font-weight: 600; }
+  .eval-section { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .eval-section-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .step-num { width: 26px; height: 26px; border-radius: 50%; background: var(--teal); color: white; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .eval-section-head h3 { margin: 0; color: var(--navy); font-size: 16px; }
+  .eval-section-head .muted { margin-left: auto; }
+  .field-label-main { display: block; margin-top: 14px; font-size: 13px; font-weight: 600; color: var(--navy); }
+  .field-label-main:first-of-type { margin-top: 0; }
+  .optional-group { margin-top: 20px; padding-top: 4px; border-top: 1px dashed var(--border); }
+  .optional-divider { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 10px 0 2px; }
+  .optional-group .field-label-main { color: var(--muted); font-weight: 500; }
+  .dropzone { border: 1.5px dashed #94A3B8; border-radius: 12px; background: #F8FAFC; padding: 22px 16px; text-align: center; margin-top: 6px; transition: border-color 0.15s, background 0.15s; }
+  .dropzone:hover, .dropzone.drag-over { border-color: var(--teal); background: #F0FDFA; }
+  .dropzone label { display: block; cursor: pointer; }
+  .dropzone .drop-icon { font-size: 26px; line-height: 1; margin-bottom: 8px; }
+  .dropzone .drop-title { font-size: 14px; font-weight: 600; color: var(--navy); }
+  .dropzone .drop-hint { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .dropzone input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+  .drop-actions { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+  .drop-actions button { font-size: 13px; color: var(--muted); }
+  .drop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .drop-grid .dropzone { padding: 16px 12px; }
+  .drop-grid .drop-icon { font-size: 20px; }
+  @media (max-width: 640px) { .drop-grid { grid-template-columns: 1fr; } .eval-section { padding: 16px; } }
+  #criteria-selector { max-height: 420px; overflow-y: auto; padding: 0 16px 12px; margin-bottom: 0; }
+  .criteria-cat-head { position: sticky; top: 0; background: white; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--navy); padding: 14px 0 6px; z-index: 1; }
+  .criteria-pick { display: flex; gap: 10px; align-items: center; padding: 9px 10px; margin: 0 -10px; border-radius: 8px; cursor: pointer; font-size: 14px; min-height: 40px; }
+  .criteria-pick:hover { background: #F8FAFC; }
+  .criteria-pick:has(input:checked) { background: #F0FDFA; font-weight: 600; color: var(--navy); }
+  .criteria-pick input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--teal); cursor: pointer; }
+  .selected-empty { text-align: center; padding: 18px 16px 14px; }
+  .selected-empty svg { display: block; margin: 0 auto 10px; }
+  .selected-empty .selected-empty-title { font-weight: 600; color: var(--navy); font-size: 14px; }
+  .selected-empty p { margin: 4px auto 0; max-width: 380px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .sticky-action-bar { position: sticky; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--navy); color: white; border-radius: 12px; padding: 12px 16px; margin-top: 16px; box-shadow: 0 8px 24px rgba(11,31,58,0.25); z-index: 5; }
+  .sticky-action-bar .action-summary { font-size: 13px; opacity: 0.85; }
+  .sticky-action-bar button.primary { background: var(--teal-light); color: var(--navy); font-weight: 700; flex-shrink: 0; }
+  .sticky-action-bar button.primary:disabled { background: #334155; color: #94A3B8; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -98,45 +135,86 @@
 
   <div id="view-eval" class="hidden">
     <h2>New Evaluation</h2>
-    <div class="card">
-      <label>Project / Flow</label>
+
+    <section class="eval-section">
+      <div class="eval-section-head"><span class="step-num">1</span><h3>Details</h3></div>
+      <label class="field-label-main" for="project-name">Project / Flow</label>
       <input type="text" id="project-name" placeholder="e.g. Transit App – Disruption Flow">
-      <label style="display:block; margin-top:12px;">Notes</label>
+      <label class="field-label-main" for="project-notes">Notes</label>
       <textarea id="project-notes" rows="2" placeholder="What are we reviewing?"></textarea>
-      <label style="display:block; margin-top:12px;">UX Team Recommendation (optional)</label>
-      <textarea id="recommendation" rows="3" placeholder="What should be done next? Key recommendations for stakeholders."></textarea>
-      <label for="next-review" style="display:block; margin-top:12px;">Next review (optional)</label>
-      <input type="date" id="next-review">
-      <label style="display:block; margin-top:12px;">Current Design Screenshots</label>
-      <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap;">
-        <input type="file" id="screenshot" accept="image/*" multiple onchange="previewScreenshots(event)" style="flex:1; min-width:180px;">
-        <button type="button" class="secondary" onclick="captureScreen()">Capture Screen</button>
-        <button type="button" class="secondary" onclick="pasteFromClipboard()">Paste</button>
+      <div class="optional-group">
+        <div class="optional-divider">Optional</div>
+        <label class="field-label-main" for="recommendation">UX Team Recommendation</label>
+        <textarea id="recommendation" rows="3" placeholder="What should be done next? Key recommendations for stakeholders."></textarea>
+        <label class="field-label-main" for="next-review">Next review</label>
+        <input type="date" id="next-review">
+      </div>
+    </section>
+
+    <section class="eval-section">
+      <div class="eval-section-head"><span class="step-num">2</span><h3>Designs &amp; documents</h3></div>
+      <label class="field-label-main">Current Design Screenshots</label>
+      <div class="dropzone" ondragover="event.preventDefault(); this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="handleDrop(event, 'screenshot')">
+        <label for="screenshot">
+          <div class="drop-icon">🖼️</div>
+          <div class="drop-title">Drop screenshots here, or browse</div>
+          <div class="drop-hint">Images of the current design</div>
+        </label>
+        <input type="file" id="screenshot" accept="image/*" multiple onchange="previewScreenshots(event)">
+        <div class="drop-actions">
+          <button type="button" class="secondary" onclick="captureScreen()">Capture Screen</button>
+          <button type="button" class="secondary" onclick="pasteFromClipboard()">Paste</button>
+        </div>
       </div>
       <div id="screenshot-preview" style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px;"></div>
 
-      <label style="display:block; margin-top:16px;">Proposed Design (optional)</label>
-      <input type="file" id="proposed-screenshot" accept="image/*" multiple onchange="previewProposed(event)" style="margin-top:4px;">
-      <div id="proposed-preview" style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px;"></div>
-
-      <label style="display:block; margin-top:16px;">Supporting Documents (optional)</label>
-      <input type="file" id="supporting-docs" multiple onchange="addSupportingDocs(event)" style="margin-top:4px;">
-      <div id="docs-list" style="margin-top:8px; font-size:13px;"></div>
-    </div>
-    <h3 style="margin-bottom:8px; display:flex; align-items:center; gap:8px;">
-      Selected Criteria
-      <button class="secondary" style="padding:4px 10px; font-size:12px; min-height:28px;" onclick="toggleCriteriaSelector()">Show/Hide</button>
-    </h3>
-    <div id="criteria-selector-wrap">
-      <p class="muted" style="margin-top:0;">Select criteria from the library below, or add a custom one.</p>
-      <div id="criteria-selector" class="card" style="max-height:280px; overflow-y:auto;">
-        <!-- populated by renderCriteriaSelector -->
+      <div class="drop-grid">
+        <div>
+          <label class="field-label-main" style="margin-top:0;">Proposed Design <span class="muted">(optional)</span></label>
+          <div class="dropzone" ondragover="event.preventDefault(); this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="handleDrop(event, 'proposed-screenshot')">
+            <label for="proposed-screenshot">
+              <div class="drop-icon">✨</div>
+              <div class="drop-title">Drop proposed design, or browse</div>
+              <div class="drop-hint">The redesign being considered</div>
+            </label>
+            <input type="file" id="proposed-screenshot" accept="image/*" multiple onchange="previewProposed(event)">
+          </div>
+          <div id="proposed-preview" style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px;"></div>
+        </div>
+        <div>
+          <label class="field-label-main" style="margin-top:0;">Supporting Documents <span class="muted">(optional)</span></label>
+          <div class="dropzone" ondragover="event.preventDefault(); this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="handleDrop(event, 'supporting-docs')">
+            <label for="supporting-docs">
+              <div class="drop-icon">📄</div>
+              <div class="drop-title">Drop documents, or browse</div>
+              <div class="drop-hint">Research, specs, or other files</div>
+            </label>
+            <input type="file" id="supporting-docs" multiple onchange="addSupportingDocs(event)">
+          </div>
+          <div id="docs-list" style="margin-top:8px; font-size:13px;"></div>
+        </div>
       </div>
-    </div>
-    <div id="selected-criteria" class="card" style="margin-top:8px;"><p class="muted">No criteria selected yet.</p></div>
-    <button class="secondary" onclick="addCustomCriterion()">+ Add custom criterion</button>
-    <div class="row">
-      <button class="primary" onclick="startScoring()">Start Scoring</button>
+    </section>
+
+    <section class="eval-section">
+      <div class="eval-section-head">
+        <span class="step-num">3</span><h3>Criteria</h3>
+        <span class="muted" id="criteria-count">0 selected</span>
+        <button class="secondary" style="padding:4px 10px; font-size:12px; min-height:28px;" onclick="toggleCriteriaSelector()">Show/Hide</button>
+      </div>
+      <div id="criteria-selector-wrap">
+        <p class="muted" style="margin-top:0;">Select criteria from the library below, or add a custom one.</p>
+        <div id="criteria-selector" class="card">
+          <!-- populated by renderCriteriaSelector -->
+        </div>
+      </div>
+      <div id="selected-criteria" class="card" style="margin-top:12px; margin-bottom:12px;"></div>
+      <button class="secondary" onclick="addCustomCriterion()">+ Add custom criterion</button>
+    </section>
+
+    <div class="sticky-action-bar">
+      <span class="action-summary" id="start-summary">Select at least one criterion to start</span>
+      <button class="primary" id="start-scoring-btn" onclick="startScoring()" disabled>Start Scoring</button>
     </div>
     <div id="scoring-area" class="hidden"></div>
     <div id="agenda-area" class="hidden"></div>
@@ -472,16 +550,25 @@ function updateHistoryBadge() {
   } else badge.style.display = "none";
 }
 
+function handleDrop(event, inputId) {
+  event.preventDefault();
+  event.currentTarget.classList.remove("drag-over");
+  const input = document.getElementById(inputId);
+  if (!input || !event.dataTransfer.files.length) return;
+  input.files = event.dataTransfer.files;
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
 function renderCriteriaSelector() {
   const el = document.getElementById("criteria-selector");
   if (!el) return;
   const cats = [...new Set(LIBRARY.map(c => c.cat))];
   el.innerHTML = cats.map(cat => `
-    <div style="margin-bottom:10px;">
-      <div style="font-size:12px; font-weight:600; color:var(--navy); margin-bottom:4px;">${escapeHTML(cat)}</div>
+    <div>
+      <div class="criteria-cat-head">${escapeHTML(cat)}</div>
       ${LIBRARY.filter(c => c.cat === cat).map(c => `
-        <label style="display:flex; gap:8px; align-items:flex-start; padding:4px 0; cursor:pointer; font-size:14px;">
-          <input type="checkbox" ${selected.find(s => s.id === c.id) ? "checked" : ""} onchange="toggleCriterion('${c.id}')" style="margin-top:3px;">
+        <label class="criteria-pick">
+          <input type="checkbox" ${selected.find(s => s.id === c.id) ? "checked" : ""} onchange="toggleCriterion('${c.id}')">
           <span>${escapeHTML(c.title)}</span>
         </label>
       `).join("")}
@@ -520,8 +607,28 @@ function toggleCriterion(id) {
 function renderSelected() {
   const el = document.getElementById("selected-criteria");
   if (!el) return;
+  const count = document.getElementById("criteria-count");
+  if (count) count.textContent = selected.length + " selected";
+  const summary = document.getElementById("start-summary");
+  if (summary) summary.textContent = selected.length
+    ? selected.length + (selected.length === 1 ? " criterion" : " criteria") + " selected — ready to score"
+    : "Select at least one criterion to start";
+  const startBtn = document.getElementById("start-scoring-btn");
+  if (startBtn) startBtn.disabled = !selected.length;
   if (!selected.length) {
-    el.innerHTML = '<p class="muted">No criteria selected yet.</p>';
+    el.innerHTML = `
+      <div class="selected-empty">
+        <svg width="72" height="56" viewBox="0 0 72 56" fill="none" aria-hidden="true">
+          <rect x="14" y="4" width="44" height="48" rx="6" fill="#F0FDFA" stroke="#0F766E" stroke-width="2"/>
+          <rect x="26" y="0" width="20" height="10" rx="3" fill="#0B1F3A"/>
+          <rect x="22" y="18" width="8" height="8" rx="2" stroke="#94A3B8" stroke-width="2"/>
+          <line x1="36" y1="22" x2="50" y2="22" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>
+          <rect x="22" y="32" width="8" height="8" rx="2" stroke="#94A3B8" stroke-width="2"/>
+          <line x1="36" y1="36" x2="46" y2="36" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <div class="selected-empty-title">No criteria selected yet</div>
+        <p>Pick from the library above, or add a custom criterion. Aim for 4–6 for a tight critique.</p>
+      </div>`;
     return;
   }
   el.innerHTML = `<div style="font-size:13px; font-weight:600; margin-bottom:10px; color:var(--navy);">Selected (${selected.length})</div>` + selected.map((c, i) => `

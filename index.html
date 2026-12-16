@@ -498,7 +498,7 @@ function restoreDraft() {
   supportingDocs = d.supportingDocs || [];
   currentScreenshots = d.screenshots || []; proposedScreenshots = d.proposed || [];
   renderSelected(); renderCriteriaSelector(); renderDocsList();
-  if (d.scoringStarted && selected.length) {
+  if (d.scoringStarted && selected.length && d.project) {
     startScoring(true);
     Object.entries(d.fields || {}).forEach(([id, f]) => {
       set("comment-" + id, f.comment); set("fix-" + id, f.fix); set("research-" + id, f.research);
@@ -516,7 +516,7 @@ function updateStartBar() {
   if (summary) summary.textContent = !name
     ? "Add a project / flow name to start"
     : selected.length
-      ? selected.length + (selected.length === 1 ? " criterion" : " criteria") + " selected — ready to score"
+      ? selected.length + " selected"
       : "Select at least one criterion to start";
   if (startBtn) startBtn.disabled = !(name && selected.length);
   const dl = document.getElementById("project-names");
@@ -815,6 +815,9 @@ function renderSelected() {
   const count = document.getElementById("criteria-count");
   if (count) count.textContent = selected.length + " selected";
   updateStartBar();
+  const scoring = document.getElementById("scoring-area");
+  const startBar = document.getElementById("start-bar");
+  if (scoring && startBar && !scoring.classList.contains("hidden")) startBar.classList.add("hidden");
   saveDraftSoon();
   if (!selected.length) {
     el.innerHTML = `
@@ -936,7 +939,7 @@ function generateSimpleSuggestions() {
   const suggestions = [];
   const hasImages = (currentScreenshots && currentScreenshots.length > 0) || (proposedScreenshots && proposedScreenshots.length > 0);
   if (!hasImages) {
-    suggestions.push("No screenshots uploaded — consider adding current and proposed designs for better context.");
+    suggestions.push("No screenshots uploaded.");
   }
   if (selected.length > 8) {
     suggestions.push("You have selected more than 8 criteria. Consider focusing on 4–6 for a tighter critique.");
@@ -1045,7 +1048,7 @@ async function deleteEvaluation(idx) {
 
 function editEvaluation(idx) {
   const e = evaluations[idx];
-  document.getElementById("project-name").value = e.project || "";
+  document.getElementById("project-name").value = (e.project && e.project !== "Untitled") ? e.project : "";
   document.getElementById("project-notes").value = e.notes || "";
   document.getElementById("recommendation").value = e.recommendation || "";
   document.getElementById("next-review").value = e.nextReview || "";

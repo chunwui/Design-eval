@@ -53,12 +53,13 @@
   .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.5; white-space: nowrap; vertical-align: middle; }
   .source-link { display: inline-flex; align-items: center; gap: 2px; color: #0F766E; font-weight: 600; text-decoration: none; white-space: nowrap; }
   .source-link:hover { text-decoration: underline; text-underline-offset: 2px; }
-  .selected-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .selected-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .selected-item-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
   .selected-item:last-child { border-bottom: none; padding-bottom: 2px; }
   .selected-item-title { font-weight: 600; font-size: 14px; line-height: 1.35; color: var(--text); }
   .selected-item .tag { margin-top: 4px; }
-  .selected-remove { flex-shrink: 0; padding: 6px 12px; font-size: 13px; min-height: 36px; }
-  .selected-remove { padding: 5px 10px; font-size: 12px; flex-shrink: 0; }
+  .selected-remove { flex-shrink: 0; width: 36px; height: 36px; padding: 0; display: flex; align-items: center; justify-content: center; color: #94A3B8; border: none; background: transparent; cursor: pointer; }
+  .selected-remove:hover { color: #DC2626; }
   .tag-research { background: #DBEAFE; color: #1D4ED8; }
   .tag-service { background: #D1FAE5; color: #047857; }
   .tag-clarity { background: #FEF3C7; color: #B45309; }
@@ -913,11 +914,11 @@ function renderSelected() {
   }
   el.innerHTML = `<div style="font-size:13px; font-weight:600; margin-bottom:10px; color:var(--navy);">Selected (${selected.length})</div>` + selected.map((c, i) => `
     <div class="selected-item">
-      <div style="flex:1; min-width:0;">
-        <div class="selected-item-title">${escapeHTML(c.title)}</div>
+      <div class="selected-item-title">${escapeHTML(c.title)}</div>
+      <div class="selected-item-foot">
         <span class="tag ${getCategoryClass(c.cat)}">${escapeHTML(c.cat || "Custom")}</span>
+      <button class="selected-remove" aria-label="Remove ${escapeHTML(c.title)}" title="Remove" onclick="removeSelected(${i})"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6M14 11v6"/></svg></button>
       </div>
-      <button class="secondary selected-remove" onclick="removeSelected(${i})">Remove</button>
     </div>
   `).join("");
 }

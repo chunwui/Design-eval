@@ -624,7 +624,7 @@ function clearForm() {
   document.getElementById("supporting-docs").value = "";
   renderScreenshotPreviews();
   renderProposedPreviews();
-  document.getElementById("docs-list").innerHTML = "";
+  renderDocsList();
   document.getElementById("scoring-area").classList.add("hidden");
   document.getElementById("agenda-area").classList.add("hidden");
   document.getElementById("start-bar").classList.remove("hidden");
@@ -1329,7 +1329,7 @@ async function saveEvaluation() {
   currentNames = [];
   proposedNames = [];
   supportingDocs = [];
-  document.getElementById("docs-list").innerHTML = "";
+  renderDocsList();
   renderProposedPreviews();
   document.getElementById("project-name").value = "";
   document.getElementById("project-notes").value = "";

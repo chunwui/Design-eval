@@ -26,14 +26,14 @@
   header h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
   header .tagline { font-size: 12px; opacity: 0.65; margin-top: 1px; }
   .container { max-width: 960px; margin: 0 auto; padding: 20px; }
-  .nav { display: flex; gap: 6px; margin-bottom: 20px; flex-wrap: wrap; }
-  .nav button { background: white; border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 14px; position: relative; }
+  .nav { display: flex; gap: 6px; padding: 12px 16px 0; flex-wrap: nowrap; overflow-x: auto; }
+  .nav button { padding: 7px 10px; font-size: 13px; white-space: nowrap; border-radius: 999px; border: 1px solid var(--border); background: white; cursor: pointer; font-weight: 500; }
   .nav button.active { background: var(--teal); color: white; border-color: var(--teal); }
   .badge { position: absolute; top: -5px; right: -5px; background: var(--red); color: white; font-size: 10px; font-weight: 700; min-width: 16px; height: 16px; border-radius: 8px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
-  button.primary { background: var(--teal); color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 500; }
-  button.primary:hover { background: #0F766E; }
+  button.primary { background: #16345F; color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 700; }
+  button.primary:hover { background: #1E4070; }
   button.secondary { background: white; border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  .card { background: white; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 1px 3px rgba(11,31,58,0.06); padding: 18px; margin-bottom: 16px; }
   .criteria-item, .eval-row { padding: 12px 0; border-bottom: 1px solid var(--border); }
   .criteria-item:last-child, .eval-row:last-child { border-bottom: none; }
   .score-btns { display: flex; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
@@ -66,7 +66,7 @@
   .tag-decision { background: #FED7AA; color: #C2410C; }
   .tag-custom { background: #F1F5F9; color: #475569; }
   .hidden { display: none; }
-  h2 { margin: 0 0 12px; color: var(--navy); font-size: 20px; }
+  h2 { margin: 0 0 12px; color: var(--navy); font-size: 22px; letter-spacing: -0.4px; }
   .muted { color: var(--muted); font-size: 13px; }
   .empty-state { text-align: center; padding: 40px 24px 36px; }
   .empty-state svg { display: block; margin: 0 auto 20px; max-width: 100%; height: auto; }
@@ -106,7 +106,14 @@
   .doc-remove { padding: 2px 8px; font-size: 11px; min-height: 24px; flex-shrink: 0; }
   .history-actions { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; margin-top: 12px; }
   .history-actions button { font-size: 13px; white-space: nowrap; padding: 8px 12px; }
-  .result-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; }
+  .result-row { padding: 10px 12px; }
+  .result-head { display: flex; align-items: flex-start; gap: 10px; }
+  .result-head .result-title { flex: 1; min-width: 0; }
+  .result-head .score-badge { flex-shrink: 0; margin-top: 1px; }
+  .result-detail { margin-top: 6px; }
+  .result-detail-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .result-detail-value { font-size: 14px; color: #334155; line-height: 1.4; margin-top: 1px; overflow-wrap: anywhere; }
+  .result-detail-value a { color: var(--teal); font-weight: 600; }
   .result-title { font-weight: 600; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
   .score-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; text-transform: capitalize; white-space: nowrap; border: 1px solid currentColor; background: #FFFFFF; }
   .score-badge.pass { color: #047857; } .score-badge.fail { color: #B91C1C; } .score-badge.mixed { color: #B45309; } .score-badge.unscored { color: #475569; }
@@ -140,7 +147,7 @@
   .selected-empty p { margin: 4px auto 0; max-width: 380px; color: var(--muted); font-size: 13px; line-height: 1.5; }
   .sticky-action-bar { position: sticky; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--navy); color: white; border-radius: 12px; padding: 12px 16px; margin-top: 16px; box-shadow: 0 8px 24px rgba(11,31,58,0.25); z-index: 5; }
   .sticky-action-bar .action-summary { font-size: 13px; opacity: 0.85; }
-  .sticky-action-bar button.primary { background: var(--teal-light); color: var(--navy); font-weight: 700; flex-shrink: 0; }
+  .sticky-action-bar button.primary { background: #16345F; color: white; font-weight: 700; flex-shrink: 0; }
   .sticky-action-bar button.primary:disabled { background: #334155; color: #94A3B8; cursor: not-allowed; }
 </style>
 </head>
@@ -406,6 +413,12 @@ let currentScreenshots = [];
 let proposedScreenshots = [];
 let supportingDocs = [];
 
+function formatDate(ts) {
+  return new Date(ts).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+function formatDateTime(ts) {
+  return formatDate(ts) + " · " + new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, function (ch) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
@@ -712,6 +725,12 @@ function descHTML(text) {
     ' <a class="source-link" href="$1" target="_blank" rel="noopener" aria-label="Open source (opens in new tab)">Source <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a>');
 }
 
+function linkifyText(text) {
+  return escapeHTML(text).replace(/(https?:\/\/[^\s<]+|www\.[^\s<]+)/g, m => {
+    const href = m.startsWith("www.") ? "https://" + m : m;
+    return `<a href="${href}" target="_blank" rel="noopener">${m}</a>`;
+  });
+}
 function categoryForResult(r) {
   if (r.cat) return r.cat;
   if (r.category) return r.category;
@@ -1678,7 +1697,7 @@ function renderHome() {
       <div class="home-card-head">
         <div style="min-width:0;">
           <div class="home-card-title">${escapeHTML(e.project)}</div>
-          <div class="home-card-meta">${reviews > 1 ? `${reviews} reviews · latest ` : ""}${new Date(e.date).toLocaleDateString()} · ${e.results.length} criteria</div>
+          <div class="home-card-meta">${reviews > 1 ? `${reviews} reviews · latest ` : ""}${formatDate(e.date)} · ${e.results.length} criteria</div>
         </div>
         <span class="home-chevron" aria-hidden="true">›</span>
       </div>
@@ -1730,7 +1749,7 @@ function renderHistory() {
       <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px;">
         <div>
           <div style="font-size:16px; font-weight:600;">${escapeHTML(e.project)}</div>
-          <div class="muted">${new Date(e.date).toLocaleString()}</div>
+          <div class="muted">${formatDateTime(e.date)}</div>
         </div>
         <div style="display:flex; gap:12px; font-size:13px; white-space:nowrap; flex-shrink:0;">
           ${fails ? `<span class="stat-fail">${fails} Fail</span>` : ""}
@@ -1748,21 +1767,21 @@ function renderHistory() {
         <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden;">
           ${e.results.map((r, i) => `
             <div class="result-row" style=" ${i < e.results.length - 1 ? "border-bottom:1px solid var(--border);" : ""} background:${r.score === "fail" ? "#FEF2F2" : r.score === "mixed" ? "#FFFBEB" : "white"};">
-              <div style="flex:1; min-width:0;">
+              <div class="result-head">
                 <div class="result-title">${escapeHTML(r.title)}</div>
-                ${categoryForResult(r) ? `<span class="tag ${getCategoryClass(categoryForResult(r))}" style="margin-top:4px;">${escapeHTML(categoryForResult(r))}</span>` : ""}
-                ${r.researchNote ? `<div style="font-size:12px; color:#0F766E; margin-top:2px;">Research: ${escapeHTML(r.researchNote)}</div>` : ""}
-                ${r.comment ? `<div class="muted" style="margin-top:2px;">${escapeHTML(r.comment)}</div>` : ""}
-                ${r.recommendedFix ? `<div class="muted" style="margin-top:2px;"><b>Recommended fix:</b> ${escapeHTML(r.recommendedFix)}</div>` : ""}
+                ${scoreBadge(r.score)}
               </div>
-              <div style="margin-left:12px;">${scoreBadge(r.score)}</div>
+              ${categoryForResult(r) ? `<span class="tag ${getCategoryClass(categoryForResult(r))}" style="margin-top:4px;">${escapeHTML(categoryForResult(r))}</span>` : ""}
+              ${r.comment ? `<div class="result-detail"><div class="result-detail-label">Comment</div><div class="result-detail-value">${linkifyText(r.comment)}</div></div>` : ""}
+              ${r.researchNote ? `<div class="result-detail"><div class="result-detail-label">Research</div><div class="result-detail-value">${linkifyText(r.researchNote)}</div></div>` : ""}
+              ${r.recommendedFix ? `<div class="result-detail"><div class="result-detail-label">Recommended fix</div><div class="result-detail-value">${linkifyText(r.recommendedFix)}</div></div>` : ""}
             </div>
           `).join("")}
         </div>
       </div>
       <div class="history-actions">
         <button class="secondary" onclick="editEvaluation(${idx})">Edit</button>
-        <button class="secondary" onclick="generateReportFromHistory(${idx})">Generate Report</button>
+        <button class="primary" onclick="generateReportFromHistory(${idx})">Generate Report</button>
         <button class="secondary" style="font-size:13px; color:var(--red);" onclick="deleteEvaluation(${idx})">Delete</button>
       </div>
     </div>`;

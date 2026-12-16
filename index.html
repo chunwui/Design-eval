@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eval Loop — UX Critique</title>
+<style>
+  :root {
+    --navy: #0B1F3A;
+    --teal: #0F766E;
+    --teal-light: #14B8A6;
+    --red: #DC2626;
+    --amber: #D97706;
+    --green: #059669;
+    --bg: #F8FAFC;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --text: #0F172A;
+    --muted: #64748B;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { background: var(--navy); color: white; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 28px; height: 28px; background: var(--teal-light); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: var(--navy); }
+  header h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+  header .tagline { font-size: 12px; opacity: 0.65; margin-top: 1px; }
+  .container { max-width: 960px; margin: 0 auto; padding: 20px; }
+  .nav { display: flex; gap: 6px; margin-bottom: 20px; flex-wrap: wrap; }
+  .nav button { background: white; border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 14px; position: relative; }
+  .nav button.active { background: var(--teal); color: white; border-color: var(--teal); }
+  .badge { position: absolute; top: -5px; right: -5px; background: var(--red); color: white; font-size: 10px; font-weight: 700; min-width: 16px; height: 16px; border-radius: 8px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+  button.primary { background: var(--teal); color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 500; }
+  button.primary:hover { background: #0F766E; }
+  button.secondary { background: white; border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  .criteria-item, .eval-row { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .criteria-item:last-child, .eval-row:last-child { border-bottom: none; }
+  .score-btns { display: flex; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
+  .score-btns button { padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; min-height: 36px; }
+  .score-btns button.pass { background: #ECFDF5; color: var(--green); border: 1px solid #A7F3D0; }
+  .score-btns button.fail { background: #FEF2F2; color: var(--red); border: 1px solid #FECACA; }
+  .score-btns button.mixed { background: #FFFBEB; color: var(--amber); border: 1px solid #FDE68A; }
+  .score-btns button.selected { outline: 2px solid currentColor; font-weight: 700; }
+  textarea, input[type="text"] { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 14px; margin-top: 4px; }
+  .agenda-item { padding: 12px; margin-bottom: 8px; border-radius: 8px; border-left: 4px solid var(--amber); background: #FFFBEB; }
+  .agenda-item.fail { border-left-color: var(--red); background: #FEF2F2; }
+  .tag-research { background: #DBEAFE; color: #1D4ED8; }
+  .tag-service { background: #D1FAE5; color: #047857; }
+  .tag-clarity { background: #FEF3C7; color: #B45309; }
+  .tag-access { background: #FCE7F3; color: #BE185D; }
+  .tag-consistency { background: #E0E7FF; color: #4338CA; }
+  .tag-decision { background: #FED7AA; color: #C2410C; }
+  .tag-custom { background: #F1F5F9; color: #475569; }
+  .hidden { display: none; }
+  h2 { margin: 0 0 12px; color: var(--navy); font-size: 20px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  .stats { display: flex; gap: 16px; font-size: 13px; }
+  .stat-fail { color: var(--red); font-weight: 600; }
+  .stat-mixed { color: var(--amber); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">👥</div>
+    <div>
+      <h1>Design Eval</h1>
+      <div class="tagline">UX Critique for Research Teams</div>
+    </div>
+  </div>
+</header>
+<div class="container">
+  <div class="nav">
+    <button id="nav-home" class="active" onclick="showView('home')">Home</button>
+    <button id="nav-eval" onclick="showView('eval')">New Evaluation</button>
+    <button id="nav-history" onclick="showView('history')">History <span id="history-badge" class="badge" style="display:none;">0</span></button>
+    <button id="nav-library" onclick="showView('library')">Criteria Library</button>
+  </div>
+
+  <div id="view-home">
+    <h2>Recent Evaluations</h2>
+    <div id="home-list"></div>
+    <button class="primary" onclick="showView('eval')">+ New Evaluation</button>
+  </div>
+
+  <div id="view-library" class="hidden">
+    <h2>Criteria Library</h2>
+    <p class="muted">Select criteria for your evaluation. You can adapt the wording later.</p>
+    <div id="library-list"></div>
+  </div>
+
+  <div id="view-eval" class="hidden">
+    <h2>New Evaluation</h2>
+    <div class="card">
+      <label>Project / Flow</label>
+      <input type="text" id="project-name" placeholder="e.g. Transit App – Disruption Flow">
+      <label style="display:block; margin-top:12px;">Notes</label>
+      <textarea id="project-notes" rows="2" placeholder="What are we reviewing?"></textarea>
+      <label style="display:block; margin-top:12px;">UX Team Recommendation (optional)</label>
+      <textarea id="recommendation" rows="3" placeholder="What should be done next? Key recommendations for stakeholders."></textarea>
+      <label style="display:block; margin-top:12px;">Current Design Screenshots</label>
+      <div style="display:flex; gap:8px; margin-top:4px; flex-wrap:wrap;">
+        <input type="file" id="screenshot" accept="image/*" multiple onchange="previewScreenshots(event)" style="flex:1; min-width:180px;">
+        <button type="button" class="secondary" onclick="captureScreen()">Capture Screen</button>
+        <button type="button" class="secondary" onclick="pasteFromClipboard()">Paste</button>
+      </div>
+      <div id="screenshot-preview" style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px;"></div>
+
+      <label style="display:block; margin-top:16px;">Proposed Design (optional)</label>
+      <input type="file" id="proposed-screenshot" accept="image/*" multiple onchange="previewProposed(event)" style="margin-top:4px;">
+      <div id="proposed-preview" style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px;"></div>
+
+      <label style="display:block; margin-top:16px;">Supporting Documents (optional)</label>
+      <input type="file" id="supporting-docs" multiple onchange="addSupportingDocs(event)" style="margin-top:4px;">
+      <div id="docs-list" style="margin-top:8px; font-size:13px;"></div>
+    </div>
+    <h3 style="margin-bottom:8px; display:flex; align-items:center; gap:8px;">
+      Selected Criteria
+      <button class="secondary" style="padding:4px 10px; font-size:12px; min-height:28px;" onclick="toggleCriteriaSelector()">Show/Hide</button>
+    </h3>
+    <div id="criteria-selector-wrap">
+      <p class="muted" style="margin-top:0;">Select criteria from the library below, or add a custom one.</p>
+      <div id="criteria-selector" class="card" style="max-height:280px; overflow-y:auto;">
+        <!-- populated by renderCriteriaSelector -->
+      </div>
+    </div>
+    <div id="selected-criteria" class="card" style="margin-top:8px;"><p class="muted">No criteria selected yet.</p></div>
+    <button class="secondary" onclick="addCustomCriterion()">+ Add custom criterion</button>
+    <div class="row">
+      <button class="primary" onclick="startScoring()">Start Scoring</button>
+    </div>
+    <div id="scoring-area" class="hidden"></div>
+    <div id="agenda-area" class="hidden"></div>
+  </div>
+
+  <div id="view-history" class="hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h2 style="margin:0;">History</h2>
+      <div>
+        <button class="secondary" onclick="exportData()">Export</button>
+        <button class="secondary" onclick="document.getElementById('import-file').click()">Import</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+      </div>
+    </div>
+    <div id="history-list"></div>
+  </div>
+</div>
+
+<script>
+const LIBRARY = [
+  { id: "anxiety", cat: "Research Alignment", title: "Addresses the primary user anxiety", desc: "The design directly acknowledges and reduces the main anxiety identified in research." },
+  { id: "recovery", cat: "Research Alignment", title: "Recovery path is clear", desc: "When something goes wrong, the user can immediately see what to do next." },
+  { id: "nextstep", cat: "Research Alignment", title: "Next-step clarity", desc: "The primary next action is obvious, uses plain language, and has strong hierarchy." },
+  { id: "support", cat: "Research Alignment", title: "Support path is visible when needed", desc: "Help is easy to find at moments of high friction." },
+  { id: "tone", cat: "Research Alignment", title: "Emotional tone matches the moment", desc: "Language and visual tone fit the user’s emotional state." },
+  { id: "mental", cat: "Research Alignment", title: "User mental model is respected", desc: "The flow matches how research participants described the task." },
+  { id: "stage", cat: "Service Design", title: "Journey stage is respected", desc: "The design matches what the user needs at this stage." },
+  { id: "handoff", cat: "Service Design", title: "Handoff is clear", desc: "The user understands what happens next when responsibility moves." },
+  { id: "status", cat: "Service Design", title: "Wait and status are communicated", desc: "The user knows what is happening and roughly how long it will take." },
+  { id: "progress", cat: "Service Design", title: "Progress is visible", desc: "The user can see where they are and how much remains." },
+  { id: "plain", cat: "Clarity & Trust", title: "Plain language is used", desc: "Key text uses words research participants readily understood." },
+  { id: "trust", cat: "Clarity & Trust", title: "Trust signals are present", desc: "Cues reduce uncertainty (confirmation, transparency)." },
+  { id: "error", cat: "Clarity & Trust", title: "Error and empty states are helpful", desc: "Failures explain the situation and offer a next step." },
+  { id: "consequences", cat: "Clarity & Trust", title: "Consequences are clear before action", desc: "The user understands impact before irreversible actions." },
+  { id: "wp1", cat: "WCAG Perceivable", title: "Text alternatives for non-text content", desc: "Provide text alternatives for essential non-text content (images, charts, media)." },
+  { id: "wp11", cat: "WCAG Perceivable", title: "Use of colour", desc: "Avoid using colour as the only visual means of conveying information." },
+  { id: "wp13", cat: "WCAG Perceivable", title: "Minimum contrast", desc: "Ensure minimum contrast ratio of 4.5:1 between text and background (3:1 for large text)." },
+  { id: "wp17", cat: "WCAG Perceivable", title: "Non-text contrast", desc: "Ensure minimum 3:1 contrast for UI components and graphical objects that convey information." },
+  { id: "wo1", cat: "WCAG Operable", title: "Keyboard equivalent", desc: "Ensure any action done using a pointer device can also be done using a keyboard." },
+  { id: "wo2", cat: "WCAG Operable", title: "No keyboard trap", desc: "Ensure keyboard users can move focus away from any component." },
+  { id: "wo7", cat: "WCAG Operable", title: "Bypass repeating content", desc: "Provide a means of skipping repetitive blocks of content." },
+  { id: "wo12", cat: "WCAG Operable", title: "Headings and labels", desc: "Provide descriptive headers and labels that identify context and purpose." },
+  { id: "wo13", cat: "WCAG Operable", title: "Focus visible", desc: "Ensure components receiving focus have distinguishable indicators and are not obscured." },
+  { id: "system", cat: "Consistency", title: "Design system patterns are used correctly", desc: "Components follow the design system." },
+  { id: "hierarchy", cat: "Consistency", title: "Visual hierarchy supports the task", desc: "The most important action is the most prominent." },
+  { id: "terms", cat: "Consistency", title: "Terminology is consistent", desc: "The same concepts use the same words." },
+  { id: "options", cat: "Decision Making", title: "Options are comparable", desc: "The user has the information needed to compare choices." },
+  { id: "recommend", cat: "Decision Making", title: "Recommended option is clear when appropriate", desc: "A clear recommendation exists when users need guidance." }
+];
+
+let selected = [];
+let currentScores = {};
+let evaluations = JSON.parse(localStorage.getItem("evalLoop") || "[]");
+let currentScreenshots = [];
+let proposedScreenshots = [];
+let supportingDocs = [];
+
+function clearForm() {
+  selected = [];
+  currentScores = {};
+  currentScreenshots = [];
+  proposedScreenshots = [];
+  supportingDocs = [];
+  window._editingIndex = undefined;
+  window._pendingEval = null;
+  document.getElementById("project-name").value = "";
+  document.getElementById("project-notes").value = "";
+  document.getElementById("recommendation").value = "";
+  document.getElementById("screenshot").value = "";
+  document.getElementById("proposed-screenshot").value = "";
+  document.getElementById("supporting-docs").value = "";
+  document.getElementById("screenshot-preview").innerHTML = "";
+  document.getElementById("proposed-preview").innerHTML = "";
+  document.getElementById("docs-list").innerHTML = "";
+  document.getElementById("scoring-area").classList.add("hidden");
+  document.getElementById("agenda-area").classList.add("hidden");
+  renderSelected();
+  renderCriteriaSelector();
+}
+
+function toggleCriteriaSelector() {
+  const wrap = document.getElementById("criteria-selector-wrap");
+  if (wrap) wrap.classList.toggle("hidden");
+}
+
+function addSupportingDocs(event) {
+  const files = Array.from(event.target.files);
+  files.forEach(file => {
+    supportingDocs.push({ name: file.name, type: file.type });
+  });
+  renderDocsList();
+}
+
+function renderDocsList() {
+  const el = document.getElementById("docs-list");
+  if (!el) return;
+  if (!supportingDocs.length) {
+    el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = supportingDocs.map((d, i) => `
+    <div style="display:flex; align-items:center; gap:8px; padding:4px 0;">
+      <span>📄 ${d.name}</span>
+      <button class="secondary" style="padding:2px 8px; font-size:11px; min-height:24px;" onclick="supportingDocs.splice(${i},1); renderDocsList();">Remove</button>
+    </div>
+  `).join("");
+}
+
+function previewProposed(event) {
+  const files = Array.from(event.target.files);
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      proposedScreenshots.push(e.target.result);
+      renderProposedPreviews();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderProposedPreviews() {
+  const el = document.getElementById("proposed-preview");
+  if (!el) return;
+  el.innerHTML = proposedScreenshots.map((src, i) => `
+    <div style="position:relative;">
+      <img src="${src}" style="max-width:140px; max-height:100px; border-radius:6px; border:1px solid var(--border);">
+      <button onclick="proposedScreenshots.splice(${i},1); renderProposedPreviews();" style="position:absolute; top:-6px; right:-6px; background:var(--red); color:white; border:none; border-radius:50%; width:18px; height:18px; font-size:12px; cursor:pointer;">×</button>
+    </div>
+  `).join("");
+}
+
+function previewScreenshots(event) {
+  const files = Array.from(event.target.files);
+  if (!files.length) return;
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      currentScreenshots.push(e.target.result);
+      renderScreenshotPreviews();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderScreenshotPreviews() {
+  const el = document.getElementById("screenshot-preview");
+  if (!el) return;
+  el.innerHTML = currentScreenshots.map((src, i) => `
+    <div style="position:relative;">
+      <img src="${src}" style="max-width:140px; max-height:100px; border-radius:6px; border:1px solid var(--border);">
+      <button onclick="currentScreenshots.splice(${i},1); renderScreenshotPreviews();" style="position:absolute; top:-6px; right:-6px; background:var(--red); color:white; border:none; border-radius:50%; width:18px; height:18px; font-size:12px; cursor:pointer;">×</button>
+    </div>
+  `).join("");
+}
+
+async function captureScreen() {
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      alert("Screen capture is not supported in this browser. Try Chrome or Edge.");
+      return;
+    }
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+    const video = document.createElement("video");
+    video.srcObject = stream;
+    await video.play();
+    await new Promise(r => setTimeout(r, 300));
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    stream.getTracks().forEach(t => t.stop());
+    currentScreenshots.push(canvas.toDataURL("image/png"));
+    renderScreenshotPreviews();
+  } catch (err) {
+    if (err.name !== "NotAllowedError") {
+      alert("Screen capture failed: " + (err.message || "Unknown error"));
+    }
+  }
+}
+
+async function pasteFromClipboard() {
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.read) {
+      alert("Clipboard access is not available. Try pasting with Ctrl+V / Cmd+V instead.");
+      return;
+    }
+    const items = await navigator.clipboard.read();
+    let found = false;
+    for (const item of items) {
+      for (const type of item.types) {
+        if (type.startsWith("image/")) {
+          found = true;
+          const blob = await item.getType(type);
+          const reader = new FileReader();
+          reader.onload = e => {
+            currentScreenshots.push(e.target.result);
+            renderScreenshotPreviews();
+          };
+          reader.readAsDataURL(blob);
+        }
+      }
+    }
+    if (!found) alert("No image found on the clipboard.");
+  } catch (err) {
+    alert("Could not read clipboard. Make sure an image is copied and permission is granted, or use Ctrl+V / Cmd+V.");
+  }
+}
+
+document.addEventListener("paste", async (e) => {
+  const items = e.clipboardData?.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith("image/")) {
+      e.preventDefault();
+      const blob = item.getAsFile();
+      if (!blob) continue;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        currentScreenshots.push(ev.target.result);
+        renderScreenshotPreviews();
+      };
+      reader.readAsDataURL(blob);
+    }
+  }
+});
+
+function linkify(text) {
+  if (!text) return "";
+  const urlPattern = /(https?:\/\/[^\s<]+)/g;
+  return text.replace(urlPattern, '<a href="$1" target="_blank" rel="noopener" style="color:#0D9488; text-decoration:underline;">$1</a>');
+}
+
+function getCategoryClass(cat) {
+  if (!cat) return "tag-custom";
+  const c = cat.toLowerCase();
+  if (c.includes("research")) return "tag-research";
+  if (c.includes("service")) return "tag-service";
+  if (c.includes("clarity") || c.includes("trust")) return "tag-clarity";
+  if (c.includes("wcag") || c.includes("access") || c.includes("perceivable") || c.includes("operable")) return "tag-access";
+  if (c.includes("consistency")) return "tag-consistency";
+  if (c.includes("decision")) return "tag-decision";
+  return "tag-custom";
+}
+
+function showView(name) {
+  document.querySelectorAll("[id^=view-]").forEach(el => el.classList.add("hidden"));
+  document.getElementById("view-" + name).classList.remove("hidden");
+  document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+  document.getElementById("nav-" + name).classList.add("active");
+  if (name === "home") renderHome();
+  if (name === "library") renderLibrary();
+  if (name === "history") renderHistory();
+  if (name === "eval" && window._editingIndex === undefined) {
+    clearForm();
+  }
+  if (name === "eval") {
+    renderSelected();
+    renderCriteriaSelector();
+  }
+}
+
+function updateHistoryBadge() {
+  const badge = document.getElementById("history-badge");
+  if (evaluations.length > 0) {
+    badge.textContent = evaluations.length;
+    badge.style.display = "flex";
+  } else badge.style.display = "none";
+}
+
+function renderCriteriaSelector() {
+  const el = document.getElementById("criteria-selector");
+  if (!el) return;
+  const cats = [...new Set(LIBRARY.map(c => c.cat))];
+  el.innerHTML = cats.map(cat => `
+    <div style="margin-bottom:10px;">
+      <div style="font-size:12px; font-weight:600; color:var(--navy); margin-bottom:4px;">${cat}</div>
+      ${LIBRARY.filter(c => c.cat === cat).map(c => `
+        <label style="display:flex; gap:8px; align-items:flex-start; padding:4px 0; cursor:pointer; font-size:14px;">
+          <input type="checkbox" ${selected.find(s => s.id === c.id) ? "checked" : ""} onchange="toggleCriterion('${c.id}')" style="margin-top:3px;">
+          <span>${c.title}</span>
+        </label>
+      `).join("")}
+    </div>
+  `).join("");
+}
+
+function renderLibrary() {
+  const el = document.getElementById("library-list");
+  const cats = [...new Set(LIBRARY.map(c => c.cat))];
+  el.innerHTML = cats.map(cat => `
+    <div class="card">
+      <strong style="color:var(--navy)">${cat}</strong>
+      ${LIBRARY.filter(c => c.cat === cat).map(c => `
+        <div class="criteria-item">
+          <label style="display:flex; gap:8px; align-items:flex-start; cursor:pointer;">
+            <input type="checkbox" ${selected.find(s => s.id === c.id) ? "checked" : ""} onchange="toggleCriterion('${c.id}')" style="margin-top:3px;">
+            <div><b>${c.title}</b> <span class="tag ${getCategoryClass(c.cat)}">${c.cat}</span><div class="muted">${c.desc}</div></div>
+          </label>
+        </div>
+      `).join("")}
+    </div>
+  `).join("");
+}
+
+function toggleCriterion(id) {
+  const c = LIBRARY.find(x => x.id === id);
+  const idx = selected.findIndex(s => s.id === id);
+  if (idx >= 0) selected.splice(idx, 1);
+  else selected.push({...c});
+  renderLibrary();
+  renderSelected();
+  renderCriteriaSelector();
+}
+
+function renderSelected() {
+  const el = document.getElementById("selected-criteria");
+  if (!el) return;
+  if (!selected.length) {
+    el.innerHTML = '<p class="muted">No criteria selected yet.</p>';
+    return;
+  }
+  el.innerHTML = `<div style="font-size:13px; font-weight:600; margin-bottom:10px; color:var(--navy);">Selected (${selected.length})</div>` + selected.map((c, i) => `
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; padding:12px 0; border-bottom:1px solid var(--border);">
+      <div style="flex:1; padding-right:12px;">
+        <div style="font-weight:600; font-size:15px; line-height:1.3;">${c.title}</div>
+        <span class="tag ${getCategoryClass(c.cat)}" style="margin-top:6px; display:inline-block;">${c.cat || "Custom"}</span>
+      </div>
+      <button class="secondary" style="padding:6px 12px; font-size:12px; flex-shrink:0;" onclick="selected.splice(${i},1); renderSelected(); renderCriteriaSelector();">Remove</button>
+    </div>
+  `).join("");
+}
+
+function addCustomCriterion() {
+  const title = prompt("Criterion title:");
+  if (!title) return;
+  const desc = prompt("Short description (optional):") || "";
+  selected.push({ id: "custom-" + Date.now(), title, desc, cat: "Custom" });
+  renderSelected();
+}
+
+function startScoring() {
+  if (!selected.length) { alert("Select at least one criterion."); return; }
+  const project = document.getElementById("project-name").value.trim() || "Untitled";
+  const area = document.getElementById("scoring-area");
+  area.classList.remove("hidden");
+  area.innerHTML = `
+    <h3 style="margin-top:20px;">Scoring — ${project}</h3>
+    <div class="card">
+      ${selected.map(c => `
+        <div class="eval-row" data-id="${c.id}">
+          <b>${c.title}</b>
+          <div class="muted">${c.desc || ""}</div>
+          <div class="score-btns">
+            <button class="pass" onclick="setScore('${c.id}','pass', this)">Pass</button>
+            <button class="fail" onclick="setScore('${c.id}','fail', this)">Fail</button>
+            <button class="mixed" onclick="setScore('${c.id}','mixed', this)">Mixed</button>
+          </div>
+          <textarea placeholder="Comment" rows="4" id="comment-${c.id}" style="min-height:80px;"></textarea>
+          <textarea placeholder="Research note (optional)" rows="1" id="research-${c.id}" style="margin-top:4px; font-size:13px;"></textarea>
+        </div>
+      `).join("")}
+    </div>
+    <button class="primary" onclick="generateAgenda()">Generate Critique Agenda</button>
+  `;
+  document.getElementById("agenda-area").classList.add("hidden");
+
+  // Show early suggestions
+  const early = generateSimpleSuggestions();
+  if (early.length) {
+    const sugDiv = document.createElement("div");
+    sugDiv.id = "early-suggestions";
+    sugDiv.style.cssText = "background:#FFFBEB; padding:12px; border-radius:8px; margin-bottom:12px; font-size:13px; border-left:4px solid #D97706;";
+    sugDiv.innerHTML = `<b>Suggestions</b><ul style="margin:6px 0 0 16px;">${early.map(s => `<li>${s}</li>`).join("")}</ul>`;
+    area.prepend(sugDiv);
+  }
+
+  // Restore scores if editing
+  selected.forEach(c => {
+    if (currentScores[c.id]?.score) {
+      const score = currentScores[c.id].score;
+      const btn = document.querySelector(`.eval-row[data-id="${c.id}"] button.${score}`);
+      if (btn) btn.classList.add("selected");
+    }
+  });
+}
+
+function setScore(id, score, btn) {
+  currentScores[id] = { score };
+  btn.parentElement.querySelectorAll("button").forEach(b => {
+    b.classList.remove("selected");
+  });
+  btn.classList.add("selected", score);
+}
+
+function generateSimpleSuggestions() {
+  const suggestions = [];
+  const hasImages = (currentScreenshots && currentScreenshots.length > 0) || (proposedScreenshots && proposedScreenshots.length > 0);
+  if (!hasImages) {
+    suggestions.push("No screenshots uploaded — consider adding current and proposed designs for better context.");
+  }
+  if (selected.length > 8) {
+    suggestions.push("You have selected more than 8 criteria. Consider focusing on 4–6 for a tighter critique.");
+  }
+  const unscored = selected.filter(c => !currentScores[c.id]?.score);
+  if (unscored.length) {
+    suggestions.push(`${unscored.length} criteria are still unscored.`);
+  }
+  return suggestions;
+}
+
+function generateAgenda() {
+  const project = document.getElementById("project-name").value.trim() || "Untitled";
+  const notesEl = document.getElementById("project-notes");
+  const recEl = document.getElementById("recommendation");
+  const notes = notesEl ? notesEl.value : "";
+  const recommendation = recEl ? recEl.value : "";
+  const results = selected.map(c => ({
+    ...c,
+    score: currentScores[c.id]?.score || "unscored",
+    comment: document.getElementById("comment-" + c.id)?.value || "",
+    researchNote: document.getElementById("research-" + c.id)?.value || ""
+  }));
+  const agenda = results.filter(r => r.score === "fail" || r.score === "mixed");
+
+  const area = document.getElementById("agenda-area");
+  area.classList.remove("hidden");
+  const suggestions = generateSimpleSuggestions();
+  area.innerHTML = `
+    <h3>Critique Agenda</h3>
+    <p class="muted">These are the items to discuss first in the critique session.</p>
+    ${suggestions.length ? `<div style="background:#FFFBEB; padding:10px; border-radius:6px; margin-bottom:10px; font-size:13px;"><b>Suggestions:</b><ul style="margin:4px 0 0 16px;">${suggestions.map(s => `<li>${s}</li>`).join("")}</ul></div>` : ""}
+    ${agenda.length ? agenda.map(item => `
+      <div class="agenda-item ${item.score}">
+        <b>${item.title}</b> — <span style="text-transform:capitalize; font-weight:600;">${item.score}</span>
+        ${item.comment ? `<div class="muted" style="margin-top:4px;">${item.comment}</div>` : ""}
+      </div>
+    `).join("") : "<p>No fails or mixed scores.</p>"}
+    <div class="row">
+      <button class="primary" onclick="saveEvaluation()">Save Evaluation</button>
+      <button class="secondary" onclick="generateReport()">Generate Stakeholder Report</button>
+    </div>
+  `;
+  window._pendingEval = { 
+    project, 
+    notes, 
+    recommendation, 
+    results, 
+    agenda: agenda.map(item => ({ title: item.title, score: item.score, comment: item.comment })),
+    date: new Date().toISOString(), 
+    screenshots: currentScreenshots.length ? currentScreenshots.slice() : null,
+    proposed: proposedScreenshots.length ? proposedScreenshots.slice() : null,
+    supportingDocs: supportingDocs.length ? supportingDocs.slice() : null 
+  };
+}
+
+function saveEvaluation() {
+  if (!window._pendingEval) return;
+  if (window._editingIndex !== undefined) {
+    if (!confirm("Update this existing evaluation?")) return;
+    evaluations[window._editingIndex] = window._pendingEval;
+    delete window._editingIndex;
+  } else {
+    evaluations.unshift(window._pendingEval);
+  }
+  localStorage.setItem("evalLoop", JSON.stringify(evaluations));
+  updateHistoryBadge();
+  selected = [];
+  currentScores = {};
+  currentScreenshots = [];
+  proposedScreenshots = [];
+  supportingDocs = [];
+  document.getElementById("docs-list").innerHTML = "";
+  document.getElementById("proposed-preview").innerHTML = "";
+  document.getElementById("project-name").value = "";
+  document.getElementById("project-notes").value = "";
+  document.getElementById("recommendation").value = "";
+  document.getElementById("screenshot").value = "";
+  document.getElementById("screenshot-preview").innerHTML = "";
+  document.getElementById("scoring-area").classList.add("hidden");
+  document.getElementById("agenda-area").classList.add("hidden");
+  showView("history");
+}
+
+function deleteEvaluation(idx) {
+  if (!confirm("Delete this evaluation? This cannot be undone.")) return;
+  evaluations.splice(idx, 1);
+  localStorage.setItem("evalLoop", JSON.stringify(evaluations));
+  updateHistoryBadge();
+  renderHistory();
+}
+
+function editEvaluation(idx) {
+  const e = evaluations[idx];
+  document.getElementById("project-name").value = e.project || "";
+  document.getElementById("project-notes").value = e.notes || "";
+  document.getElementById("recommendation").value = e.recommendation || "";
+  currentScreenshots = e.screenshots || (Array.isArray(e.screenshot) ? e.screenshot : (e.screenshot ? [e.screenshot] : []));
+  proposedScreenshots = e.proposed || [];
+  supportingDocs = e.supportingDocs || [];
+  renderScreenshotPreviews();
+  renderProposedPreviews();
+  renderDocsList();
+  selected = e.results.map(r => ({ id: r.id, title: r.title, desc: r.desc || "", cat: r.cat || "Custom" }));
+  currentScores = {};
+  e.results.forEach(r => {
+    if (r.score && r.score !== "unscored") currentScores[r.id] = { score: r.score };
+  });
+  window._editingIndex = idx;
+  showView("eval");
+  renderSelected();
+  // Pre-fill scoring area if we already have scores
+  if (Object.keys(currentScores).length) {
+    startScoring();
+    e.results.forEach(r => {
+      const ta = document.getElementById("comment-" + r.id);
+      if (ta && r.comment) ta.value = r.comment;
+      const rn = document.getElementById("research-" + r.id);
+      if (rn && r.researchNote) rn.value = r.researchNote;
+    });
+    // Show agenda if it existed
+    if (e.agenda && e.agenda.length) {
+      generateAgenda();
+    }
+  }
+}
+
+function showCompare(idx) {
+  const e = evaluations[idx];
+  const current = e.screenshots || [];
+  const proposed = e.proposed || [];
+  const win = window.open("", "_blank");
+  win.document.write(`
+    <!DOCTYPE html>
+    <html><head><title>Compare — ${e.project}</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 20px; background: #F1F5F9; }
+      h1 { color: #0F2850; }
+      .pair { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+      .col { flex: 1; min-width: 280px; background: white; padding: 12px; border-radius: 8px; border: 1px solid #E2E8F0; }
+      .col h3 { margin: 0 0 8px; color: #0F2850; }
+      img { max-width: 100%; border-radius: 6px; }
+    </style></head>
+    <body>
+      <h1>Compare: ${e.project}</h1>
+      <div class="pair">
+        <div class="col"><h3>Current Design</h3>${current.map(s => `<img src="${s}">`).join("") || "<p>None</p>"}</div>
+        <div class="col"><h3>Proposed Design</h3>${proposed.map(s => `<img src="${s}">`).join("") || "<p>None</p>"}</div>
+      </div>
+    </body></html>
+  `);
+  win.document.close();
+}
+
+function generateReportFromHistory(idx) {
+  window._pendingEval = evaluations[idx];
+  generateReport();
+}
+
+function generateReport() {
+  if (!window._pendingEval) return;
+  const e = window._pendingEval;
+  const fails = e.results.filter(r => r.score === "fail");
+  const mixed = e.results.filter(r => r.score === "mixed");
+  const passes = e.results.filter(r => r.score === "pass");
+
+  const reportWindow = window.open("", "_blank");
+  reportWindow.document.write(`
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>UX Review — ${e.project}</title>
+      <style>
+        body { font-family: system-ui, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; color: #1E293B; }
+        h1 { color: #0F2850; margin-bottom: 4px; }
+        h2 { color: #0F2850; border-bottom: 2px solid #0D9488; padding-bottom: 4px; margin-top: 28px; }
+        .meta { color: #64748B; margin-bottom: 20px; }
+        .summary { background: #F8FAFC; padding: 16px; border-radius: 8px; border: 1px solid #E2E8F0; }
+        .issue { margin: 16px 0; padding: 12px; border-radius: 8px; }
+        .fail { background: #FEF2F2; border-left: 4px solid #DC2626; }
+        .mixed { background: #FFFBEB; border-left: 4px solid #D97706; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th { background: #0F2850; color: white; text-align: left; padding: 8px; }
+        td { padding: 8px; border-bottom: 1px solid #E2E8F0; }
+        .fail-row { background: #FEF2F2; }
+        .mixed-row { background: #FFFBEB; }
+        .pass-row { background: #ECFDF5; }
+        img { max-width: 100%; border-radius: 8px; margin: 12px 0; border: 1px solid #E2E8F0; }
+        .print-btn { margin: 20px 0; padding: 10px 16px; background: #0D9488; color: white; border: none; border-radius: 6px; cursor: pointer; }
+        @media print { .print-btn { display: none; } }
+      </style>
+    </head>
+    <body>
+      <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+      <h1>UX Design Review</h1>
+      <div class="meta">${e.project} · ${new Date(e.date).toLocaleDateString()}</div>
+      <div class="legend">
+        <span><span class="dot" style="background:#DC2626;"></span> Fail — Needs attention</span>
+        <span><span class="dot" style="background:#D97706;"></span> Mixed — Needs clarification</span>
+        <span><span class="dot" style="background:#059669;"></span> Pass — Meets criteria</span>
+      </div>
+      ${e.supportingDocs && e.supportingDocs.length ? `<p><strong>Supporting Documents:</strong> ${e.supportingDocs.map(d => d.name).join(", ")}</p>` : ""}
+      ${e.notes ? `<p>${e.notes}</p>` : ""}
+      ${e.screenshots && e.screenshots.length ? `<h3>Current Design</h3>${e.screenshots.map(src => `<img src="${src}" alt="Current design" style="max-width:100%; margin:8px 0;">`).join("")}` : ""}
+      ${e.proposed && e.proposed.length ? `<h3>Proposed Design</h3>${e.proposed.map(src => `<img src="${src}" alt="Proposed design" style="max-width:100%; margin:8px 0;">`).join("")}` : ""}
+
+      <div class="summary">
+        <strong>Overall:</strong> ${fails.length} clear fails · ${mixed.length} mixed · ${passes.length} passes
+      </div>
+
+      ${e.recommendation ? `
+        <h2>UX Team Recommendation</h2>
+        <div class="summary" style="border-left:4px solid #0D9488;">${e.recommendation}</div>
+      ` : ""}
+
+      <h2>Priority Issues for Stakeholders</h2>
+      ${fails.length || mixed.length ? [...fails, ...mixed].map(item => `
+        <div class="issue ${item.score}">
+          <strong>${item.title}</strong> — <span style="text-transform:capitalize;">${item.score}</span>
+          ${item.comment ? `<p style="margin:6px 0 0;">${item.comment}</p>` : ""}
+        </div>
+      `).join("") : "<p>No significant issues identified.</p>"}
+
+      <h2>Full Criteria Results</h2>
+      <table>
+        <tr><th>Criterion</th><th>Result</th><th>Notes</th></tr>
+        ${e.results.map(r => `
+          <tr class="${r.score === 'fail' ? 'fail-row' : r.score === 'mixed' ? 'mixed-row' : r.score === 'pass' ? 'pass-row' : ''}">
+            <td>${r.title}${r.researchNote ? `<br><small style="color:#0F766E;">Research: ${r.researchNote}</small>` : ""}</td>
+            <td style="text-transform:capitalize; font-weight:600; color:${r.score === 'fail' ? '#DC2626' : r.score === 'mixed' ? '#D97706' : r.score === 'pass' ? '#059669' : '#64748B'};">${r.score}</td>
+            <td>${r.comment || ""}</td>
+          </tr>
+        `).join("")}
+      </table>
+
+      <h2>Recommended Focus Areas</h2>
+      ${fails.length ? `
+        <h3 style="color:#DC2626; margin-top:16px;">Address (Fails)</h3>
+        <ul style="margin:8px 0 16px 0;">
+          ${fails.map(f => `<li style="margin-bottom:8px;"><strong>${f.title}</strong>${f.comment ? `<div style="color:#64748B; margin-top:2px;">${f.comment}</div>` : ""}</li>`).join("")}
+        </ul>
+      ` : ""}
+      ${mixed.length ? `
+        <h3 style="color:#D97706; margin-top:16px;">Clarify (Mixed)</h3>
+        <ul style="margin:8px 0 16px 0;">
+          ${mixed.map(m => `<li style="margin-bottom:8px;"><strong>${m.title}</strong>${m.comment ? `<div style="color:#64748B; margin-top:2px;">${m.comment}</div>` : ""}</li>`).join("")}
+        </ul>
+      ` : ""}
+      <p style="margin-top:16px; padding:12px; background:#F8FAFC; border-radius:6px; border-left:4px solid #0D9488;">Re-evaluate updated designs against the same criteria before the next stakeholder review.</p>
+
+      <p style="color:#64748B; font-size:13px; margin-top:32px;">Generated by Eval Loop · Human judgment remains primary</p>
+    </body>
+    </html>
+  `);
+  reportWindow.document.close();
+}
+
+function renderHome() {
+  const el = document.getElementById("home-list");
+  if (!evaluations.length) {
+    el.innerHTML = '<div class="card"><p class="muted">No evaluations yet. Start one to begin.</p></div>';
+    return;
+  }
+  el.innerHTML = evaluations.slice(0, 6).map(e => {
+    const fails = e.results.filter(r => r.score === "fail").length;
+    return `<div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div>
+          <b>${e.project}</b>
+          <div class="muted">${new Date(e.date).toLocaleDateString()}</div>
+        </div>
+        <div class="stats">
+          ${fails ? `<span class="stat-fail">${fails} fail${fails>1?"s":""}</span>` : ""}
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderHistory() {
+  const el = document.getElementById("history-list");
+  if (!evaluations.length) {
+    el.innerHTML = `<div class="card">
+      <p class="muted">No evaluations saved yet.</p>
+      <p style="margin-top:8px; font-size:14px;">Start a new evaluation to select criteria, score a design, and generate a critique agenda and stakeholder report.</p>
+      <button class="primary" style="margin-top:8px;" onclick="showView('eval')">+ New Evaluation</button>
+    </div>`;
+    return;
+  }
+  el.innerHTML = evaluations.map((e, idx) => {
+    const fails = e.results.filter(r => r.score === "fail").length;
+    const mixed = e.results.filter(r => r.score === "mixed").length;
+    const passes = e.results.filter(r => r.score === "pass").length;
+    const scoreBadge = (score) => {
+      const colors = { pass: "background:#ECFDF5;color:#059669;", fail: "background:#FEF2F2;color:#DC2626;", mixed: "background:#FFFBEB;color:#D97706;", unscored: "background:#F1F5F9;color:#64748B;" };
+      return `<span style="display:inline-block; padding:2px 10px; border-radius:12px; font-size:12px; font-weight:600; text-transform:capitalize; ${colors[score] || colors.unscored}">${score}</span>`;
+    };
+    return `<div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px;">
+        <div>
+          <div style="font-size:16px; font-weight:600;">${e.project}</div>
+          <div class="muted">${new Date(e.date).toLocaleString()}</div>
+        </div>
+        <div style="display:flex; gap:12px; font-size:13px;">
+          ${fails ? `<span class="stat-fail">${fails} Fail</span>` : ""}
+          ${mixed ? `<span class="stat-mixed">${mixed} Mixed</span>` : ""}
+          ${passes ? `<span style="color:#059669; font-weight:600;">${passes} Pass</span>` : ""}
+        </div>
+      </div>
+      ${e.screenshots && e.screenshots.length ? `<div style="margin-bottom:8px;"><div class="muted" style="margin-bottom:4px; display:flex; align-items:center; gap:8px;">Current ${e.proposed && e.proposed.length ? `<button class="secondary" style="padding:4px 8px; font-size:12px; min-height:28px;" onclick="showCompare(${idx})" title="Compare">⇄</button>` : ""}</div><div style="display:flex; gap:8px; flex-wrap:wrap;">${e.screenshots.slice(0,3).map(src => `<img src="${src}" style="max-width:100px; max-height:70px; border-radius:6px; border:1px solid var(--border); object-fit:cover;">`).join("")}</div></div>` : ""}
+      ${e.proposed && e.proposed.length ? `<div style="margin-bottom:12px;"><div class="muted" style="margin-bottom:4px;">Proposed</div><div style="display:flex; gap:8px; flex-wrap:wrap;">${e.proposed.slice(0,3).map(src => `<img src="${src}" style="max-width:100px; max-height:70px; border-radius:6px; border:1px solid #0D9488; object-fit:cover;">`).join("")}</div></div>` : ""}
+      ${e.notes ? `<div style="margin-bottom:10px; font-size:14px; color:#334155;">${e.notes}</div>` : ""}
+      ${e.supportingDocs && e.supportingDocs.length ? `<div style="margin-bottom:12px; font-size:13px;"><b>Supporting Documents:</b> ${e.supportingDocs.map(d => d.name).join(", ")}</div>` : ""}
+      ${e.agenda && e.agenda.length ? `<div style="margin-bottom:12px;"><div style="font-size:13px; font-weight:600; margin-bottom:6px;">Critique Agenda</div><ul style="margin:0; padding-left:18px; font-size:13px; color:#334155;">${e.agenda.map(a => `<li style="margin-bottom:4px;">${a.title} ${scoreBadge(a.score)}</li>`).join("")}</ul></div>` : ""}
+      <div style="margin-top:8px;">
+        <div style="font-size:13px; font-weight:600; margin-bottom:8px;">Criteria Results</div>
+        <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden;">
+          ${e.results.map((r, i) => `
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; ${i < e.results.length - 1 ? "border-bottom:1px solid var(--border);" : ""} background:${r.score === "fail" ? "#FEF2F2" : r.score === "mixed" ? "#FFFBEB" : "white"};">
+              <div style="flex:1;">
+                <div style="font-weight:500;">${r.title}</div>
+                ${r.researchNote ? `<div style="font-size:12px; color:#0F766E; margin-top:2px;">Research: ${r.researchNote}</div>` : ""}
+                ${r.comment ? `<div class="muted" style="margin-top:2px;">${r.comment}</div>` : ""}
+              </div>
+              <div style="margin-left:12px;">${scoreBadge(r.score)}</div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px; flex-wrap:nowrap;">
+        <button class="secondary" style="font-size:13px;" onclick="editEvaluation(${idx})">Edit</button>
+        <button class="secondary" style="font-size:13px;" onclick="generateReportFromHistory(${idx})">Generate Report</button>
+        <button class="secondary" style="font-size:13px; color:var(--red);" onclick="deleteEvaluation(${idx})">Delete</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(evaluations, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "eval-loop-evaluations.json";
+  a.click();
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (Array.isArray(imported)) {
+        evaluations = imported;
+        localStorage.setItem("evalLoop", JSON.stringify(evaluations));
+        updateHistoryBadge();
+        renderHistory();
+        alert("Imported successfully.");
+      }
+    } catch { alert("Invalid file."); }
+  };
+  reader.readAsText(file);
+  event.target.value = "";
+}
+
+showView("home");
+updateHistoryBadge();
+</script>
+</body>
+</html>

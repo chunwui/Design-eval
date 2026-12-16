@@ -664,9 +664,9 @@ function renderDocsList() {
   const el = document.getElementById("docs-list");
   if (!el) return;
   el.innerHTML = `<div class="doc-chips">
-    ${supportingDocs.map((d, i) => `<span class="doc-chip"><span class="doc-chip-name" title="${escapeHTML(d.name)}">${escapeHTML(d.name)}</span><button type="button" aria-label="Remove ${escapeHTML(d.name)}" onclick="supportingDocs.splice(${i},1); renderDocsList(); saveDraftSoon();">×</button></span>`).join("")}
+    ${supportingDocs.map((d, i) => `<span class="doc-chip" ${d.data ? "" : 'style="border-color:#F59E0B; background:#FFFBEB;" title="Added before file storage — remove and re-add to make it clickable"'}><span class="doc-chip-name" title="${escapeHTML(d.name)}">${escapeHTML(d.name)}${d.data ? "" : " ⚠"}</span><button type="button" aria-label="Remove ${escapeHTML(d.name)}" onclick="supportingDocs.splice(${i},1); renderDocsList(); saveDraftSoon();">×</button></span>`).join("")}
     <label class="doc-chip doc-chip-add" for="supporting-docs">+ Add</label>
-  </div>`;
+  </div>${supportingDocs.some(d => !d.data) ? `<div class="drag-hint">⚠ Added before file storage — remove and re-add to make clickable in the report.</div>` : ""}`;
 }
 
 function compressImage(dataUrl, done) {

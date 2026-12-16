@@ -2168,12 +2168,20 @@ function renderHistory() {
         </div>
       </details>
       <div class="history-actions">
-        <button class="secondary" onclick="editEvaluation(${idx})">Edit</button>
-        <button class="primary" onclick="generateReportFromHistory(${idx})">Report</button>
-        <button class="secondary" style="font-size:13px; color:var(--red);" onclick="deleteEvaluation(${idx})">Delete</button>
+        <button class="secondary" data-history-action="edit" data-idx="${idx}">Edit</button>
+        <button class="primary" data-history-action="report" data-idx="${idx}">Report</button>
+        <button class="secondary" style="font-size:13px; color:var(--red);" data-history-action="delete" data-idx="${idx}">Delete</button>
       </div>
     </div>`;
   }).join("");
+  el.querySelectorAll("[data-history-action]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const i = Number(btn.dataset.idx);
+      if (btn.dataset.historyAction === "edit") editEvaluation(i);
+      if (btn.dataset.historyAction === "report") generateReportFromHistory(i);
+      if (btn.dataset.historyAction === "delete") deleteEvaluation(i);
+    });
+  });
 }
 
 function downloadHistoryDoc(idx, di) {

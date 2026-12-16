@@ -176,6 +176,10 @@
   .project-menu-name { font-weight: 600; color: var(--navy); }
   .project-menu-count { color: var(--muted); font-size: 13px; white-space: nowrap; }
   .project-menu-check { color: var(--teal); font-weight: 700; }
+  .agenda-empty { text-align: center; padding: 28px 20px; border: 1px solid var(--border); border-radius: 14px; background: white; margin-bottom: 8px; }
+  .agenda-empty-icon { width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 50%; background: #ECFDF5; color: #047857; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; }
+  .agenda-empty h4 { margin: 0 0 6px; font-size: 17px; color: var(--navy); }
+  .agenda-empty p { margin: 0; color: var(--muted); font-size: 14px; }
 </style>
 </head>
 <body>
@@ -223,7 +227,7 @@
       <div class="optional-group">
         <div class="optional-divider">Optional</div>
         <label class="field-label-main" for="recommendation">UX Team Recommendation</label>
-        <textarea id="recommendation" rows="3" placeholder="What should be done next? Key recommendations."></textarea>
+        <textarea id="recommendation" rows="3" placeholder="What should be done next?"></textarea>
         <label class="field-label-main" for="next-review">Next review</label>
         <input type="date" id="next-review">
       </div>
@@ -231,7 +235,7 @@
 
     <section class="eval-section">
       <div class="eval-section-head"><span class="step-num">2</span><h3>Designs &amp; documents</h3></div>
-      <label class="field-label-main">Current Design Screenshots</label>
+      <label class="field-label-main">Current design screenshots</label>
       <div class="dropzone" ondragover="event.preventDefault(); this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="handleDrop(event, 'screenshot')">
         <label for="screenshot">
           <div class="drop-icon">🖼️</div>
@@ -260,7 +264,7 @@
           <div id="proposed-preview" style="margin-top:8px; display:flex; flex-wrap:wrap; gap:8px;"></div>
         </div>
         <div>
-          <label class="field-label-main" style="margin-top:0;">Supporting Documents <span class="muted">(optional)</span></label>
+          <label class="field-label-main" style="margin-top:0;">Supporting documents <span class="muted">(optional)</span></label>
           <div class="dropzone" ondragover="event.preventDefault(); this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="handleDrop(event, 'supporting-docs')">
             <label for="supporting-docs">
               <div class="drop-icon">📄</div>
@@ -992,7 +996,7 @@ function startScoring(restoring = false) {
     </div>
     <div class="sticky-action-bar">
       <span class="action-summary" id="score-progress">0 of ${selected.length} scored</span>
-      <button class="primary" onclick="generateAgenda()">Generate Agenda</button>
+      <button class="primary" onclick="generateAgenda()">Agenda</button>
     </div>
   `;
   updateScoreProgress();
@@ -1084,7 +1088,7 @@ function generateSimpleSuggestions() {
   }
   const unscored = selected.filter(c => !currentScores[c.id]?.score);
   if (unscored.length) {
-    suggestions.push(`${unscored.length} criteria are still unscored.`);
+    suggestions.push(unscored.length === 1 ? "1 criterion is still unscored." : `${unscored.length} criteria are still unscored.`);
   }
   return suggestions;
 }
@@ -1111,10 +1115,9 @@ function generateAgenda(scroll = true) {
 
   const area = document.getElementById("agenda-area");
   area.classList.remove("hidden");
-  const suggestions = generateSimpleSuggestions();
+  const suggestions = generateSimpleSuggestions().filter(t => t !== "No screenshots uploaded.");
   area.innerHTML = `
     <h3>Critique Agenda</h3>
-    <p class="muted">These are the items to discuss first in the critique session.</p>
     ${suggestions.length ? `<div class="agenda-suggestions">${suggestions.map(s => escapeHTML(s)).join(" ")}</div>` : ""}
     ${agenda.length ? agenda.map(item => `
       <div class="agenda-item ${escapeHTML(item.score)}">
@@ -1126,10 +1129,14 @@ function generateAgenda(scroll = true) {
         ${item.comment ? `<div class="muted" style="margin-top:10px;">${escapeHTML(item.comment)}</div>` : ""}
         ${item.recommendedFix ? `<div class="agenda-fixbox"><div class="agenda-fixbox-label">Recommended fix</div>${escapeHTML(item.recommendedFix)}</div>` : ""}
       </div>
-    `).join("") : "<p>No fails or mixed scores.</p>"}
+    `).join("") : `<div class="agenda-empty">
+      <div class="agenda-empty-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
+      <h4>All criteria pass</h4>
+      <p>No fails or mixed scores to discuss.</p>
+    </div>`}
     ${results.filter(r => r.score === "pass" && (r.comment || "").trim()).length ? `
     <h3 style="margin-top:20px;">For consideration</h3>
-    <p class="muted">Passing, with a comment worth discussing.</p>
+    <p class="muted">Passed, with a comment worth discussing.</p>
     ${results.filter(r => r.score === "pass" && (r.comment || "").trim()).map(item => `
       <div class="agenda-item pass">
         <div class="agenda-item-title">${escapeHTML(item.title)}</div>
@@ -1434,7 +1441,7 @@ function generateReport() {
     const parts = [];
     if (failCount) parts.push(failCount === 1 ? "1 fail" : failCount + " fails");
     if (mixedCount) parts.push(mixedCount === 1 ? "1 mixed" : mixedCount + " mixed");
-    return total + (total === 1 ? " issue" : " issues") + " to fix before the next review: " + parts.join(", ") + ".";
+    return parts.join(" and ") + " to fix before the next review.";
   }
 
   const fails = results.filter(r => r.score === "fail").sort(byImpact);
@@ -1691,7 +1698,7 @@ function generateReport() {
     </section>` : ""}
     ${consideration.length ? `<section aria-labelledby="consider-h">
       <h2 id="consider-h">For consideration</h2>
-      <p>Passing, with a comment worth discussing.</p>
+      <p>Passed, with a comment worth discussing.</p>
       <ol class="issues">
         ${consideration.map(item => `<li class="issue pass">
           <div class="issue-head">${pillHTML(item.score)}</div>
@@ -1892,9 +1899,9 @@ function renderHistory() {
       ${e.screenshots && e.screenshots.length ? `<div style="margin-bottom:8px;"><div class="muted" style="margin-bottom:4px; display:flex; align-items:center; gap:8px;">Current ${e.proposed && e.proposed.length ? `<button class="secondary" style="padding:4px 8px; font-size:12px; min-height:28px;" onclick="showCompare(${idx})" title="Compare">⇄</button>` : ""}</div><div style="display:flex; gap:8px; flex-wrap:wrap;">${e.screenshots.slice(0,3).map(src => `<img src="${escapeHTML(src)}" style="max-width:100px; max-height:70px; border-radius:6px; border:1px solid var(--border); object-fit:cover;">`).join("")}</div></div>` : ""}
       ${e.proposed && e.proposed.length ? `<div style="margin-bottom:12px;"><div class="muted" style="margin-bottom:4px;">Proposed</div><div style="display:flex; gap:8px; flex-wrap:wrap;">${e.proposed.slice(0,3).map(src => `<img src="${escapeHTML(src)}" style="max-width:100px; max-height:70px; border-radius:6px; border:1px solid #0D9488; object-fit:cover;">`).join("")}</div></div>` : ""}
       ${e.notes ? `<div class="result-detail" style="margin-bottom:12px;"><div class="result-detail-label">Notes</div><div class="result-detail-value">${linkifyText(e.notes)}</div></div>` : ""}
-      ${e.supportingDocs && e.supportingDocs.length ? `<div style="margin-bottom:12px; font-size:13px;"><b>Supporting Documents:</b> ${e.supportingDocs.map(d => escapeHTML(d.name)).join(", ")}</div>` : ""}
+      ${e.supportingDocs && e.supportingDocs.length ? `<div style="margin-bottom:12px; font-size:13px;"><b>Supporting documents:</b> ${e.supportingDocs.map(d => escapeHTML(d.name)).join(", ")}</div>` : ""}
       <div style="margin-top:8px;">
-        <div style="font-size:13px; font-weight:600; margin-bottom:8px;">Criteria Results</div>
+        <div style="font-size:13px; font-weight:600; margin-bottom:8px;">Criteria results</div>
         <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden;">
           ${e.results.map((r, i) => `
             <div class="result-row" style=" ${i < e.results.length - 1 ? "border-bottom:1px solid var(--border);" : ""} background:${r.score === "fail" ? "#FEF2F2" : r.score === "mixed" ? "#FFFBEB" : "white"};">

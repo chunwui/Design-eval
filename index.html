@@ -156,6 +156,15 @@
   .history-title { font-size: 17px; font-weight: 700; color: var(--navy); line-height: 1.3; }
   .history-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 4px; font-size: 13px; }
   .text-link { border: none; background: none; color: var(--teal); font-weight: 600; font-size: 13px; padding: 4px 0; cursor: pointer; }
+  .priority-row { margin: 0 0 12px; }
+  .priority-label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  .priority-btns { display: flex; background: #E2E8F0; border-radius: 10px; padding: 3px; }
+  .priority-btns button { flex: 1; padding: 7px 0; border-radius: 8px; border: none; background: transparent; font-size: 13px; font-weight: 600; color: #475569; cursor: pointer; min-height: 34px; }
+  .priority-btns button.selected { background: white; color: var(--navy); box-shadow: 0 1px 4px rgba(11,31,58,0.14); }
+  .priority-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .priority-badge.high { background: #FEE2E2; color: #B91C1C; }
+  .priority-badge.med { background: #FEF3C7; color: #B45309; }
+  .priority-badge.low { background: #E2E8F0; color: #475569; }
 </style>
 </head>
 <body>
@@ -203,7 +212,7 @@
       <div class="optional-group">
         <div class="optional-divider">Optional</div>
         <label class="field-label-main" for="recommendation">UX Team Recommendation</label>
-        <textarea id="recommendation" rows="3" placeholder="What should be done next? Key recommendations for stakeholders."></textarea>
+        <textarea id="recommendation" rows="3" placeholder="What should be done next? Key recommendations."></textarea>
         <label class="field-label-main" for="next-review">Next review</label>
         <input type="date" id="next-review">
       </div>
@@ -948,6 +957,14 @@ function startScoring(restoring = false) {
             <button class="fail" onclick="setScore(this.closest('.eval-row').dataset.id,'fail', this)">Fail</button>
             <button class="mixed" onclick="setScore(this.closest('.eval-row').dataset.id,'mixed', this)">Mixed</button>
           </div>
+          <div class="priority-row">
+            <span class="priority-label">Priority</span>
+            <div class="priority-btns">
+              <button type="button" data-priority="high" onclick="setPriority(this.closest('.eval-row').dataset.id,'high',this)">High</button>
+              <button type="button" data-priority="med" onclick="setPriority(this.closest('.eval-row').dataset.id,'med',this)">Med</button>
+              <button type="button" data-priority="low" onclick="setPriority(this.closest('.eval-row').dataset.id,'low',this)">Low</button>
+            </div>
+          </div>
           <label class="field-label" for="comment-${escapeHTML(c.id)}">Comment</label>
           <textarea placeholder="What did you observe?" rows="2" id="comment-${escapeHTML(c.id)}" oninput="saveDraftSoon()"></textarea>
           <div id="fix-wrap-${escapeHTML(c.id)}" class="hidden">
@@ -1001,11 +1018,17 @@ function startScoring(restoring = false) {
       const fixWrap = document.getElementById("fix-wrap-" + c.id);
       if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass");
     }
+    const pr = currentScores[c.id]?.priority || "med";
+    const pbtn = document.querySelector(`.eval-row[data-id="${CSS.escape(c.id)}"] .priority-btns button[data-priority="${pr}"]`);
+    if (pbtn) pbtn.classList.add("selected");
   });
 }
 
 function restoreScoreButtons() {
   selected.forEach(c => {
+    const pr = currentScores[c.id]?.priority || "med";
+    const pbtn = document.querySelector(`.eval-row[data-id="${CSS.escape(c.id)}"] .priority-btns button[data-priority="${pr}"]`);
+    if (pbtn) pbtn.classList.add("selected");
     const score = currentScores[c.id]?.score;
     if (!score) return;
     const btn = document.querySelector(`.eval-row[data-id="${CSS.escape(c.id)}"] button.${score}`);
@@ -1020,8 +1043,14 @@ function updateScoreProgress() {
   const scored = selected.filter(c => currentScores[c.id]?.score).length;
   el.textContent = scored + " of " + selected.length + " scored";
 }
+function setPriority(id, priority, btn) {
+  currentScores[id] = { ...(currentScores[id] || {}), priority };
+  btn.parentElement.querySelectorAll("button").forEach(b => b.classList.remove("selected"));
+  btn.classList.add("selected");
+  saveDraftSoon();
+}
 function setScore(id, score, btn) {
-  currentScores[id] = { score };
+  currentScores[id] = { ...(currentScores[id] || {}), score };
   btn.parentElement.querySelectorAll("button").forEach(b => {
     b.classList.remove("selected");
   });
@@ -1059,11 +1088,14 @@ function generateAgenda(scroll = true) {
   const results = selected.map(c => ({
     ...c,
     score: currentScores[c.id]?.score || "unscored",
+    priority: currentScores[c.id]?.priority || "med",
     comment: document.getElementById("comment-" + c.id)?.value || "",
     researchNote: document.getElementById("research-" + c.id)?.value || "",
     recommendedFix: document.getElementById("fix-" + c.id)?.value || ""
   }));
-  const agenda = results.filter(r => r.score === "fail" || r.score === "mixed");
+  const prRank = { high: 0, med: 1, low: 2 };
+  const agenda = results.filter(r => r.score === "fail" || r.score === "mixed")
+    .sort((a, b) => (prRank[a.priority] - prRank[b.priority]) || ((a.score === "fail" ? 0 : 1) - (b.score === "fail" ? 0 : 1)));
 
   const area = document.getElementById("agenda-area");
   area.classList.remove("hidden");
@@ -1080,12 +1112,25 @@ function generateAgenda(scroll = true) {
           ${item.comment ? `<div class="muted" style="margin-top:6px;">${escapeHTML(item.comment)}</div>` : ""}
           ${item.recommendedFix ? `<div class="muted" style="margin-top:4px;"><b>Fix:</b> ${escapeHTML(item.recommendedFix)}</div>` : ""}
         </div>
+        <span class="priority-badge ${escapeHTML(item.priority || "med")}">${escapeHTML((item.priority || "med").toUpperCase())}</span>
         <span class="score-badge ${escapeHTML(item.score)}">${escapeHTML(item.score)}</span>
       </div>
     `).join("") : "<p>No fails or mixed scores.</p>"}
+    ${results.filter(r => r.score === "pass" && (r.comment || "").trim()).length ? `
+    <h3 style="margin-top:20px;">For consideration</h3>
+    <p class="muted">Passing, with a comment worth discussing.</p>
+    ${results.filter(r => r.score === "pass" && (r.comment || "").trim()).map(item => `
+      <div class="agenda-item pass">
+        <div style="flex:1; min-width:0;">
+          <div class="agenda-item-title">${escapeHTML(item.title)}</div>
+          ${categoryForResult(item) ? `<span class="tag ${getCategoryClass(categoryForResult(item))}" style="margin-top:4px;">${escapeHTML(categoryForResult(item))}</span>` : ""}
+          <div class="muted" style="margin-top:6px;">${escapeHTML(item.comment)}</div>
+        </div>
+        <span class="score-badge pass">pass</span>
+      </div>`).join("")}` : ""}
     <div class="agenda-actions">
       <button class="primary" onclick="saveEvaluation()">Save Evaluation</button>
-      <button class="secondary" onclick="generateReport()">Stakeholder Report</button>
+      <button class="secondary" onclick="generateReport()">Generate Report</button>
     </div>
   `;
   if (scroll) area.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1095,7 +1140,7 @@ function generateAgenda(scroll = true) {
     recommendation,
     nextReview,
     results, 
-    agenda: agenda.map(item => ({ title: item.title, score: item.score, comment: item.comment })),
+    agenda: agenda.map(item => ({ title: item.title, score: item.score, priority: item.priority, comment: item.comment })),
     date: new Date().toISOString(), 
     screenshots: currentScreenshots.length ? currentScreenshots.slice() : null,
     proposed: proposedScreenshots.length ? proposedScreenshots.slice() : null,
@@ -1159,7 +1204,7 @@ function editEvaluation(idx) {
   selected = e.results.map(r => ({ id: r.id, title: r.title, desc: r.desc || "", cat: r.cat || "Custom" }));
   currentScores = {};
   e.results.forEach(r => {
-    if (r.score && r.score !== "unscored") currentScores[r.id] = { score: r.score };
+    currentScores[r.id] = { ...(r.score && r.score !== "unscored" ? { score: r.score } : {}), priority: r.priority || "med" };
   });
   window._editingIndex = idx;
   showView("eval");
@@ -1381,13 +1426,15 @@ function generateReport() {
     const parts = [];
     if (failCount) parts.push(failCount === 1 ? "1 fail" : failCount + " fails");
     if (mixedCount) parts.push(mixedCount === 1 ? "1 mixed" : mixedCount + " mixed");
-    return total + (total === 1 ? " issue" : " issues") + " to fix before the next stakeholder review: " + parts.join(", ") + ".";
+    return total + (total === 1 ? " issue" : " issues") + " to fix before the next review: " + parts.join(", ") + ".";
   }
 
   const fails = results.filter(r => r.score === "fail").sort(byImpact);
   const mixed = results.filter(r => r.score === "mixed").sort(byImpact);
   const passes = results.filter(r => r.score === "pass");
-  const priority = fails.concat(mixed);
+  const prRank = { high: 0, med: 1, low: 2 };
+  const consideration = passes.filter(r => String(r.comment || "").trim());
+  const priority = fails.concat(mixed).sort((a, b) => (prRank[a.priority || "med"] - prRank[b.priority || "med"]) || (rank[a.score] - rank[b.score]) || (a._i - b._i));
   const usedIds = {};
   priority.forEach((item, index) => {
     const base = "issue-" + (String(item.id || "item").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "item");
@@ -1438,9 +1485,10 @@ function generateReport() {
       <div class="issue-head">
         <span class="issue-num">${item._issueNum}</span>
         ${pillHTML(item.score)}
-        <h3 class="issue-name">${criterionNameHTML(item)}</h3>
+        <span class="priority-tag ${escapeHTML(item.priority || "med")}">${escapeHTML((item.priority || "med").toUpperCase())} priority</span>
         ${isDss(item) ? '<span class="a11y-tag">Accessibility · compliance</span>' : ""}
       </div>
+      <h3 class="issue-name">${criterionNameHTML(item)}</h3>
       ${rows}
     </li>`;
   }
@@ -1522,15 +1570,20 @@ function generateReport() {
   .issue { background: #FFFFFF; border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: 8px; padding: 16px; scroll-margin-top: 16px; }
   .issue.fail { border-left-color: var(--fail); }
   .issue.mixed { border-left-color: var(--mixed); }
+  .issue.pass { border-left-color: var(--pass); }
   .issue-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .issue-num { font-size: 18px; font-weight: 600; color: var(--text); }
-  .issue-name { margin: 0; font-size: 18px; font-weight: 600; color: var(--text); }
+  .issue-name { margin: 10px 0 0; font-size: 18px; font-weight: 600; color: var(--text); }
   .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; font-size: 14px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
   .pill svg { width: 16px; height: 16px; flex-shrink: 0; }
   .pill.fail { color: var(--fail); background: #FFEBE9; }
   .pill.mixed { color: var(--mixed); background: #FFF8C5; }
   .pill.pass { color: var(--pass); background: #DAFBE1; }
   .pill.unscored { color: var(--text-2); background: var(--bg-subtle); }
+  .priority-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 14px; line-height: 1.4; white-space: nowrap; font-weight: 600; }
+  .priority-tag.high { background: #FFEBE9; color: var(--fail); }
+  .priority-tag.med { background: #FFF8C5; color: var(--mixed); }
+  .priority-tag.low { background: var(--bg-subtle); color: var(--text-2); }
   .a11y-tag { display: inline-block; padding: 1px 8px; border: 1px solid #C4B5FD; border-radius: 999px; background: #EDE9FE; color: #6D28D9; font-weight: 600; font-size: 14px; font-weight: 400; line-height: 1.4; white-space: nowrap; }
   .rows { margin: 12px 0 0; }
   .row { display: block; margin-top: 8px; }
@@ -1628,6 +1681,17 @@ function generateReport() {
         ${priority.map(issueCard).join("")}
       </ol>
     </section>` : ""}
+    ${consideration.length ? `<section aria-labelledby="consider-h">
+      <h2 id="consider-h">For consideration</h2>
+      <p>Passing, with a comment worth discussing.</p>
+      <ol class="issues">
+        ${consideration.map(item => `<li class="issue pass">
+          <div class="issue-head">${pillHTML(item.score)}</div>
+          <h3 class="issue-name">${criterionNameHTML(item)}</h3>
+          <dl class="rows"><div class="row"><dt>Comment</dt><dd>${escapeHTML(item.comment)}</dd></div></dl>
+        </li>`).join("")}
+      </ol>
+    </section>` : ""}
     ${results.length ? `<section aria-labelledby="all-h">
       <h2 id="all-h">All criteria</h2>
       <table class="results">
@@ -1715,7 +1779,7 @@ function renderHome() {
         <circle cx="46" cy="112" r="3" fill="#0F766E"/>
       </svg>
       <h3>No evaluations yet</h3>
-      <p>Score a flow against the criteria library, flag what fails, and turn it into a stakeholder-ready report.</p>
+      <p>Score a flow against the criteria library, flag what fails, and turn it into a report.</p>
       <button class="primary" onclick="showView('eval')">+ New Evaluation</button>
     </div>`;
     return;
@@ -1764,7 +1828,7 @@ function renderHistory() {
         <circle cx="42" cy="104" r="3" fill="#0F766E"/>
       </svg>
       <h3>No evaluations saved yet</h3>
-      <p>Saved evaluations land here with their scores, critique agenda and stakeholder report, ready to revisit or export.</p>
+      <p>Saved evaluations land here with their scores, critique agenda and report, ready to revisit or export.</p>
       <button class="primary" onclick="showView('eval')">+ New Evaluation</button>
     </div>`;
     return;

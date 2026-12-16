@@ -2112,7 +2112,7 @@ function renderHistory() {
   if (historyProjectFilter && !groups.some(g => g.project === historyProjectFilter)) historyProjectFilter = "";
   const filterEl = document.getElementById("project-filter");
   if (filterEl) {
-    const item = (project, label, count) => `<button type="button" class="project-menu-item ${historyProjectFilter === project ? "on" : ""}" onclick="setProjectFilter(this.dataset.project)" data-project="${escapeHTML(project)}"><span class="project-menu-name">${escapeHTML(label)} ${historyProjectFilter === project ? '<span class="project-menu-check">✓</span>' : ""}</span><span class="project-menu-count">${count} review${count === 1 ? "" : "s"}</span></button>`;
+    const item = (project, label, count) => `<button type="button" class="project-menu-item ${historyProjectFilter === project ? "on" : ""}" data-filter-item="1" data-project="${escapeHTML(project)}"><span class="project-menu-name">${escapeHTML(label)} ${historyProjectFilter === project ? '<span class="project-menu-check">✓</span>' : ""}</span><span class="project-menu-count">${count} review${count === 1 ? "" : "s"}</span></button>`;
     filterEl.innerHTML = groups.length > 1 ? `<div class="project-filter">
       <button type="button" class="project-filter-btn" onclick="toggleProjectMenu(event)"><span>${escapeHTML(historyProjectFilter || "All projects")}</span><span aria-hidden="true">⌄</span></button>
       <div id="project-menu" class="project-menu hidden">
@@ -2121,6 +2121,9 @@ function renderHistory() {
       </div>
     </div>` : "";
   }
+  document.querySelectorAll("[data-filter-item]").forEach(btn => {
+    btn.addEventListener("click", e => { e.stopPropagation(); setProjectFilter(btn.dataset.project); });
+  });
   const visibleGroups = historyProjectFilter ? groups.filter(g => g.project === historyProjectFilter) : groups;
   const historyEntries = visibleGroups.flatMap(group =>
     group.items.map((item, pos) => ({ ...item, group, showHead: pos === 0 && group.items.length > 1 })));

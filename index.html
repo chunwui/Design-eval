@@ -899,6 +899,7 @@ function startScoring(restoring = false) {
     });
     restoreScoreButtons();
     updateScoreProgress();
+    window._draftFields = null;
   }
   document.getElementById("start-bar").classList.add("hidden");
   if (!restoring) area.scrollIntoView({ behavior: "smooth", block: "start" });

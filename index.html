@@ -50,6 +50,7 @@
   .agenda-fixbox-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; margin-bottom: 2px; }
   .agenda-item-title { font-size: 16px; font-weight: 700; color: var(--navy); line-height: 1.4; }
   .agenda-suggestions { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  .agenda-shots-label { font-size: 13px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
   .agenda-shots { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px; }
   .agenda-shots figure { margin: 0; flex: 0 0 76px; cursor: pointer; }
   .agenda-shots img { width: 76px; aspect-ratio: 9 / 14; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); display: block; }
@@ -787,7 +788,7 @@ function attachThumbDrag(el, kind) {
   el.querySelectorAll(".thumb").forEach(thumb => {
     thumb.addEventListener("contextmenu", e => e.preventDefault());
     thumb.addEventListener("pointerdown", event => {
-      if (event.target.closest(".thumb-remove") || event.target.closest(".thumb-name")) return;
+      if (event.target.closest(".thumb-remove") || event.target.closest(".thumb-name") || event.target.closest(".thumb-move")) return;
       const list = kind === "proposed" ? proposedScreenshots : currentScreenshots;
       let from = Number(thumb.dataset.index);
       const startX = event.clientX, startY = event.clientY;
@@ -1297,8 +1298,10 @@ function generateAgenda(scroll = true) {
   const suggestions = generateSimpleSuggestions().filter(t => t !== "No screenshots uploaded.");
   area.innerHTML = `
     <h3>Critique Agenda</h3>
-    ${(currentScreenshots.length || proposedScreenshots.length) ? `<div class="agenda-shots">
+    ${currentScreenshots.length ? `<div class="agenda-shots-label">Current design</div><div class="agenda-shots">
       ${currentScreenshots.map((src, i) => `<figure onclick="openLightbox('current', ${i})"><img src="${escapeHTML(src)}" alt="${escapeHTML(currentNames[i] || "Current design")}">${currentNames[i] ? `<figcaption>${escapeHTML(currentNames[i])}</figcaption>` : ""}</figure>`).join("")}
+    </div>` : ""}
+    ${proposedScreenshots.length ? `<div class="agenda-shots-label">Proposed design</div><div class="agenda-shots">
       ${proposedScreenshots.map((src, i) => `<figure onclick="openLightbox('proposed', ${i})"><img src="${escapeHTML(src)}" alt="${escapeHTML(proposedNames[i] || "Proposed design")}">${proposedNames[i] ? `<figcaption>${escapeHTML(proposedNames[i])}</figcaption>` : ""}</figure>`).join("")}
     </div>` : ""}
     ${suggestions.length ? `<div class="agenda-suggestions">${suggestions.map(s => escapeHTML(s)).join(" ")}</div>` : ""}

@@ -1612,7 +1612,7 @@ function generateReport() {
     if (mixedCount) parts.push(mixedCount + " mixed");
     if (passCount) parts.push(passCount === 1 ? "1 pass" : passCount + " passes");
     if (unscored) parts.push(unscored === 1 ? "1 unscored" : unscored + " unscored");
-    return items.length + (parts.length ? " · " + parts.join(", ") : "");
+    return parts.join(", ");
   }
 
   function formatCalendarDate(value) {
@@ -1782,7 +1782,7 @@ function generateReport() {
   a.tile { text-decoration: none; color: inherit; cursor: pointer; }
   a.tile:hover { border-color: var(--border-strong); box-shadow: 0 2px 8px rgba(31,35,40,.08); }
   section[id], h2[id] { scroll-margin-top: 16px; }
-  .header-actions { display: flex; flex-direction: column; gap: 8px; }
+  .header-actions { display: flex; flex-direction: row; gap: 8px; } .header-actions .btn-pdf { flex: 1; }
   .tile .num { font-size: 32px; font-weight: 700; line-height: 1.2; }
   .tile .lbl { font-size: 14px; font-weight: 600; color: var(--text); }
   .tile svg { width: 24px; height: 24px; }
@@ -1877,7 +1877,6 @@ function generateReport() {
       ${reviewDate ? `<p><strong>Next review:</strong> ${escapeHTML(reviewDate)}</p>` : ""}
       ${notes ? `<p>${escapeHTML(notes)}</p>` : ""}
       ${docs.length ? `<p><strong>Supporting documents:</strong> ${docs.map((d, i) => d.data ? `<a href="#" onclick="downloadDoc(${i}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</p>` : ""}
-      ${recommendation ? `<h2>Recommendation</h2><p>${escapeHTML(recommendation)}</p>` : ""}
       ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.currentNames || [])[i] || "Current design")}">${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}</figure>`).join("")}` : ""}
       ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.proposedNames || [])[i] || "Proposed design")}">${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}</figure>`).join("")}` : ""}
     </section>` : ""}
@@ -1901,6 +1900,7 @@ function generateReport() {
       </div>
       <p class="verdict">${verdictText(fails.length, mixed.length)}</p>
     </section>
+    ${recommendation ? `<section><h2>Recommendation</h2><p>${escapeHTML(recommendation)}</p></section>` : ""}
     ${priority.length ? `<section aria-labelledby="issues-h">
       <h2 id="issues-h">Issues to fix</h2>
       <ol class="issues">
@@ -1932,7 +1932,6 @@ function generateReport() {
       <div class="cards">${cards}</div>
     </section>` : ""}
   </main>
-  <footer>${footer}</footer>
 </div>
 <script>
 var DOCS = ${JSON.stringify(docs.map(d => ({ name: d.name, type: d.type || "", data: d.data || "" }))).replace(/</g, "\\u003c")};

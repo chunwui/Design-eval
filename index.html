@@ -483,6 +483,11 @@ function formatDate(ts) {
 function formatDateTime(ts) {
   return formatDate(ts) + " · " + new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
+function formatCalendarDate(value) {
+  const match = String(value || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return "";
+  return formatDate(new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+}
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, function (ch) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];

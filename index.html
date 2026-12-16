@@ -1846,9 +1846,11 @@ function renderHistory() {
         <div class="history-title">${escapeHTML(e.project)}</div>
         <div class="history-meta">
           <span class="muted">${formatDateTime(e.date)}</span>
+          <span style="display:inline-flex; gap:14px; white-space:nowrap;">
           ${fails ? `<span class="stat-fail">${fails} Fail</span>` : ""}
           ${mixed ? `<span class="stat-mixed">${mixed} Mixed</span>` : ""}
           ${passes ? `<span style="color:#059669; font-weight:600;">${passes} Pass</span>` : ""}
+          </span>
         </div>
       </div>
       ${e.screenshots && e.screenshots.length ? `<div style="margin-bottom:8px;"><div class="muted" style="margin-bottom:4px; display:flex; align-items:center; gap:8px;">Current ${e.proposed && e.proposed.length ? `<button class="secondary" style="padding:4px 8px; font-size:12px; min-height:28px;" onclick="showCompare(${idx})" title="Compare">⇄</button>` : ""}</div><div style="display:flex; gap:8px; flex-wrap:wrap;">${e.screenshots.slice(0,3).map(src => `<img src="${escapeHTML(src)}" style="max-width:100px; max-height:70px; border-radius:6px; border:1px solid var(--border); object-fit:cover;">`).join("")}</div></div>` : ""}

@@ -113,6 +113,17 @@
   .home-card-meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
   .home-card-scores { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
   .home-chevron { color: var(--muted); font-size: 20px; line-height: 1; flex-shrink: 0; }
+  .group-head { margin: 20px 0 10px; }
+  .group-head-title { font-size: 15px; font-weight: 700; color: var(--navy); }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(11,31,58,0.5); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+  .modal { background: white; border-radius: 14px; padding: 20px; width: 100%; max-width: 420px; box-shadow: 0 18px 50px rgba(11,31,58,0.3); }
+  .modal h3 { margin: 0 0 8px; color: var(--navy); font-size: 16px; }
+  .modal p { margin: 0 0 16px; color: #334155; font-size: 14px; line-height: 1.5; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .modal .danger { background: #DC2626; color: white; border: none; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--navy); color: white; padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 60; box-shadow: 0 8px 24px rgba(11,31,58,0.3); max-width: calc(100vw - 40px); text-align: center; }
+  .search-input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; margin-bottom: 10px; }
+  .research-toggle { background: none; border: none; color: var(--teal); font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px 0; }
   #criteria-selector { max-height: 420px; overflow-y: auto; padding: 0 16px 12px; margin-bottom: 0; }
   .criteria-cat-head { position: sticky; top: 0; background: white; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--navy); padding: 14px 0 6px; z-index: 1; }
   .criteria-pick { display: flex; gap: 10px; align-items: center; padding: 9px 10px; margin: 0 -10px; border-radius: 8px; cursor: pointer; font-size: 14px; min-height: 40px; }
@@ -156,6 +167,7 @@
   <div id="view-library" class="hidden">
     <h2>Criteria Library</h2>
     <p class="muted">Select criteria for your evaluation. You can adapt the wording later.</p>
+    <input type="search" class="search-input" id="library-search" placeholder="Search criteria…" oninput="renderLibrary()">
     <div id="library-list"></div>
   </div>
 
@@ -165,7 +177,8 @@
     <section class="eval-section">
       <div class="eval-section-head"><span class="step-num">1</span><h3>Details</h3></div>
       <label class="field-label-main" for="project-name">Project / Flow</label>
-      <input type="text" id="project-name" placeholder="e.g. Transit App – Disruption Flow">
+      <input type="text" id="project-name" list="project-names" placeholder="e.g. Transit App – Disruption Flow" oninput="updateStartBar(); saveDraftSoon()">
+        <datalist id="project-names"></datalist>
       <label class="field-label-main" for="project-notes">Notes</label>
       <textarea id="project-notes" rows="2" placeholder="What are we reviewing?"></textarea>
       <div class="optional-group">
@@ -230,6 +243,7 @@
       </div>
       <div id="criteria-selector-wrap">
         <p class="muted" style="margin-top:0;">Select criteria from the library below, or add a custom one.</p>
+        <input type="search" class="search-input" id="criteria-search" placeholder="Search criteria…" oninput="renderCriteriaSelector()">
         <div id="criteria-selector" class="card">
           <!-- populated by renderCriteriaSelector -->
         </div>
@@ -238,7 +252,7 @@
       <button class="secondary" onclick="addCustomCriterion()">+ Add custom criterion</button>
     </section>
 
-    <div class="sticky-action-bar">
+    <div class="sticky-action-bar" id="start-bar">
       <span class="action-summary" id="start-summary">Select at least one criterion to start</span>
       <button class="primary" id="start-scoring-btn" onclick="startScoring()" disabled>Start Scoring</button>
     </div>
@@ -363,6 +377,118 @@ function escapeHTML(value) {
   });
 }
 
+function showToast(message) {
+  document.querySelectorAll(".toast").forEach(t => t.remove());
+  const t = document.createElement("div");
+  t.className = "toast"; t.textContent = message;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+function confirmDialog(message, okLabel = "Confirm", danger = false) {
+  return new Promise(resolve => {
+    const wrap = document.createElement("div");
+    wrap.className = "modal-backdrop";
+    wrap.innerHTML = `<div class="modal" role="alertdialog" aria-modal="true">
+      <p>${escapeHTML(message)}</p>
+      <div class="modal-actions">
+        <button class="secondary" data-act="cancel">Cancel</button>
+        <button class="${danger ? "danger" : "primary"}" data-act="ok">${escapeHTML(okLabel)}</button>
+      </div></div>`;
+    document.body.appendChild(wrap);
+    wrap.addEventListener("click", e => {
+      const act = e.target.dataset && e.target.dataset.act;
+      if (act || e.target === wrap) { wrap.remove(); resolve(act === "ok"); }
+    });
+    wrap.querySelector('[data-act="ok"]').focus();
+  });
+}
+function customCriterionDialog() {
+  return new Promise(resolve => {
+    const wrap = document.createElement("div");
+    wrap.className = "modal-backdrop";
+    wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
+      <h3>Add custom criterion</h3>
+      <label class="field-label-main" for="custom-title">Criterion title</label>
+      <input type="text" id="custom-title" placeholder="e.g. Error state is recoverable">
+      <label class="field-label-main" for="custom-desc">Short description (optional)</label>
+      <input type="text" id="custom-desc">
+      <div class="modal-actions">
+        <button class="secondary" data-act="cancel">Cancel</button>
+        <button class="primary" data-act="ok">Add</button>
+      </div></div>`;
+    document.body.appendChild(wrap);
+    wrap.querySelector("#custom-title").focus();
+    wrap.addEventListener("click", e => {
+      const act = e.target.dataset && e.target.dataset.act;
+      if (!act && e.target !== wrap) return;
+      const title = wrap.querySelector("#custom-title").value.trim();
+      const desc = wrap.querySelector("#custom-desc").value.trim();
+      wrap.remove();
+      resolve(act === "ok" && title ? { title, desc } : null);
+    });
+  });
+}
+let draftTimer = null;
+function collectDraft() {
+  const val = id => (document.getElementById(id) || {}).value || "";
+  const fields = {};
+  selected.forEach(c => {
+    fields[c.id] = { comment: val("comment-" + c.id), fix: val("fix-" + c.id), research: val("research-" + c.id) };
+  });
+  return {
+    project: val("project-name"), notes: val("project-notes"), recommendation: val("recommendation"),
+    nextReview: val("next-review"), selected, currentScores, fields, supportingDocs,
+    screenshots: currentScreenshots, proposed: proposedScreenshots,
+    scoringStarted: !document.getElementById("scoring-area").classList.contains("hidden")
+  };
+}
+function saveDraftSoon() {
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => {
+    try {
+      const d = collectDraft();
+      if (!d.project && !d.selected.length && !d.notes) { localStorage.removeItem("evalLoopDraft"); return; }
+      localStorage.setItem("evalLoopDraft", JSON.stringify(d));
+    } catch (e) { /* storage full: draft simply not saved */ }
+  }, 400);
+}
+function clearDraft() { localStorage.removeItem("evalLoopDraft"); }
+function restoreDraft() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem("evalLoopDraft") || "null"); } catch (e) {}
+  if (!d || (!d.project && !(d.selected || []).length)) return false;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
+  set("project-name", d.project); set("project-notes", d.notes);
+  set("recommendation", d.recommendation); set("next-review", d.nextReview);
+  selected = d.selected || []; currentScores = d.currentScores || {};
+  supportingDocs = d.supportingDocs || [];
+  currentScreenshots = d.screenshots || []; proposedScreenshots = d.proposed || [];
+  renderSelected(); renderCriteriaSelector(); renderDocsList();
+  if (d.scoringStarted && selected.length) {
+    startScoring(true);
+    Object.entries(d.fields || {}).forEach(([id, f]) => {
+      set("comment-" + id, f.comment); set("fix-" + id, f.fix); set("research-" + id, f.research);
+      if (f.research) { const r = document.getElementById("research-wrap-" + id); if (r) r.classList.remove("hidden"); }
+    });
+    restoreScoreButtons();
+  }
+  showToast("Draft restored");
+  return true;
+}
+function updateStartBar() {
+  const summary = document.getElementById("start-summary");
+  const startBtn = document.getElementById("start-scoring-btn");
+  const name = (document.getElementById("project-name") || {}).value?.trim();
+  if (summary) summary.textContent = !name
+    ? "Add a project / flow name to start"
+    : selected.length
+      ? selected.length + (selected.length === 1 ? " criterion" : " criteria") + " selected — ready to score"
+      : "Select at least one criterion to start";
+  if (startBtn) startBtn.disabled = !(name && selected.length);
+  const dl = document.getElementById("project-names");
+  if (dl) dl.innerHTML = [...new Set(evaluations.map(e => e.project).filter(Boolean))]
+    .map(n => `<option value="${escapeHTML(n)}">`).join("");
+}
 function clearForm() {
   selected = [];
   currentScores = {};
@@ -383,6 +509,7 @@ function clearForm() {
   document.getElementById("docs-list").innerHTML = "";
   document.getElementById("scoring-area").classList.add("hidden");
   document.getElementById("agenda-area").classList.add("hidden");
+  document.getElementById("start-bar").classList.remove("hidden");
   renderSelected();
   renderCriteriaSelector();
 }
@@ -465,7 +592,7 @@ function renderScreenshotPreviews() {
 async function captureScreen() {
   try {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-      alert("Screen capture is not supported in this browser. Try Chrome or Edge.");
+      showToast("Screen capture is not supported in this browser. Try Chrome or Edge.");
       return;
     }
     const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
@@ -482,7 +609,7 @@ async function captureScreen() {
     renderScreenshotPreviews();
   } catch (err) {
     if (err.name !== "NotAllowedError") {
-      alert("Screen capture failed: " + (err.message || "Unknown error"));
+      showToast("Screen capture failed: " + (err.message || "Unknown error"));
     }
   }
 }
@@ -490,7 +617,7 @@ async function captureScreen() {
 async function pasteFromClipboard() {
   try {
     if (!navigator.clipboard || !navigator.clipboard.read) {
-      alert("Clipboard access is not available. Try pasting with Ctrl+V / Cmd+V instead.");
+      showToast("Clipboard access is not available. Try pasting with Ctrl+V / Cmd+V instead.");
       return;
     }
     const items = await navigator.clipboard.read();
@@ -509,9 +636,9 @@ async function pasteFromClipboard() {
         }
       }
     }
-    if (!found) alert("No image found on the clipboard.");
+    if (!found) showToast("No image found on the clipboard.");
   } catch (err) {
-    alert("Could not read clipboard. Make sure an image is copied and permission is granted, or use Ctrl+V / Cmd+V.");
+    showToast("Could not read clipboard. Make sure an image is copied and permission is granted, or use Ctrl+V / Cmd+V.");
   }
 }
 
@@ -571,8 +698,9 @@ function showView(name) {
   if (name === "home") renderHome();
   if (name === "library") renderLibrary();
   if (name === "history") renderHistory();
-  if (name === "eval" && window._editingIndex === undefined) {
-    clearForm();
+  if (name === "eval" && window._editingIndex === undefined && !window._draftRestored) {
+    window._draftRestored = true;
+    if (!restoreDraft()) clearForm();
   }
   if (name === "eval") {
     renderSelected();
@@ -597,30 +725,35 @@ function handleDrop(event, inputId) {
   input.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
+function criteriaMatches(c, q) {
+  return !q || (c.title + " " + c.cat + " " + (c.desc || "")).toLowerCase().includes(q);
+}
 function renderCriteriaSelector() {
   const el = document.getElementById("criteria-selector");
   if (!el) return;
-  const cats = [...new Set(LIBRARY.map(c => c.cat))];
-  el.innerHTML = cats.map(cat => `
+  const q = ((document.getElementById("criteria-search") || {}).value || "").trim().toLowerCase();
+  const cats = [...new Set(LIBRARY.map(c => c.cat))].filter(cat => LIBRARY.some(c => c.cat === cat && criteriaMatches(c, q)));
+  el.innerHTML = cats.length ? cats.map(cat => `
     <div>
       <div class="criteria-cat-head">${escapeHTML(cat)}</div>
-      ${LIBRARY.filter(c => c.cat === cat).map(c => `
+      ${LIBRARY.filter(c => c.cat === cat && criteriaMatches(c, q)).map(c => `
         <label class="criteria-pick">
           <input type="checkbox" ${selected.find(s => s.id === c.id) ? "checked" : ""} onchange="toggleCriterion('${c.id}')">
           <span>${escapeHTML(c.title)}</span>
         </label>
       `).join("")}
     </div>
-  `).join("");
+  `).join("") : `<p class="muted" style="padding:12px 0;">No criteria match your search.</p>`;
 }
 
 function renderLibrary() {
   const el = document.getElementById("library-list");
-  const cats = [...new Set(LIBRARY.map(c => c.cat))];
-  el.innerHTML = cats.map(cat => `
+  const q = ((document.getElementById("library-search") || {}).value || "").trim().toLowerCase();
+  const cats = [...new Set(LIBRARY.map(c => c.cat))].filter(cat => LIBRARY.some(c => c.cat === cat && criteriaMatches(c, q)));
+  el.innerHTML = cats.length ? cats.map(cat => `
     <div class="card">
       <strong style="color:var(--navy)">${escapeHTML(cat)}</strong>
-      ${LIBRARY.filter(c => c.cat === cat).map(c => `
+      ${LIBRARY.filter(c => c.cat === cat && criteriaMatches(c, q)).map(c => `
         <div class="criteria-item">
           <label style="display:flex; gap:8px; align-items:flex-start; cursor:pointer;">
             <input type="checkbox" ${selected.find(s => s.id === c.id) ? "checked" : ""} onchange="toggleCriterion('${c.id}')" style="margin-top:3px;">
@@ -629,7 +762,7 @@ function renderLibrary() {
         </div>
       `).join("")}
     </div>
-  `).join("");
+  `).join("") : `<div class="card"><p class="muted" style="margin:0;">No criteria match your search.</p></div>`;
 }
 
 function toggleCriterion(id) {
@@ -647,12 +780,8 @@ function renderSelected() {
   if (!el) return;
   const count = document.getElementById("criteria-count");
   if (count) count.textContent = selected.length + " selected";
-  const summary = document.getElementById("start-summary");
-  if (summary) summary.textContent = selected.length
-    ? selected.length + (selected.length === 1 ? " criterion" : " criteria") + " selected — ready to score"
-    : "Select at least one criterion to start";
-  const startBtn = document.getElementById("start-scoring-btn");
-  if (startBtn) startBtn.disabled = !selected.length;
+  updateStartBar();
+  saveDraftSoon();
   if (!selected.length) {
     el.innerHTML = `
       <div class="selected-empty">
@@ -680,17 +809,17 @@ function renderSelected() {
   `).join("");
 }
 
-function addCustomCriterion() {
-  const title = prompt("Criterion title:");
-  if (!title) return;
-  const desc = prompt("Short description (optional):") || "";
-  selected.push({ id: "custom-" + Date.now(), title, desc, cat: "Custom" });
+async function addCustomCriterion() {
+  const result = await customCriterionDialog();
+  if (!result) return;
+  selected.push({ id: "custom-" + Date.now(), title: result.title, desc: result.desc, cat: "Custom" });
   renderSelected();
 }
 
-function startScoring() {
-  if (!selected.length) { alert("Select at least one criterion."); return; }
-  const project = document.getElementById("project-name").value.trim() || "Untitled";
+function startScoring(restoring = false) {
+  const project = document.getElementById("project-name").value.trim();
+  if (!project) { showToast("Add a project / flow name first"); document.getElementById("project-name").focus(); return; }
+  if (!selected.length) { showToast("Select at least one criterion"); return; }
   const area = document.getElementById("scoring-area");
   area.classList.remove("hidden");
   area.innerHTML = `
@@ -706,16 +835,27 @@ function startScoring() {
             <button class="mixed" onclick="setScore(this.closest('.eval-row').dataset.id,'mixed', this)">Mixed</button>
           </div>
           <label class="field-label" for="comment-${escapeHTML(c.id)}">Comment</label>
-          <textarea placeholder="Comment" rows="4" id="comment-${escapeHTML(c.id)}" style="min-height:80px;"></textarea>
-          <label class="field-label" for="fix-${escapeHTML(c.id)}">Recommended fix</label>
-          <textarea rows="2" id="fix-${escapeHTML(c.id)}" style="min-height:60px;"></textarea>
-          <label class="field-label" for="research-${escapeHTML(c.id)}">Research note (optional)</label>
-          <textarea placeholder="Research note (optional)" rows="1" id="research-${escapeHTML(c.id)}" style="margin-top:4px; font-size:13px;"></textarea>
+          <textarea placeholder="What did you observe?" rows="2" id="comment-${escapeHTML(c.id)}" oninput="saveDraftSoon()"></textarea>
+          <div id="fix-wrap-${escapeHTML(c.id)}" class="hidden">
+            <label class="field-label" for="fix-${escapeHTML(c.id)}">Recommended fix</label>
+            <textarea rows="2" id="fix-${escapeHTML(c.id)}" oninput="saveDraftSoon()"></textarea>
+          </div>
+          <button type="button" class="research-toggle" onclick="document.getElementById('research-wrap-${escapeHTML(c.id)}').classList.toggle('hidden')">+ Research note</button>
+          <div id="research-wrap-${escapeHTML(c.id)}" class="hidden">
+            <textarea placeholder="Research note (optional)" rows="1" id="research-${escapeHTML(c.id)}" style="margin-top:4px; font-size:13px;" oninput="saveDraftSoon()"></textarea>
+          </div>
         </div>
       `).join("")}
     </div>
-    <button class="primary" onclick="generateAgenda()">Generate Critique Agenda</button>
+    <div class="sticky-action-bar">
+      <span class="action-summary" id="score-progress">0 of ${selected.length} scored</span>
+      <button class="primary" onclick="generateAgenda()">Generate Agenda</button>
+    </div>
   `;
+  updateScoreProgress();
+  document.getElementById("start-bar").classList.add("hidden");
+  if (!restoring) area.scrollIntoView({ behavior: "smooth", block: "start" });
+  saveDraftSoon();
   document.getElementById("agenda-area").classList.add("hidden");
 
   // Show early suggestions
@@ -734,16 +874,28 @@ function startScoring() {
       const score = currentScores[c.id].score;
       const btn = document.querySelector(`.eval-row[data-id="${CSS.escape(c.id)}"] button.${score}`);
       if (btn) btn.classList.add("selected");
+      const fixWrap = document.getElementById("fix-wrap-" + c.id);
+      if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass");
     }
   });
 }
 
+function updateScoreProgress() {
+  const el = document.getElementById("score-progress");
+  if (!el) return;
+  const scored = selected.filter(c => currentScores[c.id]?.score).length;
+  el.textContent = scored + " of " + selected.length + " scored";
+}
 function setScore(id, score, btn) {
   currentScores[id] = { score };
   btn.parentElement.querySelectorAll("button").forEach(b => {
     b.classList.remove("selected");
   });
   btn.classList.add("selected", score);
+  const fixWrap = document.getElementById("fix-wrap-" + id);
+  if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass");
+  updateScoreProgress();
+  saveDraftSoon();
 }
 
 function generateSimpleSuggestions() {
@@ -811,18 +963,20 @@ function generateAgenda() {
   };
 }
 
-function saveEvaluation() {
+async function saveEvaluation() {
   // The agenda snapshot goes stale as soon as scores or notes change. Read the form again.
   generateAgenda();
   if (!window._pendingEval) return;
   if (window._editingIndex !== undefined) {
-    if (!confirm("Update this existing evaluation?")) return;
+    if (!await confirmDialog("Update this existing evaluation?", "Update")) return;
     evaluations[window._editingIndex] = window._pendingEval;
     delete window._editingIndex;
   } else {
     evaluations.unshift(window._pendingEval);
   }
   localStorage.setItem("evalLoop", JSON.stringify(evaluations));
+  clearDraft();
+  window._draftRestored = true;
   updateHistoryBadge();
   selected = [];
   currentScores = {};
@@ -842,8 +996,8 @@ function saveEvaluation() {
   showView("history");
 }
 
-function deleteEvaluation(idx) {
-  if (!confirm("Delete this evaluation? This cannot be undone.")) return;
+async function deleteEvaluation(idx) {
+  if (!await confirmDialog("Delete this evaluation? This cannot be undone.", "Delete", true)) return;
   evaluations.splice(idx, 1);
   localStorage.setItem("evalLoop", JSON.stringify(evaluations));
   updateHistoryBadge();
@@ -1546,9 +1700,9 @@ function importData(event) {
         localStorage.setItem("evalLoop", JSON.stringify(evaluations));
         updateHistoryBadge();
         renderHistory();
-        alert("Imported successfully.");
+        showToast("Imported successfully");
       }
-    } catch { alert("Invalid file."); }
+    } catch { showToast("Invalid file"); }
   };
   reader.readAsText(file);
   event.target.value = "";

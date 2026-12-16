@@ -538,6 +538,12 @@ function descHTML(text) {
     ' <a class="source-link" href="$1" target="_blank" rel="noopener" aria-label="Open source (opens in new tab)">Source <svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a>');
 }
 
+function categoryForResult(r) {
+  if (r.cat) return r.cat;
+  if (r.category) return r.category;
+  const found = LIBRARY.find(c => c.id === r.id) || LIBRARY.find(c => c.title === r.title);
+  return found ? (found.cat || found.category || "") : "";
+}
 function getCategoryClass(cat) {
   if (!cat) return "tag-custom";
   const c = cat.toLowerCase();
@@ -1469,7 +1475,7 @@ function renderHistory() {
             <div class="result-row" style=" ${i < e.results.length - 1 ? "border-bottom:1px solid var(--border);" : ""} background:${r.score === "fail" ? "#FEF2F2" : r.score === "mixed" ? "#FFFBEB" : "white"};">
               <div style="flex:1; min-width:0;">
                 <div class="result-title">${escapeHTML(r.title)}</div>
-                ${r.category ? `<span class="tag ${getCategoryClass(r.category)}" style="margin-top:4px;">${escapeHTML(r.category)}</span>` : ""}
+                ${categoryForResult(r) ? `<span class="tag ${getCategoryClass(categoryForResult(r))}" style="margin-top:4px;">${escapeHTML(categoryForResult(r))}</span>` : ""}
                 ${r.researchNote ? `<div style="font-size:12px; color:#0F766E; margin-top:2px;">Research: ${escapeHTML(r.researchNote)}</div>` : ""}
                 ${r.comment ? `<div class="muted" style="margin-top:2px;">${escapeHTML(r.comment)}</div>` : ""}
                 ${r.recommendedFix ? `<div class="muted" style="margin-top:2px;"><b>Recommended fix:</b> ${escapeHTML(r.recommendedFix)}</div>` : ""}

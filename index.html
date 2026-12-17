@@ -330,6 +330,27 @@
   .all-ready-modal .primary { margin-top: 18px; padding: 0 22px; }
   @keyframes all-ready-pop { from { opacity: 0; transform: scale(.92) translateY(8px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .all-ready-modal { animation: none; } .attention-row.progress-leaving { transition: none; } }
+  /* Peek triage: long-press / Space floating preview over queue + History */
+  .attention-row, .history-card .history-head { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .history-card:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+  .peek-backdrop { position: fixed; inset: 0; background: rgba(11,31,58,0.45); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 320; }
+  .peek-card { background: var(--navy); color: #FFFFFF; border-radius: 18px; padding: 18px; width: 100%; max-width: 420px; box-shadow: 0 18px 40px rgba(11,31,58,0.35); cursor: pointer; animation: peek-pop .18s ease-out; }
+  .peek-card:focus-visible { outline: 2px solid #14B8A6; outline-offset: 2px; }
+  .peek-main { display: flex; gap: 14px; align-items: flex-start; }
+  .peek-text { flex: 1; min-width: 0; }
+  .peek-thumb { width: 64px; height: 96px; object-fit: cover; border-radius: 10px; flex-shrink: 0; background: #1E3A5F; }
+  .peek-pill { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+  .peek-pill.action { background: #DC2626; color: #FFFFFF; }
+  .peek-pill.decision { background: #F59E0B; color: #451A03; }
+  .peek-pill.ready { background: #059669; color: #FFFFFF; }
+  .peek-pill.consideration { background: #0F766E; color: #FFFFFF; }
+  .peek-pill.progress { background: #E2E8F0; color: #334155; }
+  .peek-title { font-size: 22px; font-weight: 800; line-height: 1.25; margin: 10px 0 8px; overflow-wrap: anywhere; }
+  .peek-counts { color: #E2E8F0; font-size: 14px; }
+  .peek-top { color: #CBD5E1; font-size: 14px; line-height: 1.55; margin-top: 6px; overflow-wrap: anywhere; }
+  .peek-hint { color: #94A3B8; font-size: 12px; margin-top: 14px; }
+  @keyframes peek-pop { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .peek-card { animation: none; } }
 </style>
 </head>
 <body>
@@ -3312,7 +3333,7 @@ function playPendingHomeProgress() {
     if (!attentionEl || !pending.departed.length) return;
     let card = attentionEl.querySelector(".attention-card");
     if (!card) {
-      attentionEl.innerHTML = `<div class="card attention-card"><h3>Needs attention</h3><div class="attention-sub">Oldest first · tap opens in History</div></div>`;
+      attentionEl.innerHTML = `<div class="card attention-card"><h3>Needs attention</h3><div class="attention-sub">Oldest first · tap opens in History · long-press peeks</div></div>`;
       card = attentionEl.querySelector(".attention-card");
     }
     pending.departed.forEach(item => {
@@ -3426,7 +3447,7 @@ function renderHome() {
     const rank = e => statusLabel(e) === "Action required" ? 0 : statusLabel(e) === "Need reviewer decision" ? 1 : 2;
     const queue = groups.map(g => g.items[0]).filter(item => rank(item.e) < 2)
       .sort((a, b) => rank(a.e) - rank(b.e) || new Date(a.e.date) - new Date(b.e.date));
-    attentionEl.innerHTML = queue.length ? `<div class="card attention-card"><h3>Needs attention</h3><div class="attention-sub">Oldest first · tap opens in History</div>${queue.map(item => {
+    attentionEl.innerHTML = queue.length ? `<div class="card attention-card"><h3>Needs attention</h3><div class="attention-sub">Oldest first · tap opens in History · long-press peeks</div>${queue.map(item => {
       const e = item.e, action = rank(e) === 0;
       const fails = scoreCounts(e).fail;
       const fixes = (e.results || []).filter(r => resultBucket(r) === "action").length - fails;
@@ -3436,7 +3457,7 @@ function renderHome() {
       if (fixes > 0) parts.push(`${fixes} fix${fixes === 1 ? "" : "es"} required`);
       if (decisions) parts.push(`${decisions} need decision`);
       parts.push(formatDate(e.date));
-      return `<button type="button" class="attention-row" data-attention-eval-id="${escapeHTML(e.id || "")}" data-attention-eval-idx="${item.idx}" aria-label="Open ${escapeHTML(e.project)} in History, ${action ? "Action required" : "Need decision"}, ${escapeHTML(parts.join(", "))}"><span style="min-width:0;"><span class="attention-title">${escapeHTML(e.project)}</span><span class="attention-meta" style="display:block;">${parts.join(" · ")}</span></span><span class="attention-pill ${action ? "action" : "decision"}">${action ? "Action required" : "Need decision"}</span><span class="attention-chev" aria-hidden="true">›</span></button>`;
+      return `<button type="button" class="attention-row" title="Long-press or Space to peek" data-attention-eval-id="${escapeHTML(e.id || "")}" data-attention-eval-idx="${item.idx}" aria-label="Open ${escapeHTML(e.project)} in History, ${action ? "Action required" : "Need decision"}, ${escapeHTML(parts.join(", "))}"><span style="min-width:0;"><span class="attention-title">${escapeHTML(e.project)}</span><span class="attention-meta" style="display:block;">${parts.join(" · ")}</span></span><span class="attention-pill ${action ? "action" : "decision"}">${action ? "Action required" : "Need decision"}</span><span class="attention-chev" aria-hidden="true">›</span></button>`;
     }).join("")}</div>` : "";
     attentionEl.querySelectorAll("[data-attention-eval-idx]").forEach(row => row.addEventListener("click", () =>
       openEvaluationInHistory(row.dataset.attentionEvalId, Number(row.dataset.attentionEvalIdx))));
@@ -3608,7 +3629,7 @@ function renderHistory() {
     const mixed = results.filter(r => r.score === "mixed").length;
     const passes = results.filter(r => r.score === "pass").length;
     const scoreBadge = (score) => `<span class="score-badge ${["pass","fail","mixed"].includes(score) ? score : "unscored"}">${["pass","fail","mixed"].includes(score) ? escapeHTML(score) : "Unscored"}</span>`;
-    return groupHead + `<div class="card history-card" data-eval-id="${escapeHTML(e.id || "")}" data-eval-idx="${idx}">${historyMenuHTML(idx)}
+    return groupHead + `<div class="card history-card" tabindex="0" title="Long-press or Space to peek" data-eval-id="${escapeHTML(e.id || "")}" data-eval-idx="${idx}">${historyMenuHTML(idx)}
       <div class="history-head">
         <div class="history-title">${escapeHTML(e.project)}</div>${statusPill(e)}
         <div class="history-meta">
@@ -3639,7 +3660,7 @@ function renderHistory() {
       </details>
       ${historyActionsHTML(idx)}
     </div>`;
-    } catch (err) { return `<div class="card history-card" data-eval-id="${escapeHTML(e.id || "")}" data-eval-idx="${idx}">${historyMenuHTML(idx)}<div class="history-title">${escapeHTML(e.project || "Untitled")}</div><p class="muted">Could not display: ${escapeHTML(err.message)}</p>${historyActionsHTML(idx)}</div>`; }
+    } catch (err) { return `<div class="card history-card" tabindex="0" title="Long-press or Space to peek" data-eval-id="${escapeHTML(e.id || "")}" data-eval-idx="${idx}">${historyMenuHTML(idx)}<div class="history-title">${escapeHTML(e.project || "Untitled")}</div><p class="muted">Could not display: ${escapeHTML(err.message)}</p>${historyActionsHTML(idx)}</div>`; }
   }).join("");
   el.querySelectorAll("[data-history-menu]").forEach(btn => {
     btn.addEventListener("click", e => {
@@ -3664,6 +3685,145 @@ function renderHistory() {
     });
   });
 }
+
+// Peek triage: long-press (or Space on a focused row) floats a preview over
+// the Needs attention queue and History, so the queue can be triaged without
+// losing place. Tap preview = same destination as the row's normal tap
+// (queue -> History card, History -> Report); tap outside / Esc / Space
+// closes and returns focus to the row. Normal tap is unchanged.
+let peekState = null;
+function peekTopIssue(e) {
+  const prRank = { high: 0, med: 1, low: 2 };
+  const rank = { fail: 0, mixed: 1 };
+  return (e.results || []).map((r, i) => ({ ...r, _i: i }))
+    .filter(r => resultBucket(r) === "action" || resultBucket(r) === "decision")
+    .sort((a, b) => (prRank[a.priority || "med"] - prRank[b.priority || "med"]) ||
+      (rank[a.score] - rank[b.score]) || (a._i - b._i))[0] || null;
+}
+function closePeek(returnFocus = true) {
+  if (!peekState) return;
+  const trigger = peekState.trigger;
+  peekState.wrap.remove();
+  peekState = null;
+  if (returnFocus && trigger && trigger.isConnected) trigger.focus();
+}
+function openPeek(e, source, trigger) {
+  if (!e) return;
+  closePeek(false);
+  closeHistoryMenus();
+  const label = statusLabel(e);
+  const cls = label === "Action required" ? "action" : label === "Need reviewer decision" ? "decision" :
+    label === "Ready" ? "ready" : label === "For consideration" ? "consideration" : "progress";
+  const c = scoreCounts(e);
+  const counts = [`${c.fail} Fail`, `${c.mixed} Mixed`, `${c.pass} Pass`];
+  if (c.unscored) counts.push(`${c.unscored} Unscored`);
+  const top = peekTopIssue(e);
+  const problem = top
+    ? (String(top.comment || "").trim() ||
+       (resultBucket(top) === "decision" ? "Needs reviewer decision." : "No problem recorded."))
+    : label === "Ready" ? "No issues — all criteria pass."
+    : label === "For consideration" ? "No issues to fix — Pass items noted for consideration."
+    : "No issues recorded yet.";
+  const thumb = (e.screenshots || [])[0] || (e.proposed || [])[0] || "";
+  const wrap = document.createElement("div");
+  wrap.className = "peek-backdrop";
+  wrap.innerHTML = `<div class="peek-card" role="dialog" aria-modal="true" tabindex="-1" aria-label="Preview of ${escapeHTML(e.project || "Untitled")}, ${escapeHTML(label)}">
+    <div class="peek-main">
+      <div class="peek-text">
+        <span class="peek-pill ${cls}">${escapeHTML(label)}</span>
+        <div class="peek-title">${escapeHTML(e.project || "Untitled")}</div>
+        <div class="peek-counts">${counts.join(" · ")}</div>
+        <div class="peek-top">${top ? `Top: ${escapeHTML(top.title)} — ${escapeHTML(problem)}` : escapeHTML(problem)}</div>
+      </div>
+      ${thumb ? `<img class="peek-thumb" src="${escapeHTML(thumb)}" alt="">` : ""}
+    </div>
+    <div class="peek-hint">Tap card to open · Tap outside to close</div>
+  </div>`;
+  document.body.appendChild(wrap);
+  peekState = { wrap, trigger, openedAt: Date.now() };
+  wrap.addEventListener("click", event => {
+    // Ignore the release click of the long-press that opened the peek.
+    if (Date.now() - peekState.openedAt < 350) return;
+    if (event.target === wrap) { closePeek(); return; }
+    const idx = evaluations.findIndex(item => e.id && item.id === e.id);
+    const i = idx >= 0 ? idx : evaluations.indexOf(e);
+    closePeek(false);
+    if (i < 0) return;
+    if (source === "attention") openEvaluationInHistory(e.id, i);
+    else generateReportFromHistory(i);
+  });
+  wrap.querySelector(".peek-card").focus();
+}
+function peekTargetFor(event) {
+  const row = event.target.closest(".attention-row:not(.progress-leaving)");
+  if (row) return { el: row, source: "attention", id: row.dataset.attentionEvalId, idx: Number(row.dataset.attentionEvalIdx) };
+  const card = event.target.closest(".history-card");
+  if (!card) return null;
+  // Long-press on History controls keeps their own behaviour.
+  if (event.target.closest("button, a, summary, input, textarea, select, .agenda-shots, .history-menu-wrap")) return null;
+  return { el: card, source: "history", id: card.dataset.evalId, idx: Number(card.dataset.evalIdx) };
+}
+function openPeekFor(target) {
+  const found = evaluations.findIndex(e => target.id && e.id === target.id);
+  openPeek(evaluations[found >= 0 ? found : target.idx], target.source, target.el);
+}
+(function () {
+  let press = null;
+  const cancelPress = () => { if (press) { clearTimeout(press.timer); press = null; } };
+  document.addEventListener("pointerdown", event => {
+    if (peekState || (event.button !== undefined && event.button !== 0)) return;
+    const target = peekTargetFor(event);
+    if (!target) return;
+    cancelPress();
+    press = { id: event.pointerId, x: event.clientX, y: event.clientY, target, fired: false,
+      timer: setTimeout(() => {
+        if (!press) return;
+        press.fired = true;
+        openPeekFor(press.target);
+      }, 450) };
+  });
+  document.addEventListener("pointermove", event => {
+    if (press && event.pointerId === press.id &&
+        Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) cancelPress();
+  }, { passive: true });
+  ["pointerup", "pointercancel"].forEach(type =>
+    document.addEventListener(type, event => {
+      if (press && event.pointerId === press.id && !press.fired) cancelPress();
+      else if (press && event.pointerId === press.id) press = null;
+    }));
+  // Swallow the click that follows a long-press so the row does not also
+  // open underneath the peek.
+  document.addEventListener("click", event => {
+    if (peekState && Date.now() - peekState.openedAt < 600 &&
+        peekState.trigger && peekState.trigger.contains(event.target)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
+  document.addEventListener("contextmenu", event => {
+    if ((press || (peekState && Date.now() - peekState.openedAt < 700)) && peekTargetFor(event))
+      event.preventDefault();
+  });
+  document.addEventListener("keydown", event => {
+    if (peekState) {
+      if (event.key === "Escape" || event.key === " ") { event.preventDefault(); closePeek(); }
+      return;
+    }
+    if (event.key !== " " && event.key !== "Enter") return;
+    const row = event.target.closest && event.target.closest(".attention-row:not(.progress-leaving)");
+    const card = event.target.classList && event.target.classList.contains("history-card") ? event.target : null;
+    if (!row && !card) return;
+    if (event.key === " ") {
+      event.preventDefault();
+      openPeekFor(peekTargetFor({ target: row || card }));
+    } else if (card) {
+      event.preventDefault();
+      const found = evaluations.findIndex(e => card.dataset.evalId && e.id === card.dataset.evalId);
+      generateReportFromHistory(found >= 0 ? found : Number(card.dataset.evalIdx));
+    }
+    // Enter on an attention row keeps its native button click.
+  });
+})();
 
 function downloadHistoryDoc(idx, di) {
   const d = evaluations[idx]?.supportingDocs?.[di];
@@ -3880,7 +4040,7 @@ updateHistoryBadge();
   }, { passive: true });
   document.addEventListener("touchend", e => {
     if (document.getElementById("lock-screen")) return;
-    if (e.target.closest("input, textarea, select, .agenda-shots, .modal-backdrop")) return;
+    if (e.target.closest("input, textarea, select, .agenda-shots, .modal-backdrop, .peek-backdrop")) return;
     const t = e.changedTouches[0];
     const dx = t.clientX - startX, dy = t.clientY - startY;
     if (Math.abs(dx) < 70 || Math.abs(dy) > 60) return;

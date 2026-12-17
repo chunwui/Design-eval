@@ -547,6 +547,80 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   window.matchMedia = realMatchMedia;
   if (pendingHomeProgress !== null || document.querySelector(".progress-leaving")) throw new Error("reduced motion should skip progress animation");
   if (!tileCounts().includes("1Open fails")) throw new Error("reduced motion final counts " + tileCounts());
+  // Peek triage: long-press / Space floats a preview over queue + History;
+  // tap preview opens like the row, outside/Esc closes with focus returned,
+  // normal tap unchanged, click after long-press suppressed.
+  const peekShot = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="360" height="560"><rect width="360" height="560" fill="#0F766E"/></svg>');
+  evaluations = normalizeEvaluations([
+    { id: "peek-checkout", project: "Checkout", date: now - 3 * day, results: [cres("trust", "fail", "x", "y")] },
+    { id: "peek-signup", project: "Service sign-up", date: now - 2 * day, screenshots: [peekShot], results: [
+      cres("nextstep", "fail", "fee hidden", "Show fee", "high"), cres("trust", "fail", "x", "y"),
+      cres("error", "fail", "x", "y"), cres("handoff", "mixed", "", "fix"),
+      cres("stage", "pass"), cres("status", "pass")] },
+    { id: "peek-transfer", project: "Transfer", date: now - day, results: [cres("trust", "mixed")] }
+  ]);
+  clearTimeout(draftTimer); localStorage.removeItem("evalLoopDraft");
+  homeTileFilter = ""; pendingHomeProgress = null; showView("home"); renderHome();
+  const press = (el, type) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: "touch", button: 0, clientX: 100, clientY: 200 }));
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const queueRows = () => [...document.querySelectorAll("#home-attention .attention-row")];
+  if (queueRows().length !== 3) throw new Error("peek queue rows " + queueRows().length);
+  const signupRow = queueRows()[1];
+  press(signupRow, "pointerdown");
+  await sleep(550);
+  const peek = document.querySelector(".peek-card");
+  if (!peek) throw new Error("long-press did not open peek");
+  const peekText = peek.textContent.replace(/\\s+/g, " ");
+  if (!peekText.includes("Service sign-up") || !peekText.includes("Action required") ||
+      !peekText.includes("3 Fail · 1 Mixed · 2 Pass") ||
+      !peekText.includes("Top: nextstep — fee hidden") ||
+      !peekText.includes("Tap card to open")) throw new Error("peek content " + peekText);
+  if (!peek.querySelector(".peek-thumb")) throw new Error("peek screenshot thumb missing");
+  press(signupRow, "pointerup");
+  signupRow.click();
+  if (currentView !== "home" || !document.querySelector(".peek-card")) throw new Error("click after long-press not suppressed");
+  await sleep(400);
+  document.querySelector(".peek-backdrop").click();
+  if (document.querySelector(".peek-card")) throw new Error("peek outside tap did not close");
+  if (document.activeElement !== signupRow) throw new Error("peek close did not return focus to row");
+  // Normal tap unchanged: quick press still jumps to History.
+  const checkoutRow = queueRows()[0];
+  press(checkoutRow, "pointerdown"); press(checkoutRow, "pointerup"); checkoutRow.click();
+  if (currentView !== "history" || document.querySelector(".peek-card")) throw new Error("normal queue tap changed");
+  if (!document.querySelector('#history-list .history-card[data-eval-id="peek-checkout"].highlight')) throw new Error("normal queue tap highlight");
+  showView("home");
+  // Space on focused queue row peeks; Esc closes and returns focus.
+  const transferRow = queueRows()[2];
+  transferRow.focus();
+  transferRow.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+  const spacePeek = document.querySelector(".peek-card");
+  if (!spacePeek || !spacePeek.textContent.includes("Transfer") || !spacePeek.textContent.includes("Need reviewer decision") ||
+      !spacePeek.textContent.includes("Needs reviewer decision.")) throw new Error("space peek " + (spacePeek && spacePeek.textContent));
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  if (document.querySelector(".peek-card") || document.activeElement !== transferRow) throw new Error("peek Esc close/focus");
+  // History: long-press card peeks, tap preview opens the report.
+  showView("history");
+  const signupCard = document.querySelector('#history-list .history-card[data-eval-id="peek-signup"]');
+  press(signupCard.querySelector(".history-head"), "pointerdown");
+  await sleep(550);
+  if (!document.querySelector(".peek-card")) throw new Error("history long-press did not open peek");
+  press(signupCard, "pointerup");
+  await sleep(400);
+  report = "";
+  document.querySelector(".peek-card").click();
+  if (document.querySelector(".peek-card") || !report.includes("Service sign-up")) throw new Error("history peek tap should open report");
+  // History Space toggles peek; long-press on Edit keeps its own behaviour.
+  signupCard.focus();
+  signupCard.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+  if (!document.querySelector(".peek-card")) throw new Error("history space peek");
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+  if (document.querySelector(".peek-card") || document.activeElement !== signupCard) throw new Error("history space peek toggle/focus");
+  const editBtn = signupCard.querySelector('[data-history-action="edit"]');
+  press(editBtn, "pointerdown");
+  await sleep(550);
+  press(editBtn, "pointerup");
+  if (document.querySelector(".peek-card")) throw new Error("peek opened from Edit button long-press");
+  if (![...document.querySelectorAll("style")].some(el => el.textContent.includes(".peek-card { animation: none; }"))) throw new Error("peek reduced motion");
   homeTileFilter = ""; renderHome();
   showView("home");
   document.title = "SMOKE-OK";
@@ -558,7 +632,7 @@ const candidates = [process.env.CHROME_BIN,
   join(homedir(), ".cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell"),
   "chromium", "google-chrome"].filter(Boolean);
 const bin = candidates.find(c => c.includes("/") ? existsSync(c) : true);
-const dom = execFileSync(bin, ["--disable-gpu", "--no-sandbox", "--virtual-time-budget=15000", "--dump-dom", "file:///tmp/design-eval-smoke.html?project=Checkout&preset=quick"], { encoding: "utf8" });
+const dom = execFileSync(bin, ["--disable-gpu", "--no-sandbox", "--virtual-time-budget=25000", "--dump-dom", "file:///tmp/design-eval-smoke.html?project=Checkout&preset=quick"], { encoding: "utf8" });
 const m = dom.match(/<title>(SMOKE-[^<]*)<\/title>/);
 if (!m || m[1] !== "SMOKE-OK") { console.error("FAIL", m ? m[1] : "no result"); process.exit(1); }
 console.log("SMOKE-OK: all views render, filter and preset tap works");

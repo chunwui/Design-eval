@@ -58,8 +58,20 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (parseFloat(getComputedStyle(document.getElementById("nav-home")).minHeight) < 44) throw new Error("44px nav");
   if (getComputedStyle(document.getElementById("project-name")).fontSize !== "16px") throw new Error("16px input");
   let report = ""; openHtmlDocument = h => { report = h; };
+  evaluations[1].nextReview = "2026-12-20";
   generateReportFromHistory(1);
-  if (!report.includes("Pinned evidence") || !report.includes("Accepted (Mixed)") || !report.includes("@page") || !report.includes("Reviewer: Example reviewer")) throw new Error("verdict evidence/A4/accepted/reviewer");
+  if (!report.includes("Pinned evidence") || !report.includes("Accepted (Mixed)") || !report.includes("@page") || !report.includes("Reviewer Example reviewer")) throw new Error("verdict evidence/A4/accepted/reviewer");
+  // Verdict story order: segment, eyebrow, status headline, meta, tiles,
+  // pinned evidence, top issues Problem/Fix, next-review card, actions.
+  const segAt = report.indexOf('class="view-seg"'), eyebrowAt = report.indexOf('class="eyebrow"');
+  if (segAt === -1 || eyebrowAt === -1 || segAt > eyebrowAt) throw new Error("verdict segment before eyebrow");
+  if (!report.includes("Verdict · Example · Service sign up") || !report.includes("<h1>Action required</h1>")) throw new Error("verdict eyebrow/headline");
+  const verdictSlice = report.slice(report.indexOf('<section id="verdict-view">'), report.indexOf('<main id="full-view"'));
+  const storyOrder = ['class="scorecard"', 'class="verdict-evidence"', "<h2>Evidence</h2>", "Pinned screenshot", "<h2>Top issues</h2>", "Problem: Fee only appears in small print.", "Fix: Show fee above Continue.", 'class="next-card"', "Next review · 20 Dec 2026", 'class="header-actions"'].map(x => verdictSlice.indexOf(x));
+  if (storyOrder.some(x => x === -1) || storyOrder.some((x, i) => i && x < storyOrder[i - 1])) throw new Error("verdict story order " + storyOrder);
+  if (!verdictSlice.includes('href="#issue-nextstep"') || !verdictSlice.includes("getElementById('issue-nextstep').scrollIntoView") || !report.includes('id="issue-nextstep"')) throw new Error("verdict criterion anchor");
+  if (!report.includes('<h2 id="issues-h">Issues to fix</h2>') || !report.includes("All criteria")) throw new Error("full report kept");
+  if (!report.includes('body[data-view="verdict"] .next-card') || !report.includes("max-height: 52mm")) throw new Error("verdict print A4 story");
   if (report.includes("1 mixed to fix") && report.includes("Accepted (Mixed)") && priorityHasAccepted(report)) throw new Error("accepted in top issues");
   function priorityHasAccepted(h) { return false; }
   // Mixed chips focus fields.
@@ -67,12 +79,26 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   document.getElementById("project-name").value = "Chips";
   selected = [LIBRARY.find(c => c.id === "trust")]; currentScores = {};
   startScoring(true);
+  const commentLabel = () => document.getElementById("comment-label-trust").textContent;
+  if (commentLabel() !== "Comment") throw new Error("unscored label " + commentLabel());
+  setScore("trust", "mixed", document.querySelector('.eval-row[data-id="trust"] button.mixed'));
+  if (commentLabel() !== "Problem" || document.getElementById("comment-trust").placeholder !== "What is the problem?") throw new Error("mixed label " + commentLabel());
+  setScore("trust", "fail", document.querySelector('.eval-row[data-id="trust"] button.fail'));
+  if (commentLabel() !== "Problem") throw new Error("fail label " + commentLabel());
+  if (getComputedStyle(document.getElementById("mixed-decision-trust")).display !== "none") throw new Error("mixed chips shown on fail");
+  setScore("trust", "pass", document.querySelector('.eval-row[data-id="trust"] button.pass'));
+  if (commentLabel() !== "Comment" || document.getElementById("comment-trust").placeholder !== "What did you observe?") throw new Error("pass label " + commentLabel());
   setScore("trust", "mixed", document.querySelector('.eval-row[data-id="trust"] button.mixed'));
   if (document.getElementById("mixed-decision-trust").classList.contains("hidden")) throw new Error("mixed chips hidden");
+  if (getComputedStyle(document.getElementById("mixed-decision-trust")).display === "none") throw new Error("mixed chips not displayed");
   mixedDecision("trust", "accept");
   if (document.activeElement.id !== "comment-trust") throw new Error("accept focus");
   mixedDecision("trust", "fix");
   if (document.activeElement.id !== "fix-trust") throw new Error("fix focus");
+  const scoreH = [...document.querySelectorAll('.eval-row[data-id="trust"] .score-btns button')].map(b => Math.round(b.getBoundingClientRect().height));
+  const priH = [...document.querySelectorAll('.eval-row[data-id="trust"] .priority-btns button')].map(b => Math.round(b.getBoundingClientRect().height));
+  const mixedH = [...document.querySelectorAll("#mixed-decision-trust button")].map(b => Math.round(b.getBoundingClientRect().height));
+  if (scoreH.join(",") !== "44,44,44" || priH.join(",") !== "44,44,44" || mixedH.join(",") !== "44,44") throw new Error("score/priority/mixed heights " + scoreH + " " + priH + " " + mixedH);
   // Edit by ID survives reorder.
   localStorage.removeItem("evalLoopDraft");
   evaluations = normalizeEvaluations([
@@ -82,6 +108,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   await editEvaluation(1);
   if (window._editingId !== "edit-b") throw new Error("editing id not captured");
   evaluations.reverse();
+  const realConfirmDialog = confirmDialog;
   confirmDialog = async () => true;
   document.getElementById("project-name").value = "Edit B updated";
   await saveEvaluationInternal();
@@ -108,6 +135,23 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (!menu.querySelector(".history-menu-divider") || getComputedStyle(menu.querySelector(".menu-danger")).color !== "rgb(220, 38, 38)") throw new Error("history menu divider/delete");
   document.body.click();
   if (!menu.classList.contains("hidden")) throw new Error("history menu outside tap");
+  const btnH = el => Math.round(el.getBoundingClientRect().height);
+  const histBtns = [...document.querySelectorAll(".history-actions button")];
+  if (histBtns.map(btnH).join(",") !== "44,44") throw new Error("history button heights " + histBtns.map(btnH));
+  if (btnH(menu.querySelector("button")) >= 44) throw new Error("history menu row not compact " + btnH(menu.querySelector("button")));
+  showView("home"); renderHome();
+  if (btnH(document.getElementById("home-new-btn")) !== 44) throw new Error("home primary height " + btnH(document.getElementById("home-new-btn")));
+  showView("eval");
+  const presetH = [...document.querySelectorAll("[data-preset]")].map(btnH);
+  if (presetH.join(",") !== "44,44") throw new Error("preset button heights " + presetH);
+  confirmDialog = realConfirmDialog;
+  const modalPromise = confirmDialog("Delete this?", "Delete", true);
+  const modalH = [...document.querySelectorAll(".modal-actions button")].map(btnH);
+  if (modalH.join(",") !== "44,44") throw new Error("dialog button heights " + modalH);
+  document.querySelector('.modal [data-act="cancel"]').click();
+  if (await modalPromise !== false) throw new Error("dialog cancel");
+  if (!report.includes(".btn-pdf { min-height: 44px; padding-top: 0;") || !report.includes(".view-seg button { min-height: 44px; padding-top: 0;")) throw new Error("report button heights");
+  showView("history");
   if (reviewExportFilename(evaluations[0]) !== "service-sign-up-2026-12-17.json") throw new Error("single export filename");
   const patch = [
     { evaluationId: "ai-review", resultId: "trust", score: "pass", comment: "Verified fixed", recommendedFix: "" },
@@ -171,7 +215,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (homeTileFilter !== "fails" || homeTitles() !== "FailProj") throw new Error("tile filter not preserved after jump");
   if (!document.querySelector('[data-home-filter="fails"]').classList.contains("selected")) throw new Error("fails tile not still selected");
   // Phase 3 queue: latest per project, Action first then Need decision, oldest first,
-  // independent of tile filter; row opens report at first relevant criterion; hidden when none.
+  // independent of tile filter; row jumps to that evaluation in History; hidden when none.
   evaluations = normalizeEvaluations([
     { id: "q-ready", project: "ReadyQ", date: now - 10 * day, results: [res("pass")] },
     { id: "q-dec-old", project: "DecisionOld", date: now - 9 * day, results: [res("mixed")] },
@@ -187,16 +231,18 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (homeTitles() !== "ReadyQ") throw new Error("queue not independent of tile filter " + homeTitles());
   const queueText = document.querySelector("#home-attention").textContent.replace(/\\s+/g, " ");
   if (!queueText.includes("Needs attention") || !queueText.includes("2 open fails") || !queueText.includes("1 need decision") || !queueText.includes("Action required") || !queueText.includes("Need decision")) throw new Error("attention queue copy " + queueText);
-  if (!queueText.includes("tap opens first issue")) throw new Error("attention queue tap hint");
+  if (!queueText.includes("tap opens in History")) throw new Error("attention queue tap hint");
   const rowLabel = document.querySelector("#home-attention .attention-row").getAttribute("aria-label");
   if (!rowLabel.includes("Action required") || !rowLabel.includes("2 open fails")) throw new Error("attention row aria " + rowLabel);
-  report = "";
+  report = "sentinel";
+  historyProjectFilter = "ReadyQ"; window._scrolledTo = "";
   document.querySelector("#home-attention .attention-row").click();
-  if (currentView === "history") throw new Error("attention row should open report, not History");
-  if (!report.includes('data-focus-issue="issue-trust"') || !report.includes("jump-highlight") || !report.includes("scrollIntoView")) throw new Error("attention report focus missing");
-  if (!report.includes('id="issue-trust"')) throw new Error("attention focus anchor missing");
-  // Criterion pick: first Fail, else Mixed-with-fix, else Need-decision, in report order
-  // (bucket wins over priority order: high-priority decision must not beat a low-priority fail).
+  if (currentView !== "history") throw new Error("attention row should open History, not report");
+  if (report !== "sentinel") throw new Error("attention row opened a report");
+  if (historyProjectFilter !== "") throw new Error("attention jump did not clear history filter");
+  const attnTarget = document.querySelector('#history-list .history-card[data-eval-id="q-act-old"]');
+  if (!attnTarget || !attnTarget.classList.contains("highlight") || window._scrolledTo !== "q-act-old") throw new Error("attention jump target/highlight/scroll " + window._scrolledTo);
+  // Queue rows jump to their own evaluation in History (criterion-jump code kept, unused by queue).
   const cres = (id, score, comment = "", fix = "", priority = "med") => ({ id, title: id, score, comment, recommendedFix: fix, priority });
   evaluations = normalizeEvaluations([
     { id: "c-fail", project: "CritFail", date: now - 3 * day, results: [cres("dec-first", "mixed", "", "", "high"), cres("fix-second", "mixed", "", "fix", "med"), cres("fail-third", "fail", "x", "y", "low")] },
@@ -206,12 +252,14 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   homeTileFilter = ""; renderHome();
   const critRows = [...document.querySelectorAll("#home-attention .attention-row")];
   if (critRows.length !== 3) throw new Error("criterion queue rows " + critRows.length);
-  critRows[0].click();
-  if (!report.includes('data-focus-issue="issue-fail-third"')) throw new Error("focus should be first fail");
-  critRows[1].click();
-  if (!report.includes('data-focus-issue="issue-fix-b"')) throw new Error("focus should be mixed-with-fix");
-  critRows[2].click();
-  if (!report.includes('data-focus-issue="issue-dec-only"')) throw new Error("focus should be need-decision");
+  const critIds = ["c-fail", "c-fix", "c-dec"];
+  critRows.forEach((row, i) => {
+    window._scrolledTo = ""; report = "sentinel";
+    row.click();
+    const t = document.querySelector('#history-list .history-card[data-eval-id="' + critIds[i] + '"]');
+    if (currentView !== "history" || report !== "sentinel" || !t || !t.classList.contains("highlight") || window._scrolledTo !== critIds[i]) throw new Error("queue row jump " + critIds[i] + " " + window._scrolledTo);
+    showView("home"); renderHome();
+  });
   // Normal report open carries no focus (flag consumed, does not leak).
   generateReportFromHistory(0);
   if (report.includes('data-focus-issue="')) throw new Error("normal report should have no focus");
@@ -234,7 +282,8 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (!tileCounts().includes("1Open fails") || !queueTitles().includes("DeleteProj")) throw new Error("tiles/queue not auto-updated on undo delete " + tileCounts() + " " + queueTitles());
   localStorage.removeItem("evalLoopDraft");
   await editEvaluation(0);
-  await removeSelected(0); // confirmDialog stubbed true earlier in smoke
+  confirmDialog = async () => true;
+  await removeSelected(0);
   if (selected.length !== 1 || selected[0].id !== "pass-a") throw new Error("edit criteria removal " + selected.map(x => x.id));
   if (!tileCounts().includes("1Open fails")) throw new Error("saved tiles changed before edit saved " + tileCounts());
   await saveEvaluation();

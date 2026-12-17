@@ -297,6 +297,7 @@
   .thumb-move button { width: 44px; height: 44px; }
   .lightbox-bar button { width: 44px; height: 44px; }
   .research-toggle { min-height: 44px; }
+  .mixed-decision.hidden { display: none; }
   .mixed-decision { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 12px; }
   .mixed-decision .md-label { font-size: 13px; font-weight: 700; color: #92400E; width: 100%; }
   .mixed-decision button { flex: 1; min-height: 44px; border: 1px solid #F59E0B; background: #FFFBEB; color: #92400E; border-radius: 10px; font-weight: 700; cursor: pointer; padding: 8px; }
@@ -304,6 +305,16 @@
   .since-last { margin-top: 10px; font-size: 13px; font-weight: 700; color: #047857; background: #ECFDF5; border-radius: 8px; padding: 8px 10px; }
   .since-last.worse { color: #B91C1C; background: #FEF2F2; }
   .since-last.same { color: #475569; background: #F1F5F9; }
+  /* Consistent action-button height app-wide (compact History menu rows excepted) */
+  button.primary, .secondary, button.danger, .modal .danger, .library-bar button, .agenda-actions button, .history-actions button {
+    min-height: 44px; padding: 0 16px; font-size: 14px; line-height: 1.2;
+    display: inline-flex; align-items: center; justify-content: center; text-align: center;
+  }
+  button.danger { background: #DC2626; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 700; }
+  .nav button, .score-btns button, .priority-btns button, .mixed-decision button { min-height: 44px; padding-top: 0; padding-bottom: 0; }
+  .project-filter-btn { min-height: 44px; padding: 0 14px; }
+  .doc-remove { min-height: 44px; padding: 0 12px; font-size: 13px; }
+  .history-menu button { min-height: 32px; }
 </style>
 </head>
 <body>
@@ -1702,6 +1713,15 @@ async function addCustomCriterion() {
   syncAfterCriteriaChange();
 }
 
+function commentFieldLabel(score) { return score === "fail" || score === "mixed" ? "Problem" : "Comment"; }
+function commentFieldPlaceholder(score) { return score === "fail" || score === "mixed" ? "What is the problem?" : "What did you observe?"; }
+function updateCommentField(id) {
+  const score = currentScores[id]?.score;
+  const label = document.getElementById("comment-label-" + id);
+  if (label) label.textContent = commentFieldLabel(score);
+  const field = document.getElementById("comment-" + id);
+  if (field) field.placeholder = commentFieldPlaceholder(score);
+}
 function startScoring(restoring = false) {
   const project = document.getElementById("project-name").value.trim();
   if (!project) { showToast("Add a project / flow name first"); document.getElementById("project-name").focus(); return; }
@@ -1710,7 +1730,7 @@ function startScoring(restoring = false) {
   area.classList.remove("hidden");
   area.innerHTML = `
     <h3 style="margin-top:20px;">Scoring — ${escapeHTML(project)}</h3>
-    <p class="muted" style="font-size:13px; line-height:1.6;"><b>Pass</b> = verified fixed, final gate. <b>Fail</b> = action required. <b>Mixed</b> = need reviewer decision: write a fix for action, or comment why it is accepted. Pass with comment goes to For consideration.</p>
+    <p class="muted" style="font-size:13px; line-height:1.6;"><b>Pass</b> = verified fixed, final gate. <b>Fail</b> = action required. <b>Mixed</b> = need reviewer decision: describe the problem, then write a fix for action or say why it is accepted. Pass with comment goes to For consideration.</p>
     <div class="card">
       ${selected.map(c => `
         <div class="eval-row" data-id="${escapeHTML(c.id)}">
@@ -1734,8 +1754,8 @@ function startScoring(restoring = false) {
               <button type="button" data-priority="low" onclick="setPriority(this.closest('.eval-row').dataset.id,'low',this)">Low</button>
             </div>
           </div>
-          <label class="field-label" for="comment-${escapeHTML(c.id)}">Comment</label>
-          <textarea placeholder="What did you observe?" rows="2" id="comment-${escapeHTML(c.id)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
+          <label class="field-label" id="comment-label-${escapeHTML(c.id)}" for="comment-${escapeHTML(c.id)}">${commentFieldLabel(currentScores[c.id]?.score)}</label>
+          <textarea placeholder="${commentFieldPlaceholder(currentScores[c.id]?.score)}" rows="2" id="comment-${escapeHTML(c.id)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
           <div id="fix-wrap-${escapeHTML(c.id)}" class="hidden">
             <label class="field-label" for="fix-${escapeHTML(c.id)}">Recommended fix</label>
             <textarea rows="2" id="fix-${escapeHTML(c.id)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
@@ -1787,7 +1807,7 @@ function startScoring(restoring = false) {
       const btn = document.querySelector(`.eval-row[data-id="${CSS.escape(c.id)}"] button.${score}`);
       if (btn) btn.classList.add("selected");
       const fixWrap = document.getElementById("fix-wrap-" + c.id);
-      if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass"); updateMixedChips(c.id);
+      if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass"); updateMixedChips(c.id); updateCommentField(c.id);
     }
     const pr = currentScores[c.id]?.priority || "med";
     const pbtn = document.querySelector(`.eval-row[data-id="${CSS.escape(c.id)}"] .priority-btns button[data-priority="${pr}"]`);
@@ -1805,7 +1825,7 @@ function restoreScoreButtons() {
     const btn = document.querySelector(`.eval-row[data-id="${CSS.escape(c.id)}"] button.${score}`);
     if (btn) btn.classList.add("selected");
     const fixWrap = document.getElementById("fix-wrap-" + c.id);
-    if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass"); updateMixedChips(c.id);
+    if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass"); updateMixedChips(c.id); updateCommentField(c.id);
   });
 }
 function updateScoreProgress() {
@@ -1856,6 +1876,7 @@ function setScore(id, score, btn) {
   btn.classList.add("selected", score);
   const fixWrap = document.getElementById("fix-wrap-" + id);
   if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass");
+  updateCommentField(id);
   updateMixedChips(id);
   updateScoreProgress();
   saveDraftSoon();
@@ -1921,7 +1942,7 @@ function generateAgenda(scroll = true) {
           <span class="score-badge ${escapeHTML(item.score)}">${escapeHTML(item.score)}</span>
           <span class="priority-badge ${escapeHTML(item.priority || "med")}">${escapeHTML((item.priority || "med").toUpperCase())} priority</span>
         </div>
-        ${item.comment ? `<div class="muted" style="margin-top:10px;">${escapeHTML(item.comment)}</div>` : ""}
+        ${item.comment ? `<div class="agenda-fixbox"><div class="agenda-fixbox-label">Problem</div>${escapeHTML(item.comment)}</div>` : ""}
         ${item.recommendedFix ? `<div class="agenda-fixbox"><div class="agenda-fixbox-label">Recommended fix</div>${escapeHTML(item.recommendedFix)}</div>` : ""}
       </div>
     `).join("") : `<div class="agenda-empty">
@@ -2410,6 +2431,9 @@ function generateReport() {
   const stamp = formatStamp(e.date);
   const notes = String(e.notes || "").trim();
   const recommendation = String(e.recommendation || "").trim();
+  const status = statusLabel(e);
+  const metaHTML = [stamp ? escapeHTML(stamp) : "", e.reviewer ? "Reviewer " + escapeHTML(e.reviewer) : "", e.designVersion ? linkifyText(e.designVersion) : ""].filter(Boolean).join(" · ");
+  const nextBody = priority.length ? "Pass only when the top issues are verified fixed." : "Re-check the same criteria to confirm it stays ready.";
   const currentShots = e.screenshots && e.screenshots.length ? e.screenshots : [];
   const proposedShots = e.proposed && e.proposed.length ? e.proposed : [];
   const docs = e.supportingDocs && e.supportingDocs.length ? e.supportingDocs : [];
@@ -2424,7 +2448,7 @@ function generateReport() {
     const list = first.kind === "proposed" ? proposedShots : currentShots;
     const names = first.kind === "proposed" ? (e.proposedNames || []) : (e.currentNames || []);
     const shotPins = (e.annotations || []).filter(a => a.kind === first.kind && a.index === first.index);
-    return `<div class="verdict-evidence"><h2>Pinned evidence</h2><figure><span style="position:relative;display:inline-block;"><img src="${escapeHTML(list[first.index])}" alt="${escapeHTML(names[first.index] || "Pinned screenshot")}">${shotPins.map((a, n) => `<span style="position:absolute;left:${pinPos(a.x)}%;top:${pinPos(a.y)}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${a.score === "fail" ? "#DC2626" : a.score === "mixed" ? "#F59E0B" : a.score === "pass" ? "#059669" : "#64748B"};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`).join("")}</span><figcaption>${shotPins.map((a, n) => `<b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}`).join("<br>")}</figcaption></figure></div>`;
+    return `<div class="verdict-evidence" aria-label="Pinned evidence"><h2>Evidence</h2><p class="evidence-sub">Pinned screenshot</p><figure><span style="position:relative;display:inline-block;"><img src="${escapeHTML(list[first.index])}" alt="${escapeHTML(names[first.index] || "Pinned screenshot")}">${shotPins.map((a, n) => `<span style="position:absolute;left:${pinPos(a.x)}%;top:${pinPos(a.y)}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${a.score === "fail" ? "#DC2626" : a.score === "mixed" ? "#F59E0B" : a.score === "pass" ? "#059669" : "#64748B"};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`).join("")}</span><figcaption>${shotPins.map((a, n) => `<b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}`).join("<br>")}</figcaption></figure></div>`;
   })();
 
   const emailProject = e.project || "Untitled";
@@ -2468,12 +2492,12 @@ function generateReport() {
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
-  body { margin: 0; background: #FFFFFF; color: var(--text); font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
-  .page { max-width: 880px; margin: 0 auto; padding: 24px 16px 40px; }
-  .header { display: flex; flex-direction: column; gap: 14px; padding-bottom: 20px; border-bottom: 2px solid #0F766E; }
-  .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #0F766E; margin: 0 0 6px; }
-  h1 { margin: 0; font-size: 28px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; color: #0B1F3A; }
-  .subtitle { margin: 6px 0 0; font-size: 14px; color: var(--text-2); }
+  body { margin: 0; background: #EEF4FB; color: var(--text); font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+  .page { max-width: 880px; margin: 14px auto; padding: 20px; background: #FFFFFF; border-radius: 20px; box-shadow: 0 10px 30px rgba(15,23,42,.08); }
+  .header { display: block; }
+  .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #0F766E; margin: 0 0 6px; }
+  h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 800; letter-spacing: -.02em; color: #0B1F3A; }
+  .subtitle { margin: 8px 0 0; font-size: 13px; color: var(--text-2); }
   .btn-pdf { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 42px; padding: 8px 16px; background: #FFFFFF; color: #334155; border: 1px solid #CBD5E1; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
   .btn-pdf:hover { border-color: #0F766E; color: #0F766E; }
   .btn-pdf.primary { background: #0F766E; border-color: #0F766E; color: #FFFFFF; }
@@ -2484,26 +2508,45 @@ function generateReport() {
   a.tile { text-decoration: none; color: inherit; cursor: pointer; }
   a.tile:hover { border-color: var(--border-strong); box-shadow: 0 2px 8px rgba(31,35,40,.08); }
   section[id], h2[id] { scroll-margin-top: 16px; }
-  .header-actions { display: flex; flex-direction: row; gap: 8px; } .header-actions .btn-pdf { flex: 1; white-space: nowrap; padding: 8px 4px; }
+  .header-actions { display: flex; flex-direction: row; gap: 8px; margin-top: 14px; } .header-actions .btn-pdf { flex: 1; white-space: nowrap; padding: 8px 4px; }
   .tile .num { font-size: 32px; font-weight: 700; line-height: 1.2; }
   .tile .lbl { font-size: 14px; font-weight: 600; color: var(--text); }
   .tile svg { width: 24px; height: 24px; }
   .c-fail { color: var(--fail); }
   .c-mixed { color: var(--mixed); }
   .c-pass { color: var(--pass); }
-  .view-seg { display: flex; background: #E2E8F0; border-radius: 999px; padding: 3px; }
-  .view-seg button { flex: 1; border: 0; background: transparent; border-radius: 999px; padding: 8px; font: inherit; font-size: 14px; font-weight: 700; color: #475569; cursor: pointer; }
+  .view-seg { display: flex; background: #E2E8F0; border-radius: 12px; padding: 4px; margin-bottom: 18px; }
+  .view-seg button { flex: 1; border: 0; background: transparent; border-radius: 9px; padding: 8px; font: inherit; font-size: 14px; font-weight: 700; color: #475569; cursor: pointer; }
   .view-seg button.on { background: #FFFFFF; color: #0B1F3A; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
-  .verdict-box { margin: 18px 0; padding: 14px 16px; background: #FEF2F2; border-left: 4px solid #DC2626; border-radius: 10px; font-size: 17px; font-weight: 700; color: #0B1F3A; }
-  .verdict-box.ok { background: #ECFDF5; border-left-color: #059669; }
-  .top-issue { display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid #F1F5F9; font-size: 14px; }
-  .top-issue .pill { justify-content: center; width: 72px; }
-  .verdict-evidence { margin: 18px 0; }
-  .verdict-evidence figure { margin: 0; }
-  .verdict-evidence img { max-width: 100%; max-height: 340px; width: auto; border: 1px solid var(--border); border-radius: 8px; display: block; }
-  .verdict-evidence figcaption { font-size: 13px; color: var(--text-2); margin-top: 6px; }
-  .btn-pdf { min-height: 44px; }
-  .view-seg button { min-height: 44px; }
+  #verdict-view .scorecard { gap: 8px; margin-top: 16px; }
+  #verdict-view .tile { background: #F8FAFC; border: 0; border-radius: 12px; padding: 12px 4px; }
+  #verdict-view .tile .num { font-size: 22px; font-weight: 800; line-height: 1.1; }
+  #verdict-view .tile .lbl { font-size: 13px; font-weight: 500; color: var(--text-2); }
+  #verdict-view .c-fail { color: #B91C1C; }
+  #verdict-view .c-mixed { color: #B45309; }
+  #verdict-view .c-pass { color: #047857; }
+  #verdict-view h2 { font-size: 18px; margin: 20px 0 4px; }
+  .verdict-note { margin: 16px 0 0; color: var(--text-2); }
+  .verdict-evidence { margin: 16px 0 0; background: linear-gradient(160deg, #CCFBF1, #F0FDF9); border-radius: 16px; padding: 16px; }
+  #verdict-view .verdict-evidence h2 { margin: 0; }
+  .evidence-sub { margin: 2px 0 12px; font-size: 13px; color: var(--text-2); }
+  .verdict-evidence figure { margin: 0; text-align: center; }
+  .verdict-evidence img { max-width: 100%; max-height: 340px; width: auto; margin: 0 auto; border-radius: 12px; display: block; }
+  .verdict-evidence figcaption { font-size: 13px; color: var(--text-2); margin-top: 8px; text-align: left; }
+  .top-issue { padding: 14px 0; border-top: 1px solid #F1F5F9; font-size: 14px; }
+  .top-issue-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .top-issue-head b, .top-issue-head a { font-size: 17px; font-weight: 800; color: #0B1F3A; text-decoration: none; }
+  .top-issue-head a:hover { color: #0F766E; text-decoration: underline; }
+  .top-issue .pill { justify-content: center; }
+  .top-issue .pill svg { display: none; }
+  .top-issue .pill.fail { background: #DC2626; color: #FFFFFF; }
+  .top-issue .pill.mixed { background: #F59E0B; color: #451A03; }
+  .top-issue p { margin: 6px 0 0; color: var(--text-2); }
+  .next-card { background: #0B1F3A; color: #FFFFFF; border-radius: 16px; padding: 16px; margin-top: 16px; }
+  .next-card .next-title { margin: 0; font-size: 16px; font-weight: 800; color: #FFFFFF; }
+  .next-card p { margin: 4px 0 0; font-size: 14px; color: #CBD5E1; }
+  .btn-pdf { min-height: 44px; padding-top: 0; padding-bottom: 0; }
+  .view-seg button { min-height: 44px; padding-top: 0; padding-bottom: 0; }
   .verdict { margin: 16px 0 0; font-size: 18px; font-weight: 600; color: var(--text); }
   h2 { margin: 32px 0 16px; font-size: 24px; line-height: 1.3; font-weight: 700; color: var(--text); }
   .issues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -2544,8 +2587,7 @@ function generateReport() {
   .context img { max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; margin: 12px 0; }
   footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 14px; color: var(--text-2); }
   @media (min-width: 600px) {
-    .page { padding: 32px 32px 48px; }
-    .header { flex-direction: row; justify-content: space-between; align-items: flex-start; gap: 24px; }
+    .page { padding: 32px; margin: 24px auto; }
     .btn-pdf { width: auto; flex-shrink: 0; }
     .issue { padding: 24px; }
     .row { display: grid; grid-template-columns: 88px 1fr; gap: 16px; align-items: baseline; }
@@ -2567,19 +2609,19 @@ function generateReport() {
     body { background: #FFFFFF; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .scorecard { grid-template-columns: repeat(3, 1fr) !important; }
     body[data-view="verdict"] .page { padding: 0; }
-    body[data-view="verdict"] h1 { font-size: 22px; }
-    body[data-view="verdict"] .header { padding-bottom: 10px; }
-    body[data-view="verdict"] h2 { margin: 14px 0 6px; font-size: 17px; }
-    body[data-view="verdict"] .verdict-box { margin: 10px 0; padding: 10px 12px; font-size: 15px; }
-    body[data-view="verdict"] .tile { padding: 8px 4px; }
-    body[data-view="verdict"] .tile .num { font-size: 24px; }
+    body[data-view="verdict"] h1 { font-size: 26px; }
+    body[data-view="verdict"] h2 { margin: 12px 0 4px; font-size: 16px; }
+    body[data-view="verdict"] #verdict-view .scorecard { margin-top: 10px; }
+    body[data-view="verdict"] #verdict-view .tile { padding: 6px 4px; }
+    body[data-view="verdict"] #verdict-view .tile .num { font-size: 20px; }
     body[data-view="verdict"] .top-issue { padding: 7px 0; }
-    body[data-view="verdict"] .verdict-evidence { margin: 10px 0; break-inside: avoid; }
-    body[data-view="verdict"] .verdict-evidence img { max-height: 62mm; }
+    body[data-view="verdict"] .verdict-evidence { margin-top: 10px; padding: 10px 12px; break-inside: avoid; }
+    body[data-view="verdict"] .verdict-evidence img { max-height: 52mm; }
+    body[data-view="verdict"] .next-card { margin-top: 10px; padding: 10px 12px; break-inside: avoid; }
     body[data-view="verdict"] #verdict-view { break-inside: avoid; }
     .btn-pdf, .view-seg { display: none !important; }
     .issue.jump-highlight { box-shadow: none; background: #FFFFFF; border-color: var(--border); }
-    .page { max-width: none; padding: 0; }
+    .page { max-width: none; margin: 0; padding: 0; border-radius: 0; box-shadow: none; }
     .issue, .tile, .crit-card, tr { break-inside: avoid; page-break-inside: avoid; }
     h2 { break-after: avoid; page-break-after: avoid; }
     a.dss-link::after { content: " (" attr(href) ")"; color: var(--text-2); font-weight: 400; font-size: 12px; text-decoration: none; overflow-wrap: anywhere; }
@@ -2590,31 +2632,31 @@ function generateReport() {
 <body data-view="verdict"${focusId ? ` data-focus-issue="${focusId}"` : ""}>
 <div class="page">
   <header class="header">
-    <div>
-      <p class="eyebrow">UX design review</p>
-      <h1>${escapeHTML(e.project || "Untitled")}</h1>
-      ${stamp ? `<p class="subtitle">${escapeHTML(stamp)}</p>` : ""}
-      ${(e.reviewer || e.designVersion) ? `<p class="subtitle">${e.reviewer ? "Reviewer: " + escapeHTML(e.reviewer) : ""}${e.reviewer && e.designVersion ? " · " : ""}${e.designVersion ? "Design: " + linkifyText(e.designVersion) : ""}</p>` : ""}
-    </div>
-    <div class="header-actions">
-      <button type="button" class="btn-pdf primary" onclick="saveAsPDF()">PDF</button>
-      <button type="button" class="btn-pdf" onclick="downloadReport()">HTML</button>
-      <button type="button" class="btn-pdf" onclick="emailReport()">Email</button>
-    </div>
     <div class="view-seg"><button type="button" id="seg-verdict" class="on" onclick="showReportView('verdict')">Verdict</button><button type="button" id="seg-full" onclick="showReportView('full')">Full report</button></div>
+    <p class="eyebrow">Verdict · ${escapeHTML(e.project || "Untitled")}</p>
+    <h1>${escapeHTML(status)}</h1>
+    ${metaHTML ? `<p class="subtitle">${metaHTML}</p>` : ""}
   </header>
   <section id="verdict-view">
-    <div class="verdict-box ${priority.length ? "" : "ok"}">${escapeHTML(verdictText(fails.length, mixedAction.length, mixedDecision.length))}</div>
-    <div class="scorecard" style="margin-top:0;">
+    <div class="scorecard">
       <div class="tile"><span class="num c-fail">${fails.length}</span><span class="lbl">Fail</span></div>
       <div class="tile"><span class="num c-mixed">${mixed.length}</span><span class="lbl">Mixed</span></div>
       <div class="tile"><span class="num c-pass">${passes.length}</span><span class="lbl">Pass</span></div>
     </div>
-    ${priority.length ? `<h2>Top issues</h2>${priority.slice(0, 3).map(item => `<div class="top-issue">${pillHTML(item.score)}<div><b>${escapeHTML(item.title)}</b>${item.recommendedFix ? `<br><span style="color:var(--text-2);">Fix: ${escapeHTML(item.recommendedFix)}</span>` : ""}</div></div>`).join("")}` : ""}
     ${evidence}
+    ${priority.length ? `<h2>Top issues</h2>${priority.slice(0, 3).map(item => {
+      const problem = problemHTML(item);
+      const fix = String(item.recommendedFix || "").trim();
+      return `<div class="top-issue"><div class="top-issue-head">${pillHTML(item.score)}<a href="#${item._issueId}" onclick="showReportView('full');document.getElementById('${item._issueId}').scrollIntoView({behavior:'instant'})">${escapeHTML(item.title)}</a></div>${problem ? `<p>Problem: ${problem}</p>` : resultBucket(item) === "decision" ? `<p>Problem: Needs reviewer decision.</p>` : ""}${fix ? `<p>Fix: ${escapeHTML(item.recommendedFix)}</p>` : ""}</div>`;
+    }).join("")}` : `<p class="verdict-note">${escapeHTML(verdictText(fails.length, mixedAction.length, mixedDecision.length))}</p>`}
     ${recommendation ? `<h2>Recommendation</h2><p>${escapeHTML(recommendation)}</p>` : ""}
-    ${reviewDate ? `<p style="color:var(--text-2);font-size:14px;">Next review: ${escapeHTML(reviewDate)}</p>` : ""}
+    <div class="next-card"><p class="next-title">Next review · ${reviewDate ? escapeHTML(reviewDate) : "not set"}</p><p>${nextBody}</p></div>
   </section>
+  <div class="header-actions">
+    <button type="button" class="btn-pdf primary" onclick="saveAsPDF()">PDF</button>
+    <button type="button" class="btn-pdf" onclick="downloadReport()">HTML</button>
+    <button type="button" class="btn-pdf" onclick="emailReport()">Email</button>
+  </div>
   <main id="full-view" style="display:none;">
     ${(notes || recommendation || docs.length || currentShots.length || proposedShots.length || reviewDate) ? `<section class="context" aria-label="Evaluation context">
       ${reviewDate ? `<p><strong>Next review:</strong> ${escapeHTML(reviewDate)}</p>` : ""}
@@ -2845,7 +2887,7 @@ function renderHome() {
   if (resumeEl) {
     const d = storedDraft();
     resumeEl.innerHTML = draftHasContent(d)
-      ? `<div class="card" style="padding:14px 16px;border-left:4px solid #0F766E;"><div style="display:flex;align-items:center;gap:8px;"><span style="width:28px;height:28px;border-radius:8px;background:#F0FDF9;display:grid;place-items:center;color:#0F766E;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><div><div style="font-size:13px;font-weight:700;color:var(--navy);line-height:1.2;">Draft in progress</div><div class="muted" style="font-size:12px;">${escapeHTML(d.project || "Untitled evaluation")}</div></div></div><div style="height:12px;"></div><div style="display:flex;gap:8px;"><button class="primary" style="flex:1;padding:9px 12px;font-size:14px;" onclick="resumeDraft()">Resume draft</button><button class="secondary" style="flex:1;padding:9px 12px;font-size:14px;" onclick="startBlankEvaluation()">Start blank</button></div></div>`
+      ? `<div class="card" style="padding:14px 16px;border-left:4px solid #0F766E;"><div style="display:flex;align-items:center;gap:8px;"><span style="width:28px;height:28px;border-radius:8px;background:#F0FDF9;display:grid;place-items:center;color:#0F766E;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><div><div style="font-size:13px;font-weight:700;color:var(--navy);line-height:1.2;">Draft in progress</div><div class="muted" style="font-size:12px;">${escapeHTML(d.project || "Untitled evaluation")}</div></div></div><div style="height:12px;"></div><div style="display:flex;gap:8px;"><button class="primary" style="flex:1;" onclick="resumeDraft()">Resume draft</button><button class="secondary" style="flex:1;" onclick="startBlankEvaluation()">Start blank</button></div></div>`
       : "";
   }
   const el = document.getElementById("home-list");
@@ -2917,7 +2959,7 @@ function renderHome() {
     const rank = e => statusLabel(e) === "Action required" ? 0 : statusLabel(e) === "Need reviewer decision" ? 1 : 2;
     const queue = groups.map(g => g.items[0]).filter(item => rank(item.e) < 2)
       .sort((a, b) => rank(a.e) - rank(b.e) || new Date(a.e.date) - new Date(b.e.date));
-    attentionEl.innerHTML = queue.length ? `<div class="card attention-card"><h3>Needs attention</h3><div class="attention-sub">Oldest first · tap opens first issue</div>${queue.map(item => {
+    attentionEl.innerHTML = queue.length ? `<div class="card attention-card"><h3>Needs attention</h3><div class="attention-sub">Oldest first · tap opens in History</div>${queue.map(item => {
       const e = item.e, action = rank(e) === 0;
       const fails = scoreCounts(e).fail;
       const fixes = (e.results || []).filter(r => resultBucket(r) === "action").length - fails;
@@ -2927,10 +2969,10 @@ function renderHome() {
       if (fixes > 0) parts.push(`${fixes} fix${fixes === 1 ? "" : "es"} required`);
       if (decisions) parts.push(`${decisions} need decision`);
       parts.push(formatDate(e.date));
-      return `<button type="button" class="attention-row" data-attention-eval-id="${escapeHTML(e.id || "")}" data-attention-eval-idx="${item.idx}" aria-label="Open ${escapeHTML(e.project)} report at first issue, ${action ? "Action required" : "Need decision"}, ${escapeHTML(parts.join(", "))}"><span style="min-width:0;"><span class="attention-title">${escapeHTML(e.project)}</span><span class="attention-meta" style="display:block;">${parts.join(" · ")}</span></span><span class="attention-pill ${action ? "action" : "decision"}">${action ? "Action required" : "Need decision"}</span><span class="attention-chev" aria-hidden="true">›</span></button>`;
+      return `<button type="button" class="attention-row" data-attention-eval-id="${escapeHTML(e.id || "")}" data-attention-eval-idx="${item.idx}" aria-label="Open ${escapeHTML(e.project)} in History, ${action ? "Action required" : "Need decision"}, ${escapeHTML(parts.join(", "))}"><span style="min-width:0;"><span class="attention-title">${escapeHTML(e.project)}</span><span class="attention-meta" style="display:block;">${parts.join(" · ")}</span></span><span class="attention-pill ${action ? "action" : "decision"}">${action ? "Action required" : "Need decision"}</span><span class="attention-chev" aria-hidden="true">›</span></button>`;
     }).join("")}</div>` : "";
     attentionEl.querySelectorAll("[data-attention-eval-idx]").forEach(row => row.addEventListener("click", () =>
-      openAttentionReport(row.dataset.attentionEvalId, Number(row.dataset.attentionEvalIdx))));
+      openEvaluationInHistory(row.dataset.attentionEvalId, Number(row.dataset.attentionEvalIdx))));
   }
   const visibleGroups = groups.filter(g => homeTileMatches(homeTileFilter, g.items[0].e));
   el.innerHTML = visibleGroups.length ? visibleGroups.slice(0, 6).map(group => {
@@ -3227,7 +3269,7 @@ function aiPreviewDialog(changes, unmatched) {
       const score = item.score && item.score !== result.score
         ? `<div><b>Score:</b> ${escapeHTML(result.score || "unscored")} → ${escapeHTML(item.score)}</div>` : "";
       const comment = item.comment !== undefined && item.comment !== (result.comment || "")
-        ? `<div><b>Comment:</b> ${escapeHTML(item.comment || "(cleared)")}</div>` : "";
+        ? `<div><b>${commentFieldLabel(item.score || result.score)}:</b> ${escapeHTML(item.comment || "(cleared)")}</div>` : "";
       const fix = item.recommendedFix !== undefined && item.recommendedFix !== (result.recommendedFix || "")
         ? `<div><b>Fix:</b> ${escapeHTML(item.recommendedFix || "(cleared)")}</div>` : "";
       return `<div class="ai-preview-item"><b>${escapeHTML(evaluation.project)}</b> — ${escapeHTML(result.title || result.id)}${score}${comment}${fix}${!score && !comment && !fix ? "<div>No change</div>" : ""}</div>`;

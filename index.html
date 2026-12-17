@@ -32,7 +32,7 @@
   .badge { position: absolute; top: -5px; right: -5px; background: var(--red); color: white; font-size: 10px; font-weight: 700; min-width: 16px; height: 16px; border-radius: 8px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
   button.primary { background: var(--teal); color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 700; }
   button.primary:hover { background: #115E59; }
-  button.preset-partial { border-color: var(--teal) !important; color: var(--teal) !important; }
+  button
   .preset-on { background: var(--teal) !important; color: white !important; border-color: var(--teal) !important; }
   .secondary { background: white; border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
   .card { background: white; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 1px 3px rgba(11,31,58,0.06); padding: 20px; margin-bottom: 18px; }
@@ -321,7 +321,6 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
           <button type="button" class="secondary preset-btn" data-preset>Quick review</button>
           <button type="button" class="secondary preset-btn" data-preset>Service flow</button>
-          <button type="button" class="secondary preset-btn" data-preset>Accessibility</button>
         </div>
         <input type="search" class="search-input" id="criteria-search" placeholder="Search criteria…" oninput="renderCriteriaSelector()">
         <div id="criteria-selector" class="card">
@@ -1146,7 +1145,7 @@ function renderSelected() {
   `).join("");
 }
 
-const PRESETS = [["nextstep","trust","handoff","error"],["stage","handoff","status","support"],["dss-wp-2","wp1","wp11","wo1"]];
+const PRESETS = [["nextstep","trust","handoff","error"],["stage","handoff","status","support"]];
 function applyPreset(ids) {
   const allOn = ids.every(id => selected.some(x => x.id === id));
   if (allOn) {
@@ -1168,7 +1167,6 @@ function updatePresetStates() {
     const onCount = ids.filter(id => selected.some(x => x.id === id)).length;
     const on = ids.length && onCount === ids.length;
     btn.classList.toggle("preset-on", !!on);
-    btn.classList.toggle("preset-partial", !on && onCount > 0);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
   });
 }

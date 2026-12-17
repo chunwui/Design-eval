@@ -1550,7 +1550,8 @@ function generateAgenda(scroll = true) {
         <div class="agenda-fixbox"><div class="agenda-fixbox-label">Comment</div>${escapeHTML(item.comment)}</div>
       </div>`).join("")}` : ""}
     <div class="agenda-actions">
-      <button class="primary" onclick="saveEvaluation()">Save evaluation</button>
+      <button class="primary" onclick="saveAndViewReport()">Save &amp; view report</button>
+      <button class="secondary" onclick="saveEvaluation()">Save evaluation</button>
       <button class="secondary" onclick="generateReport()">Preview report (unsaved)</button>
     </div>
   `;
@@ -1571,24 +1572,32 @@ function generateAgenda(scroll = true) {
 }
 
 async function saveEvaluation() {
+  return saveEvaluationInternal();
+}
+async function saveAndViewReport() {
+  const idx = await saveEvaluationInternal();
+  if (idx >= 0) generateReportFromHistory(idx);
+}
+async function saveEvaluationInternal() {
   // The agenda snapshot goes stale as soon as scores or notes change. Read the form again.
   generateAgenda(false);
-  if (!window._pendingEval) return;
+  if (!window._pendingEval) return -1;
   const inc = window._incomplete || { unscored: 0, missingFix: 0 };
   if (inc.unscored || inc.missingFix) {
     const parts = [inc.unscored ? inc.unscored + " unscored" : "", inc.missingFix ? inc.missingFix + " Fail/Mixed without a fix" : ""].filter(Boolean).join(", ");
-    if (!await confirmDialog("Save as incomplete? " + parts + ".", "Save incomplete")) return;
+    if (!await confirmDialog("Save as incomplete? " + parts + ".", "Save incomplete")) return -1;
   }
   const wasEditing = window._editingIndex !== undefined;
   if (wasEditing) {
-    if (!await confirmDialog("Update this existing evaluation?", "Update")) return;
+    if (!await confirmDialog("Update this existing evaluation?", "Update")) return -1;
     window._pendingEval.id = evaluations[window._editingIndex].id;
   }
   ensureEvaluationId(window._pendingEval);
+  const savedIndex = wasEditing ? window._editingIndex : 0;
   const before = evaluations.slice();
   if (wasEditing) evaluations[window._editingIndex] = window._pendingEval;
   else evaluations.unshift(window._pendingEval);
-  if (!persistEvaluations()) { evaluations = before; return; }
+  if (!persistEvaluations()) { evaluations = before; return -1; }
   delete window._editingIndex;
   if (!wasEditing) clearDraft();
   updateEvalState();
@@ -1613,6 +1622,7 @@ async function saveEvaluation() {
   document.getElementById("scoring-area").classList.add("hidden");
   document.getElementById("agenda-area").classList.add("hidden");
   showView("history");
+  return savedIndex;
 }
 
 function deleteEvaluation(idx) {

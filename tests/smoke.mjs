@@ -71,6 +71,9 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (storyOrder.some(x => x === -1) || storyOrder.some((x, i) => i && x < storyOrder[i - 1])) throw new Error("verdict story order " + storyOrder);
   if (!verdictSlice.includes('href="#issue-nextstep"') || !verdictSlice.includes("getElementById('issue-nextstep').scrollIntoView") || !report.includes('id="issue-nextstep"')) throw new Error("verdict criterion anchor");
   if (!report.includes('<h2 id="issues-h">Issues to fix</h2>') || !report.includes("All criteria")) throw new Error("full report kept");
+  if (!report.includes('onclick="copyVerdict()">Copy verdict</button>') || !report.includes("ClipboardItem") || !report.includes('"text/html"') || !report.includes('"text/plain"') || !report.includes("legacyCopyVerdict") || !report.includes("Copied")) throw new Error("copy verdict clipboard");
+  if (!report.includes("Design Eval · Example · Service sign up") || !report.includes("Verdict: Action required") || !report.includes("Top problems") || !report.includes("background:#DC2626") || !report.includes("background:#0B1F3A")) throw new Error("copy verdict payloads");
+  if (!report.includes(".header-actions { display: flex; flex-direction: row; flex-wrap: wrap;") || !report.includes("flex: 1 1 120px")) throw new Error("copy verdict action wrap");
   if (!report.includes('body[data-view="verdict"] .next-card') || !report.includes("max-height: 52mm")) throw new Error("verdict print A4 story");
   if (report.includes("1 mixed to fix") && report.includes("Accepted (Mixed)") && priorityHasAccepted(report)) throw new Error("accepted in top issues");
   function priorityHasAccepted(h) { return false; }

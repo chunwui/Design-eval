@@ -704,7 +704,7 @@ function restoreDraft() {
   set("recommendation", d.recommendation); set("next-review", d.nextReview);
   selected = d.selected || []; currentScores = d.currentScores || {};
   supportingDocs = d.supportingDocs || [];
-  currentScreenshots = d.screenshots || []; proposedScreenshots = d.proposed || []; currentNames = d.currentNames || []; proposedNames = d.proposedNames || []; annotations = d.annotations || [];
+  currentScreenshots = d.screenshots || []; proposedScreenshots = d.proposed || []; currentNames = d.currentNames || []; proposedNames = d.proposedNames || []; annotations = JSON.parse(JSON.stringify(d.annotations || []));
   renderSelected(); renderCriteriaSelector(); renderDocsList();
   window._draftFields = d.fields || {};
   if (d.scoringStarted && selected.length) {
@@ -1885,7 +1885,7 @@ function deleteEvaluation(idx) {
 function duplicateEvaluation(idx) {
   const copy = JSON.parse(JSON.stringify(evaluations[idx]));
   copy.date = new Date().toISOString();
-  copy.results = (copy.results || []).map(r => ({ ...r, score: "", comment: "", researchNote: "", recommendedFix: "" }));
+  copy.annotations = []; copy.results = (copy.results || []).map(r => ({ ...r, score: "", comment: "", researchNote: "", recommendedFix: "" }));
   copy.agenda = [];
   evaluations.unshift(copy);
   persistEvaluations();
@@ -1908,7 +1908,7 @@ async function editEvaluation(idx) {
   currentNames = e.currentNames || [];
   proposedNames = e.proposedNames || [];
   supportingDocs = e.supportingDocs || [];
-  annotations = e.annotations || [];
+  annotations = JSON.parse(JSON.stringify(e.annotations || []));
   renderScreenshotPreviews();
   renderProposedPreviews();
   renderDocsList();

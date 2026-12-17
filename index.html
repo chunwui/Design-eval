@@ -167,6 +167,7 @@
   .home-tile.ready.selected { color: #047857; }
   .home-tile.fails.selected { color: #B91C1C; }
   .home-tile.decision.selected { color: #92400E; }
+  .home-tile.reviews.selected { color: #0F766E; }
   .home-tap-hint { color: #94A3B8; font-size: 12px; margin-top: 10px; }
   .home-report-wrap { text-align: center; color: var(--teal); font-size: 11px; font-weight: 600; }
   .home-chevron { color: var(--muted); font-size: 20px; line-height: 1; flex-shrink: 0; }
@@ -2843,7 +2844,7 @@ function renderHome() {
   const openFails = latest.reduce((n, e) => n + scoreCounts(e).fail, 0);
   const decisionCount = latest.reduce((n, e) => n + (e.results || []).filter(r => resultBucket(r) === "decision").length, 0);
   if (statsEl) {
-    const tile = (filter, cls, count, label) => `<button type="button" class="home-tile ${cls}${homeTileFilter === filter && filter ? " selected" : ""}" data-home-filter="${filter}" aria-pressed="${filter ? homeTileFilter === filter : !homeTileFilter}" aria-label="Filter projects: ${label}"><b>${count}</b><span>${label}</span></button>`;
+    const tile = (filter, cls, count, label) => `<button type="button" class="home-tile ${cls}${(filter ? homeTileFilter === filter : !homeTileFilter) ? " selected" : ""}" data-home-filter="${filter}" aria-pressed="${filter ? homeTileFilter === filter : !homeTileFilter}" aria-label="Filter projects: ${label}"><b>${count}</b><span>${label}</span></button>`;
     statsEl.innerHTML = `<div class="home-tiles">
       ${tile("ready", "ready", readyCount, "Ready · Pass verified")}
       ${tile("fails", "fails", openFails, "Open fails")}

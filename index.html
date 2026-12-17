@@ -2527,7 +2527,7 @@ function saveAsPDF() {
 
 function statusPill(e) {
   const r = e.results || [];
-  if (!r.length || r.some(x => !x.score)) return `<span class="status-pill progress">● In progress</span>`;
+  if (!r.length || r.some(x => !x.score || x.score === "unscored")) return `<span class="status-pill progress">● In progress</span>`;
   if (r.some(x => x.score === "fail")) return `<span class="status-pill action">● Action required</span>`;
   if (r.some(x => x.score === "mixed")) return `<span class="status-pill action">● Review fixes</span>`;
   return `<span class="status-pill ready">● Ready</span>`;

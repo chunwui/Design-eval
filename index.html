@@ -2395,7 +2395,13 @@ updateHistoryBadge();
   const input = document.getElementById("lock-input");
   const msg = document.getElementById("lock-msg");
   const err = document.getElementById("lock-error");
-  if (sessionStorage.getItem("evalLoopUnlocked") === "1") { screen.remove(); return; }
+  const unlockedAt = Number(sessionStorage.getItem("evalLoopUnlockedAt") || 0);
+  if (unlockedAt && Date.now() - unlockedAt < 30 * 60 * 1000) {
+    screen.remove();
+    setTimeout(() => location.reload(), 30 * 60 * 1000 - (Date.now() - unlockedAt));
+    return;
+  }
+  sessionStorage.removeItem("evalLoopUnlockedAt");
   const stored = localStorage.getItem("evalLoopPasscode");
   if (!stored) msg.textContent = "Set a passcode for this device";
   const hash = async v => {
@@ -2408,8 +2414,9 @@ updateHistoryBadge();
     const h = await hash(v);
     if (!stored) { localStorage.setItem("evalLoopPasscode", h); }
     else if (h !== stored) { err.textContent = "Wrong passcode"; input.value = ""; return; }
-    sessionStorage.setItem("evalLoopUnlocked", "1");
+    sessionStorage.setItem("evalLoopUnlockedAt", String(Date.now()));
     screen.remove();
+    setTimeout(() => location.reload(), 30 * 60 * 1000);
   };
   document.getElementById("lock-btn").addEventListener("click", unlock);
   input.addEventListener("keydown", e => { if (e.key === "Enter") unlock(); });

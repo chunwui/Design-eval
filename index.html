@@ -1588,6 +1588,7 @@ function startScoring(restoring = false) {
   area.classList.remove("hidden");
   area.innerHTML = `
     <h3 style="margin-top:20px;">Scoring — ${escapeHTML(project)}</h3>
+    <p class="muted" style="font-size:13px; line-height:1.6;"><b>Pass</b> = verified fixed, final gate. <b>Fail</b> = action required. <b>Mixed</b> = need reviewer decision: write a fix for action, or comment why it is accepted. Pass with comment goes to For consideration.</p>
     <div class="card">
       ${selected.map(c => `
         <div class="eval-row" data-id="${escapeHTML(c.id)}">
@@ -2527,9 +2528,11 @@ function saveAsPDF() {
 
 function statusPill(e) {
   const r = e.results || [];
+  const has = v => String(v || "").trim().length > 0;
   if (!r.length || r.some(x => !x.score || x.score === "unscored")) return `<span class="status-pill progress">● In progress</span>`;
-  if (r.some(x => x.score === "fail")) return `<span class="status-pill action">● Action required</span>`;
-  if (r.some(x => x.score === "mixed")) return `<span class="status-pill action">● Review fixes</span>`;
+  if (r.some(x => x.score === "fail" || (x.score === "mixed" && has(x.recommendedFix)))) return `<span class="status-pill action">● Action required</span>`;
+  if (r.some(x => x.score === "mixed" && !has(x.comment))) return `<span class="status-pill action">● Need reviewer decision</span>`;
+  if (r.some(x => x.score === "pass" && has(x.comment))) return `<span class="status-pill progress">● For consideration</span>`;
   return `<span class="status-pill ready">● Ready</span>`;
 }
 function scoreCounts(e) {

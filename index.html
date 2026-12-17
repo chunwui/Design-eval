@@ -241,7 +241,7 @@
     <div style="font-size:36px;">🔒</div>
     <h2 style="margin:8px 0 4px;">Design Eval</h2>
     <p class="muted" id="lock-msg" style="margin-top:0;">Enter passcode</p>
-    <input type="password" id="lock-input" inputmode="numeric" autocomplete="off" placeholder="Passcode" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;text-align:center;font-size:18px;letter-spacing:4px;margin-bottom:12px;">
+    <input type="password" id="lock-input" inputmode="numeric" autocomplete="off" placeholder="6-digit passcode" maxlength="6" pattern="[0-9]*" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;text-align:center;font-size:18px;letter-spacing:4px;margin-bottom:12px;">
     <button class="primary" id="lock-btn" style="width:100%;">Unlock</button>
     <p class="muted" id="lock-error" style="color:#DC2626;font-size:13px;min-height:18px;"></p>
   </div>
@@ -2404,7 +2404,7 @@ updateHistoryBadge();
   };
   const unlock = async () => {
     const v = input.value.trim();
-    if (v.length < 4) { err.textContent = "At least 4 characters"; return; }
+    if (!/^\d{6}$/.test(v)) { err.textContent = "Passcode must be 6 digits"; return; }
     const h = await hash(v);
     if (!stored) { localStorage.setItem("evalLoopPasscode", h); }
     else if (h !== stored) { err.textContent = "Wrong passcode"; input.value = ""; return; }

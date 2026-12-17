@@ -612,6 +612,15 @@ function normalizeResult(r) {
     priority: ["high", "med", "low"].includes(r.priority) ? r.priority : "med",
     comment: String(r.comment || ""), researchNote: String(r.researchNote || ""), recommendedFix: String(r.recommendedFix || "") };
 }
+function normalizeAnnotation(a) {
+  if (!a || typeof a !== "object") return null;
+  const ids = (Array.isArray(a.criterionIds) ? a.criterionIds : [a.criterionIds || a.criterionId]).filter(Boolean).map(String);
+  return { ...a, kind: a.kind === "proposed" ? "proposed" : "current",
+    index: Number.isFinite(Number(a.index)) ? Number(a.index) : 0,
+    x: Number(a.x) || 0, y: Number(a.y) || 0,
+    criterionId: ids[0] || "", criterionIds: ids,
+    title: String(a.title || ""), note: String(a.note || ""), score: String(a.score || "") };
+}
 function normalizeEvaluation(e) {
   if (!e || typeof e !== "object" || !Array.isArray(e.results)) return null;
   const arr = v => Array.isArray(v) ? v : [];
@@ -623,7 +632,7 @@ function normalizeEvaluation(e) {
     screenshots: arr(e.screenshots).filter(x => typeof x === "string"),
     proposed: arr(e.proposed).filter(x => typeof x === "string"),
     currentNames: arr(e.currentNames).map(String), proposedNames: arr(e.proposedNames).map(String),
-    annotations: arr(e.annotations).filter(a => a && typeof a === "object"),
+    annotations: arr(e.annotations).map(normalizeAnnotation).filter(Boolean),
     supportingDocs: arr(e.supportingDocs).filter(d => d && typeof d === "object"),
     agenda: arr(e.agenda) };
   if (!out.id || typeof out.id !== "string") out.id = "eval-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
@@ -660,7 +669,7 @@ let currentNames = [];
 let proposedNames = [];
 let supportingDocs = [];
 let annotations = [];
-function pinScore(a) { const ids = a.criterionIds || [a.criterionId]; const sc = ids.map(id => (currentScores[id] || {}).score || ""); return sc.includes("fail") ? "fail" : sc.includes("mixed") ? "mixed" : sc.includes("pass") ? "pass" : (a.score || ""); }
+function pinScore(a) { const ids = Array.isArray(a.criterionIds) ? a.criterionIds : [a.criterionIds || a.criterionId].filter(Boolean); const sc = ids.map(id => (currentScores[id] || {}).score || ""); return sc.includes("fail") ? "fail" : sc.includes("mixed") ? "mixed" : sc.includes("pass") ? "pass" : (a.score || ""); }
 function pinPos(v) { const n = Number(v); return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0; }
 
 function formatDate(ts) {
@@ -2447,16 +2456,16 @@ function generateReport() {
 
   const currentShots = e.screenshots && e.screenshots.length ? e.screenshots : [];
   const proposedShots = e.proposed && e.proposed.length ? e.proposed : [];
-  const annotationIds = a => (Array.isArray(a.criterionIds) && a.criterionIds.length ? a.criterionIds : [a.criterionId]).filter(Boolean).map(String);
+  const annotationIds = a => (Array.isArray(a.criterionIds) && a.criterionIds.length ? a.criterionIds : [a.criterionIds || a.criterionId]).filter(Boolean).map(String);
+  const pinKind = a => a.kind === "proposed" ? "proposed" : "current";
+  const pinIndex = a => Number.isFinite(Number(a.index)) ? Number(a.index) : 0;
+  const pinShotList = a => pinKind(a) === "proposed" ? proposedShots : currentShots;
   const pinColors = { fail: ["#DC2626", "rgba(220,38,38,.28)"], mixed: ["#F59E0B", "rgba(245,158,11,.32)"], pass: ["#059669", "rgba(5,150,105,.28)"] };
   function reportPinHTML(a, n) {
     const colors = pinColors[a.score] || ["#64748B", "rgba(100,116,139,.28)"];
     return `<span class="report-pin" data-criterion-ids="${escapeHTML(JSON.stringify(annotationIds(a)))}" style="position:absolute;left:${pinPos(a.x)}%;top:${pinPos(a.y)}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${colors[0]};--pin-ring:${colors[1]};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`;
   }
-  const linkedPinIds = new Set((e.annotations || []).filter(a => {
-    const list = a.kind === "proposed" ? proposedShots : currentShots;
-    return list[a.index];
-  }).flatMap(annotationIds));
+  const linkedPinIds = new Set((e.annotations || []).filter(a => pinShotList(a)[pinIndex(a)]).flatMap(annotationIds));
 
   function issueCard(item) {
     const problem = problemHTML(item);
@@ -2511,16 +2520,16 @@ function generateReport() {
   const docs = e.supportingDocs && e.supportingDocs.length ? e.supportingDocs : [];
   const evidence = (() => {
     const rankPin = { fail: 0, mixed: 1, pass: 2 };
-    const pins = (e.annotations || []).filter(a => {
-      const list = a.kind === "proposed" ? proposedShots : currentShots;
-      return list[a.index];
-    }).sort((a, b) => (rankPin[a.score] ?? 3) - (rankPin[b.score] ?? 3));
+    const pins = (e.annotations || []).filter(a => pinShotList(a)[pinIndex(a)])
+      .sort((a, b) => (rankPin[a.score] ?? 3) - (rankPin[b.score] ?? 3));
     if (!pins.length) return "";
-    const first = pins[0];
-    const list = first.kind === "proposed" ? proposedShots : currentShots;
-    const names = first.kind === "proposed" ? (e.proposedNames || []) : (e.currentNames || []);
-    const shotPins = (e.annotations || []).filter(a => a.kind === first.kind && a.index === first.index);
-    return `<div class="verdict-evidence" id="verdict-evidence" tabindex="-1" aria-label="Pinned evidence"><h2>Evidence</h2><p class="evidence-sub">Pinned screenshot</p><figure><span style="position:relative;display:inline-block;"><img src="${escapeHTML(list[first.index])}" alt="${escapeHTML(names[first.index] || "Pinned screenshot")}">${shotPins.map(reportPinHTML).join("")}</span><figcaption>${shotPins.map((a, n) => `<b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}`).join("<br>")}</figcaption></figure></div>`;
+    const topIds = priority.slice(0, 3).map(item => String(item.id));
+    const first = pins.find(a => annotationIds(a).includes(topIds[0]))
+      || pins.find(a => annotationIds(a).some(id => topIds.includes(id))) || pins[0];
+    const list = pinShotList(first);
+    const names = pinKind(first) === "proposed" ? (e.proposedNames || []) : (e.currentNames || []);
+    const shotPins = (e.annotations || []).filter(a => pinKind(a) === pinKind(first) && pinIndex(a) === pinIndex(first));
+    return `<div class="verdict-evidence" id="verdict-evidence" tabindex="-1" aria-label="Pinned evidence"><h2>Evidence</h2><p class="evidence-sub">Pinned screenshot</p><figure><span style="position:relative;display:inline-block;"><img src="${escapeHTML(list[pinIndex(first)])}" alt="${escapeHTML(names[pinIndex(first)] || "Pinned screenshot")}">${shotPins.map(reportPinHTML).join("")}</span><figcaption>${shotPins.map((a, n) => `<b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}`).join("<br>")}</figcaption></figure></div>`;
   })();
 
   const emailProject = e.project || "Untitled";
@@ -2775,8 +2784,8 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
       ${reviewDate ? `<p><strong>Next review:</strong> ${escapeHTML(reviewDate)}</p>` : ""}
       ${notes ? `<p>${escapeHTML(notes)}</p>` : ""}
       ${docs.length ? `<p><strong>Supporting documents:</strong> ${docs.map((d, i) => d.data ? `<a href="#" onclick="downloadDoc(${i}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</p>` : ""}
-      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.currentNames || [])[i] || "Current design")}">${(e.annotations || []).filter(a => a.kind === "current" && a.index === i).map(reportPinHTML).join("")}</span>${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => a.kind === "current" && a.index === i).map((a, n) => `<div style="font-size:13px;margin-top:4px;"><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</div>`).join("")}</figure>`).join("")}` : ""}
-      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.proposedNames || [])[i] || "Proposed design")}">${(e.annotations || []).filter(a => a.kind === "proposed" && a.index === i).map(reportPinHTML).join("")}</span>${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => a.kind === "proposed" && a.index === i).map((a, n) => `<div style="font-size:13px;margin-top:4px;"><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</div>`).join("")}</figure>`).join("")}` : ""}
+      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.currentNames || [])[i] || "Current design")}">${(e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === i).map(reportPinHTML).join("")}</span>${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === i).map((a, n) => `<div style="font-size:13px;margin-top:4px;"><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</div>`).join("")}</figure>`).join("")}` : ""}
+      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.proposedNames || [])[i] || "Proposed design")}">${(e.annotations || []).filter(a => pinKind(a) === "proposed" && pinIndex(a) === i).map(reportPinHTML).join("")}</span>${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => pinKind(a) === "proposed" && pinIndex(a) === i).map((a, n) => `<div style="font-size:13px;margin-top:4px;"><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</div>`).join("")}</figure>`).join("")}` : ""}
     </section>` : ""}
     <section aria-label="Scorecard">
       <div class="scorecard">
@@ -2963,7 +2972,7 @@ function linkedReportPins(criterionId, root) {
 function pulseReportPins(pins) {
   if (!pins.length) return false;
   var reduced = reportReducedMotion();
-  pins[0].scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center", inline: "center" });
+  pins[0].scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
   pins.forEach(function (pin) {
     clearTimeout(pin._pulseTimer);
     clearTimeout(pin._pulseStartTimer);
@@ -3021,6 +3030,27 @@ function pulseFullIssue(event, card) {
   if (event.target.closest && event.target.closest("a,button")) return;
   if (!pulseReportPins(linkedReportPins(card.dataset.criterionId, document.getElementById("full-view")))) showNoPinHint();
 }
+var _lastPinTapAt = 0;
+function pinTapOnce() {
+  var now = Date.now();
+  if (now - _lastPinTapAt < 350) return false;
+  _lastPinTapAt = now;
+  return true;
+}
+document.addEventListener("click", function (event) {
+  var pin = event.target.closest ? event.target.closest(".report-pin") : null;
+  if (pin) {
+    var ids = [];
+    try { ids = JSON.parse(pin.dataset.criterionIds || "[]"); } catch (err) {}
+    var root = pin.closest("#verdict-view") || pin.closest("#full-view") || document;
+    if (ids.length && pinTapOnce()) pulseReportPins(linkedReportPins(ids[0], root));
+    return;
+  }
+  var top = event.target.closest ? event.target.closest(".top-issue") : null;
+  if (top && !top.hasAttribute("onclick") && pinTapOnce()) { pulseVerdictIssue(event, top); return; }
+  var issue = event.target.closest ? event.target.closest(".issue") : null;
+  if (issue && !issue.hasAttribute("onclick") && pinTapOnce()) pulseFullIssue(event, issue);
+});
 function pulseFullIssueKey(event, card) {
   if (event.key !== "Enter" && event.key !== " ") return;
   event.preventDefault();

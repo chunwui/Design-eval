@@ -116,6 +116,55 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   rdoc.querySelector('.issue[data-criterion-id="nextstep"]').click();
   if (noPinToast.textContent !== "No pin yet — add pin on screenshot first" || noPinToast.style.opacity !== "1") throw new Error("no-pin full report hint toast");
   reportFrame.remove();
+  // Pin pulse audit: real annotation shapes from older/imported data must
+  // still link and pulse in BOTH views (legacy criterionId only, string
+  // index, missing kind, criterionIds as a bare string), evidence must be
+  // the screenshot holding the top issue's pin, and tapping the pin itself
+  // pulses it.
+  const savedEvalsForAudit = evaluations;
+  const auditShot = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="360" height="560"><rect width="360" height="560" fill="#eee"/></svg>');
+  const auditRes = (id, score) => ({ id, title: "Crit " + id, cat: "C", score, priority: "high", comment: "problem", recommendedFix: "fix" });
+  const auditVariants = {
+    legacy: [{ kind: "current", index: 0, x: 50, y: 40, criterionId: "trust", title: "T", note: "n", score: "fail" }],
+    stringIndex: [{ kind: "current", index: "0", x: 50, y: 40, criterionId: "trust", criterionIds: ["trust"], title: "T", note: "n", score: "fail" }],
+    noKind: [{ index: 0, x: 50, y: 40, criterionId: "trust", criterionIds: ["trust"], title: "T", note: "n", score: "fail" }],
+    stringIds: [{ kind: "current", index: 0, x: 50, y: 40, criterionIds: "trust", title: "T", note: "n", score: "fail" }]
+  };
+  for (const [name, anns] of Object.entries(auditVariants)) {
+    evaluations = normalizeEvaluations([{ id: "audit-" + name, project: "Audit", date: Date.now(), results: [auditRes("trust", "fail")], screenshots: [auditShot], proposed: [], annotations: anns }]);
+    generateReportFromHistory(0);
+    const f = document.createElement("iframe"); f.style.cssText = "width:390px;height:700px;border:0;"; document.body.appendChild(f);
+    await new Promise(r => { f.onload = r; f.srcdoc = report; });
+    const d = f.contentDocument;
+    if (!d.querySelector("#verdict-view .report-pin")) throw new Error(name + " verdict pin missing");
+    if (!d.querySelector("#full-view .report-pin")) throw new Error(name + " full pin missing");
+    d.querySelector('.top-issue[data-criterion-id="trust"]').click();
+    if (d.body.dataset.view !== "verdict" || !d.querySelector("#verdict-view .pin-highlight")) throw new Error(name + " verdict pulse not showing");
+    d.querySelector("#verdict-view .report-pin").click();
+    if (!d.querySelector("#verdict-view .pin-highlight")) throw new Error(name + " pin tap pulse");
+    f.contentWindow.showReportView("full");
+    d.querySelector('.issue[data-criterion-id="trust"]').click();
+    if (!d.querySelector("#full-view .pin-highlight")) throw new Error(name + " full pulse not showing");
+    f.remove();
+  }
+  // Evidence screenshot = the one holding the first top issue's pin, even
+  // when another fail pin sits on an earlier screenshot.
+  evaluations = normalizeEvaluations([{ id: "audit-evidence", project: "Audit", date: Date.now(),
+    results: [auditRes("trust", "fail"), auditRes("handoff", "mixed")], screenshots: [auditShot, auditShot], proposed: [],
+    annotations: [
+      { kind: "current", index: 0, x: 20, y: 20, criterionId: "handoff", criterionIds: ["handoff"], title: "H", note: "n", score: "fail" },
+      { kind: "current", index: 1, x: 50, y: 40, criterionId: "trust", criterionIds: ["trust"], title: "T", note: "n", score: "fail" }
+    ] }]);
+  generateReportFromHistory(0);
+  const ef = document.createElement("iframe"); ef.style.cssText = "width:390px;height:700px;border:0;"; document.body.appendChild(ef);
+  await new Promise(r => { ef.onload = r; ef.srcdoc = report; });
+  const ed = ef.contentDocument;
+  const evPins = [...ed.querySelectorAll("#verdict-view .report-pin")].map(pin => pin.dataset.criterionIds);
+  if (!evPins.some(x => x.includes("trust"))) throw new Error("evidence not top-issue screenshot " + evPins);
+  ed.querySelector('.top-issue[data-criterion-id="trust"]').click();
+  if (ed.body.dataset.view !== "verdict" || !ed.querySelector("#verdict-view .pin-highlight")) throw new Error("evidence top issue pulse stays verdict");
+  ef.remove();
+  evaluations = savedEvalsForAudit; generateReportFromHistory(1);
   if (!report.includes('<h2 id="issues-h">Issues to fix</h2>') || !report.includes("All criteria")) throw new Error("full report kept");
   if (!report.includes('onclick="copyVerdict()">Copy verdict</button>') || !report.includes("ClipboardItem") || !report.includes('"text/html"') || !report.includes('"text/plain"') || !report.includes("legacyCopyVerdict") || !report.includes("Copied")) throw new Error("copy verdict clipboard");
   if (!report.includes("Design Eval · Example · Service sign up") || !report.includes("Verdict: Action required") || !report.includes("Top problems") || !report.includes("background:#DC2626") || !report.includes("background:#0B1F3A")) throw new Error("copy verdict payloads");

@@ -252,7 +252,7 @@
   .thumb-caption { text-align: center; font-size: 11px; color: var(--muted); margin-top: 4px; font-weight: 600; }
   .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
   
-  .thumb-remove { position: absolute; top: 2px; right: 2px; width: 28px; height: 28px; border: none; background: rgba(11,31,58,0.55); color: white; border-radius: 50%; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .thumb-remove { position: absolute; top: 2px; right: 2px; width: 28px; height: 28px; min-width: 28px; min-height: 28px; max-width: 28px; max-height: 28px; aspect-ratio: 1 / 1; box-sizing: border-box; padding: 0; flex: 0 0 28px; border: none; background: rgba(11,31,58,0.55); color: white; border-radius: 50%; font-size: 16px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
   .thumb.dragging { opacity: 0.85; box-shadow: 0 12px 28px rgba(11,31,58,0.28); cursor: grabbing; z-index: 5; }
   .thumb-add { aspect-ratio: 9 / 14; align-self: start; border: 1.5px dashed #CBD5E1; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); background: #F8FAFC; cursor: pointer; font-size: 13px; font-weight: 600; }
   .thumb-add .plus { font-size: 28px; line-height: 1; font-weight: 400; }
@@ -263,6 +263,13 @@
   .thumb-name { width: 100%; border: none; background: transparent; text-align: center; font-size: 11px; color: var(--muted); margin-top: 4px; padding: 2px 0; font-weight: 600; resize: none; overflow: hidden; field-sizing: content; min-height: 16px; font-family: inherit; line-height: 1.35; }
   .thumb-name:focus { outline: none; color: var(--navy); border-bottom: 1px solid var(--teal); }
   .drag-hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  /* Journey upload: one compact scrolling row (order reads left to right);
+     the primary gradient strip lives in Scoring, not duplicated here. */
+  .thumb-grid.journey-compact { display: grid; grid-auto-flow: column; grid-auto-columns: 68px; grid-template-columns: none; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 6px; scrollbar-width: none; padding: 2px 6px 6px; }
+  .thumb-grid.journey-compact::-webkit-scrollbar { display: none; }
+  .thumb-grid.journey-compact .thumb, .thumb-grid.journey-compact .thumb-add { scroll-snap-align: start; }
+  .thumb-grid.journey-compact .drag-hint { grid-column: auto; }
+  .thumb-grid.journey-compact .thumb-move button { width: 32px; }
   .doc-row { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
   .doc-row-text { flex: 1; min-width: 0; }
   .doc-row-text b { display: block; }
@@ -362,7 +369,7 @@
   .history-findings-inner { overflow: hidden; min-height: 0; }
   .history-finding { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-top: 1px solid #EEF2F7; }
   .history-finding:first-child { border-top: 0; }
-  .history-finding .score-badge { justify-content: center; height: 28px; }
+  .history-finding .score-badge { justify-content: center; height: 28px; margin-top: -3px; }
   .history-finding-title { font-size: 16px; font-weight: 800; color: var(--navy); line-height: 1.3; overflow-wrap: anywhere; }
   .history-finding-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
   .history-finding-detail { color: #475569; font-size: 14px; line-height: 1.6; margin-top: 6px; overflow-wrap: anywhere; }
@@ -372,7 +379,7 @@
   .history-evidence-pin { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #64748B; color: white; font-weight: 800; font-size: 11px; display: grid; place-items: center; border: 2px solid white; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
   .history-evidence-pin.fail { background: #DC2626; } .history-evidence-pin.mixed { background: #F59E0B; } .history-evidence-pin.pass { background: #059669; }
   .history-evidence-caption { color: #475569; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
-  .history-gradient-evidence { margin: 12px 0 4px; background: linear-gradient(160deg, #CCFBF1, #F0FDF9); border-radius: 16px; padding: 14px; cursor: pointer; }
+  .history-gradient-evidence { margin: 12px 0 4px; background: linear-gradient(135deg, #5EEAD4 0%, #99F6E4 38%, #CCFBF1 72%, #F0FDF9 100%); border-radius: 16px; padding: 14px; cursor: pointer; }
   .history-gradient-title { font-size: 16px; font-weight: 800; color: var(--navy); }
   .history-gradient-sub { color: var(--muted); font-size: 13px; margin: 2px 0 10px; }
   .history-gradient-shot { position: relative; display: block; width: fit-content; max-width: 100%; margin: 0 auto; }
@@ -380,6 +387,34 @@
   .history-gradient-evidence .history-evidence-pin { width: 28px; height: 28px; margin: -14px 0 0 -14px; font-size: 13px; }
   .history-gradient-caption { color: #475569; font-size: 13px; line-height: 1.55; margin-top: 8px; overflow-wrap: anywhere; }
   @media (prefers-reduced-motion: reduce) { .history-findings, .history-card.paper-open .history-findings, .history-expand-chev { transition: none; } }
+  /* Journey evaluation: Screen/Journey toggle + gradient journey strip.
+     4 or fewer steps fit; 5+ scroll horizontally, selected centres. */
+  .eval-type-seg { display: flex; background: #E2E8F0; border-radius: 12px; padding: 4px; margin: 0 0 6px; }
+  .eval-type-seg button { flex: 1; min-height: 44px; border: 0; background: transparent; border-radius: 9px; font: inherit; font-size: 14px; font-weight: 700; color: #475569; cursor: pointer; }
+  .eval-type-seg button.on { background: #FFFFFF; color: var(--navy); box-shadow: 0 1px 4px rgba(11,31,58,.14); }
+  .eval-type-hint { color: var(--muted); font-size: 13px; margin: 0 0 4px; }
+  .journey-card { background: linear-gradient(135deg, #5EEAD4 0%, #99F6E4 38%, #CCFBF1 72%, #F0FDF9 100%); border-radius: 16px; padding: 14px; margin: 12px 0; }
+  .journey-card-title { font-size: 16px; font-weight: 800; color: var(--navy); }
+  .journey-card-sub { color: #334155; font-size: 13px; margin: 2px 0 10px; }
+  .journey-strip { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 6px; scrollbar-width: none; padding: 2px 6px 4px; }
+  .journey-strip::-webkit-scrollbar { display: none; }
+  .journey-strip.fit { overflow-x: visible; }
+  .journey-step { flex: 1 1 0; min-width: 0; border: 0; background: none; padding: 0; font: inherit; cursor: pointer; scroll-snap-align: center; text-align: center; }
+  .journey-strip.scroll .journey-step { flex: 0 0 min(76px, calc((100% - 24px) / 4)); }
+  .journey-step-shot { display: grid; height: 96px; border-radius: 12px; background: #FFFFFF; overflow: hidden; place-items: center; color: var(--muted); font-size: 12px; font-weight: 700; }
+  .journey-step-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .journey-step.on .journey-step-shot { outline: 3px solid var(--teal); outline-offset: -3px; }
+  .journey-step-name { display: block; font-size: 12px; line-height: 1.3; font-weight: 700; color: var(--navy); margin-top: 6px; overflow-wrap: anywhere; }
+  .journey-step-emotion { display: block; min-height: 15px; font-size: 11px; line-height: 1.35; color: #334155; }
+  .journey-progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: #475569; font-size: 12px; font-weight: 700; }
+  .journey-dots { display: flex; gap: 5px; align-items: center; }
+  .journey-dots span { width: 6px; height: 6px; border-radius: 999px; background: rgba(15,118,110,.28); }
+  .journey-dots span.on { width: 18px; background: var(--teal); }
+  .journey-badge { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; background: #CCFBF1; color: #115E59; font-size: 12px; font-weight: 800; margin-left: 8px; vertical-align: middle; }
+  .emotion-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+  .emotion-row button { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; color: var(--navy); cursor: pointer; }
+  .emotion-row button.on { background: var(--teal); border-color: var(--teal); color: #FFFFFF; }
+  @media (prefers-reduced-motion: reduce) { .journey-strip { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
@@ -437,6 +472,11 @@
 
     <section class="eval-section">
       <div class="eval-section-head"><span class="step-num">1</span><h3>Details</h3></div>
+      <div class="eval-type-seg" role="group" aria-label="Evaluation type">
+        <button type="button" id="eval-type-screen" class="on" aria-pressed="true">Screen</button>
+        <button type="button" id="eval-type-journey" aria-pressed="false">Journey</button>
+      </div>
+      <p class="eval-type-hint" id="eval-type-hint">Screen: one screen, focus on a specific area.</p>
       <label class="field-label-main" for="project-name">Project / Flow</label>
       <input type="text" id="project-name" list="project-names" placeholder="e.g. Transit App – Disruption Flow" oninput="updateStartBar(); saveDraftSoon(); document.getElementById('recommendation').placeholder = this.value.trim() ? 'What should be done next for ' + this.value.trim() + '?' : 'What should be done next?';">
         <datalist id="project-names"></datalist>
@@ -457,7 +497,7 @@
 
     <section class="eval-section">
       <div class="eval-section-head"><span class="step-num">2</span><h3>Designs &amp; documents</h3></div>
-      <label class="field-label-main">Current design <span class="shot-count" id="current-count"></span></label>
+      <label class="field-label-main"><span id="current-design-label">Current design</span> <span class="shot-count" id="current-count"></span></label><div id="journey-strip-wrap"></div>
       <div id="screenshot-preview" class="thumb-grid"></div>
       <input type="file" id="screenshot" accept="image/*" multiple style="display:none" onchange="previewScreenshots(event)">
       <div class="shot-actions">
@@ -646,6 +686,146 @@ const GUIDES = {
 };
 let selected = [];
 let currentScores = {};
+// Journey evaluation: Screen = one screen, specific area. Journey = screen
+// flow, pain points + emotion per step. Steps reuse current screenshots in
+// order; results expand per step with stepId, plus whole-journey criteria.
+let evalType = "screen";
+let journeySteps = [];
+let activeJourneyStepId = "";
+let scoreFields = {};
+const JOURNEY_EMOTIONS = ["Calm", "Confused", "Anxious", "Frustrated", "Delighted"];
+const JOURNEY_CRITERIA = [
+  { id: "journey-continuity", cat: "Journey", title: "Flow continuity", desc: "Steps connect clearly; the user never wonders where they are or what changed." },
+  { id: "journey-dropoff", cat: "Journey", title: "Drop-off risk", desc: "No step creates avoidable friction, surprise, or reason to abandon." },
+  { id: "journey-emotion", cat: "Journey", title: "Emotional arc", desc: "Emotion improves across the journey; pain points are eased, not repeated." }
+];
+function isJourney() { return evalType === "journey"; }
+function newStepId() { return "step-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7); }
+function ensureJourneySteps() {
+  journeySteps = journeySteps.slice(0, currentScreenshots.length);
+  while (journeySteps.length < currentScreenshots.length) {
+    const i = journeySteps.length;
+    journeySteps.push({ id: newStepId(), name: currentNames[i] || ("Step " + (i + 1)), emotion: "", eventStart: "", eventComplete: "" });
+  }
+  journeySteps.forEach((step, i) => {
+    if (!step.id) step.id = newStepId();
+    if (currentNames[i]) step.name = currentNames[i];
+    else if (!step.name) step.name = "Step " + (i + 1);
+    if (!JOURNEY_EMOTIONS.includes(step.emotion)) step.emotion = step.emotion || "";
+  });
+  if (activeJourneyStepId !== "journey" && !journeySteps.some(step => step.id === activeJourneyStepId))
+    activeJourneyStepId = journeySteps[0] ? journeySteps[0].id : "";
+  return journeySteps;
+}
+function activeStep() { return journeySteps.find(step => step.id === activeJourneyStepId) || null; }
+function scoreKey(criterionId, stepId) { return isJourney() ? (stepId || activeJourneyStepId || "journey") + "::" + criterionId : criterionId; }
+function scoringItems(stepId) {
+  if (!isJourney()) return selected.map(c => ({ key: c.id, criterion: c, stepId: "", stepName: "" }));
+  ensureJourneySteps();
+  const sid = stepId || activeJourneyStepId;
+  if (sid === "journey") return JOURNEY_CRITERIA.map(c => ({ key: scoreKey(c.id, "journey"), criterion: c, stepId: "journey", stepName: "Whole journey" }));
+  const step = journeySteps.find(x => x.id === sid);
+  return selected.map(c => ({ key: scoreKey(c.id, sid), criterion: c, stepId: sid, stepName: step ? step.name : "" }));
+}
+function allScoringItems() {
+  if (!isJourney()) return scoringItems();
+  ensureJourneySteps();
+  return journeySteps.flatMap(step => scoringItems(step.id)).concat(scoringItems("journey"));
+}
+function captureScoreFields() {
+  allScoringItems().forEach(item => {
+    const comment = document.getElementById("comment-" + item.key);
+    if (!comment) return;
+    scoreFields[item.key] = {
+      comment: comment.value || "",
+      fix: document.getElementById("fix-" + item.key)?.value || "",
+      research: document.getElementById("research-" + item.key)?.value || ""
+    };
+  });
+  return scoreFields;
+}
+function journeyStripHTML(steps, shots, activeId, opts = {}) {
+  const list = Array.isArray(steps) ? steps : [];
+  if (!list.length) return "";
+  const scroll = list.length > 4;
+  const activeIndex = Math.max(0, list.findIndex(step => step.id === activeId));
+  return `<div class="journey-card" ${opts.label ? `aria-label="${escapeHTML(opts.label)}"` : ""}>
+    <div class="journey-card-title">${escapeHTML(opts.title || "Journey")}</div>
+    <div class="journey-card-sub">${list.length} steps${scroll ? " · scroll" : ""}${opts.sub ? " · " + escapeHTML(opts.sub) : ""}</div>
+    <div class="journey-strip ${scroll ? "scroll" : "fit"}" data-journey-strip>
+      ${list.map((step, i) => `<button type="button" class="journey-step${step.id === activeId ? " on" : ""}" data-journey-step="${escapeHTML(step.id)}" aria-pressed="${step.id === activeId ? "true" : "false"}" aria-label="Step ${i + 1}: ${escapeHTML(step.name || ("Step " + (i + 1)))}${step.emotion ? ", " + escapeHTML(step.emotion) : ""}">
+        <span class="journey-step-shot">${shots && shots[i] ? `<img src="${escapeHTML(shots[i])}" alt="">` : escapeHTML(step.name || ("Step " + (i + 1)))}</span>
+        <span class="journey-step-name">${i + 1} ${escapeHTML(step.name || ("Step " + (i + 1)))}</span>
+        <span class="journey-step-emotion">${step.emotion ? escapeHTML(step.emotion) : "—"}</span>
+      </button>`).join("")}
+    </div>
+    <div class="journey-progress"><span>Step ${activeIndex + 1} of ${list.length}</span><span class="journey-dots" aria-hidden="true">${list.map((step, i) => `<span class="${i === activeIndex ? "on" : ""}"></span>`).join("")}</span></div>
+  </div>`;
+}
+function centreJourneyStrip(root) {
+  (root || document).querySelectorAll("[data-journey-strip].scroll .journey-step.on").forEach(el => {
+    const strip = el.closest("[data-journey-strip]");
+    if (!strip) return;
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const stripRect = strip.getBoundingClientRect();
+    const elRect = el.getBoundingClientRect();
+    const delta = (elRect.left + elRect.width / 2) - (stripRect.left + strip.clientWidth / 2);
+    // Snap to a step boundary so visible steps are whole — no clipped labels.
+    const pitch = el.clientWidth + 8;
+    const max = Math.max(0, strip.scrollWidth - strip.clientWidth);
+    const snapped = Math.min(max, Math.max(0, Math.round((strip.scrollLeft + delta) / pitch) * pitch));
+    strip.scrollTo({ left: snapped, behavior: reduce ? "auto" : "smooth" });
+  });
+}
+function renderJourneyStrip() {
+  const wrap = document.getElementById("journey-strip-wrap");
+  const label = document.getElementById("current-design-label");
+  if (label) label.textContent = isJourney() ? "Journey screens — upload in order" : "Current design";
+  const grid = document.getElementById("screenshot-preview");
+  if (grid) grid.classList.toggle("journey-compact", isJourney());
+  if (!wrap) return;
+  if (!isJourney()) { wrap.innerHTML = ""; return; }
+  ensureJourneySteps();
+  wrap.innerHTML = journeySteps.length
+    ? `<p class="eval-type-hint">Screens in journey order — name each step, then score steps in Scoring below.</p>`
+    : `<p class="eval-type-hint">Upload screens in journey order, then name each step below.</p>`;
+}
+function setActiveJourneyStep(stepId) {
+  captureScoreFields();
+  activeJourneyStepId = stepId;
+  renderJourneyStrip();
+  const scoring = document.getElementById("scoring-area");
+  if (scoring && !scoring.classList.contains("hidden")) startScoring(true);
+  saveDraftSoon();
+}
+function setEvalType(type) {
+  captureScoreFields();
+  evalType = type === "journey" ? "journey" : "screen";
+  if (isJourney()) ensureJourneySteps();
+  const screenBtn = document.getElementById("eval-type-screen");
+  const journeyBtn = document.getElementById("eval-type-journey");
+  if (screenBtn) { screenBtn.classList.toggle("on", !isJourney()); screenBtn.setAttribute("aria-pressed", String(!isJourney())); }
+  if (journeyBtn) { journeyBtn.classList.toggle("on", isJourney()); journeyBtn.setAttribute("aria-pressed", String(isJourney())); }
+  const hint = document.getElementById("eval-type-hint");
+  if (hint) hint.textContent = isJourney()
+    ? "Journey: screen flow — pain points and emotion across steps."
+    : "Screen: one screen, focus on a specific area.";
+  renderJourneyStrip();
+  const scoring = document.getElementById("scoring-area");
+  if (scoring && !scoring.classList.contains("hidden") && selected.length) startScoring(true);
+  saveDraftSoon();
+}
+document.getElementById("eval-type-screen")?.addEventListener("click", () => setEvalType("screen"));
+document.getElementById("eval-type-journey")?.addEventListener("click", () => setEvalType("journey"));
+function setStepEmotion(emotion) {
+  const step = activeStep();
+  if (!step) return;
+  step.emotion = step.emotion === emotion ? "" : emotion;
+  renderJourneyStrip();
+  const scoring = document.getElementById("scoring-area");
+  if (scoring && !scoring.classList.contains("hidden")) startScoring(true);
+  saveDraftSoon();
+}
 function hasText(v) { return String(v || "").trim().length > 0; }
 function resultBucket(r) {
   if (!r || !r.score || r.score === "unscored") return "unscored";
@@ -660,7 +840,8 @@ function normalizeResult(r) {
   return { ...r, id: String(r.id || ""), title: String(r.title || "Untitled criterion"), desc: String(r.desc || ""),
     cat: String(r.cat || r.category || "Custom"), score,
     priority: ["high", "med", "low"].includes(r.priority) ? r.priority : "med",
-    comment: String(r.comment || ""), researchNote: String(r.researchNote || ""), recommendedFix: String(r.recommendedFix || "") };
+    comment: String(r.comment || ""), researchNote: String(r.researchNote || ""), recommendedFix: String(r.recommendedFix || ""),
+    criterionId: String(r.criterionId || ""), stepId: String(r.stepId || ""), stepName: String(r.stepName || "") };
 }
 function normalizeAnnotation(a) {
   if (!a || typeof a !== "object") return null;
@@ -684,6 +865,13 @@ function normalizeEvaluation(e) {
     currentNames: arr(e.currentNames).map(String), proposedNames: arr(e.proposedNames).map(String),
     annotations: arr(e.annotations).map(normalizeAnnotation).filter(Boolean),
     supportingDocs: arr(e.supportingDocs).filter(d => d && typeof d === "object"),
+    evalType: e.evalType === "journey" ? "journey" : "screen",
+    journeySteps: arr(e.journeySteps).filter(x => x && typeof x === "object").map((x, i) => ({
+      id: String(x.id || ("step-" + (i + 1))), name: String(x.name || ("Step " + (i + 1))),
+      emotion: JOURNEY_EMOTIONS.includes(x.emotion) ? x.emotion : "",
+      // Optional event-trigger placement: where the trigger sits when the
+      // user interaction starts and when it completes on this step.
+      eventStart: String(x.eventStart || ""), eventComplete: String(x.eventComplete || "") })),
     agenda: arr(e.agenda) };
   if (!out.id || typeof out.id !== "string") out.id = "eval-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
   return out;
@@ -719,7 +907,7 @@ let currentNames = [];
 let proposedNames = [];
 let supportingDocs = [];
 let annotations = [];
-function pinScore(a) { const ids = Array.isArray(a.criterionIds) ? a.criterionIds : [a.criterionIds || a.criterionId].filter(Boolean); const sc = ids.map(id => (currentScores[id] || {}).score || ""); return sc.includes("fail") ? "fail" : sc.includes("mixed") ? "mixed" : sc.includes("pass") ? "pass" : (a.score || ""); }
+function pinScore(a) { const ids = Array.isArray(a.criterionIds) ? a.criterionIds : [a.criterionIds || a.criterionId].filter(Boolean); const sc = ids.map(id => (currentScores[id] || currentScores[String(id).replace("@", "::")] || {}).score || ""); return sc.includes("fail") ? "fail" : sc.includes("mixed") ? "mixed" : sc.includes("pass") ? "pass" : (a.score || ""); }
 function pinPos(v) { const n = Number(v); return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0; }
 
 function formatDate(ts) {
@@ -763,7 +951,7 @@ function storedDraft() {
 }
 function draftHasContent(d) {
   return !!(d && typeof d === "object" && (d.project || d.notes || d.recommendation || d.nextReview || d.reviewer || d.designVersion ||
-    (d.selected || []).length || (d.screenshots || []).length ||
+    (d.selected || []).length || (d.screenshots || []).length || d.evalType === "journey" ||
     (d.proposed || []).length || (d.supportingDocs || []).length));
 }
 function updateEvalState() {
@@ -899,15 +1087,14 @@ function customCriterionDialog() {
 let draftTimer = null;
 function collectDraft() {
   const val = id => (document.getElementById(id) || {}).value || "";
-  const fields = {};
-  selected.forEach(c => {
-    fields[c.id] = { comment: val("comment-" + c.id), fix: val("fix-" + c.id), research: val("research-" + c.id) };
-  });
+  captureScoreFields();
+  const fields = { ...scoreFields };
   return {
     project: val("project-name"), notes: val("project-notes"), recommendation: val("recommendation"),
     reviewer: val("reviewer"), designVersion: val("design-version"),
     nextReview: val("next-review"), selected, currentScores, fields, supportingDocs,
     screenshots: currentScreenshots, proposed: proposedScreenshots, currentNames, proposedNames, annotations,
+    evalType, journeySteps: JSON.parse(JSON.stringify(journeySteps)), activeJourneyStepId,
     scoringStarted: !document.getElementById("scoring-area").classList.contains("hidden")
   };
 }
@@ -943,8 +1130,14 @@ function restoreDraft() {
   set("project-name", d.project); set("project-notes", d.notes);
   set("recommendation", d.recommendation); set("next-review", d.nextReview); set("reviewer", d.reviewer); set("design-version", d.designVersion);
   selected = d.selected || []; currentScores = d.currentScores || {};
+  evalType = d.evalType === "journey" ? "journey" : "screen";
+  journeySteps = Array.isArray(d.journeySteps) ? d.journeySteps : [];
+  activeJourneyStepId = d.activeJourneyStepId || "";
+  scoreFields = d.fields || {};
   supportingDocs = d.supportingDocs || [];
   currentScreenshots = d.screenshots || []; proposedScreenshots = d.proposed || []; currentNames = d.currentNames || []; proposedNames = d.proposedNames || []; annotations = JSON.parse(JSON.stringify(d.annotations || []));
+  ensureJourneySteps(); setEvalType(evalType);
+  renderScreenshotPreviews(); renderProposedPreviews();
   renderSelected(); renderCriteriaSelector(); renderDocsList();
   window._draftFields = d.fields || {};
   if (d.scoringStarted && selected.length) {
@@ -975,9 +1168,12 @@ function updateStartBar() {
     .map(n => `<option value="${escapeHTML(n)}">`).join("");
 }
 function clearForm() {
+  evalType = "screen"; journeySteps = []; activeJourneyStepId = ""; scoreFields = {};
   annotations = [];
   selected = [];
   currentScores = {};
+  scoreFields = {};
+  evalType = "screen"; journeySteps = []; activeJourneyStepId = ""; setEvalType("screen");
   currentScreenshots = [];
   proposedScreenshots = [];
   currentNames = [];
@@ -998,6 +1194,7 @@ function clearForm() {
   document.getElementById("scoring-area").classList.add("hidden");
   document.getElementById("agenda-area").classList.add("hidden");
   document.getElementById("start-bar").classList.remove("hidden");
+  setEvalType("screen");
   renderSelected();
   renderCriteriaSelector();
   updateEvalState();
@@ -1087,6 +1284,7 @@ function addScreenshot(kind, dataUrl) {
     if (list.includes(out)) { showToast("That screenshot is already added"); return; }
     list.push(out);
     (kind === "proposed" ? proposedNames : currentNames).push("");
+    if (kind === "current") ensureJourneySteps();
     if (kind === "proposed") renderProposedPreviews(); else renderScreenshotPreviews();
     saveDraftSoon();
   });
@@ -1106,6 +1304,7 @@ function moveScreenshot(kind, i, dir) {
   if (to < 0 || to >= list.length) return;
   [list[i], list[to]] = [list[to], list[i]];
   [names[i], names[to]] = [names[to] || "", names[i] || ""];
+  if (kind === "current" && journeySteps[i] && journeySteps[to]) [journeySteps[i], journeySteps[to]] = [journeySteps[to], journeySteps[i]];
   remapPins(kind, i, to);
   if (kind === "proposed") renderProposedPreviews(); else renderScreenshotPreviews();
   saveDraftSoon();
@@ -1122,11 +1321,12 @@ function removeScreenshot(kind, i) {
   annotations = annotations.filter(a => !(a.kind === kind && a.index === i));
   annotations.forEach(a => { if (a.kind === kind && a.index > i) a.index--; });
   if (kind === "proposed") { proposedScreenshots.splice(i, 1); proposedNames.splice(i, 1); renderProposedPreviews(); }
-  else { currentScreenshots.splice(i, 1); currentNames.splice(i, 1); renderScreenshotPreviews(); }
+  else { currentScreenshots.splice(i, 1); currentNames.splice(i, 1); journeySteps.splice(i, 1); ensureJourneySteps(); renderScreenshotPreviews(); }
   saveDraftSoon();
 }
 function setStepName(kind, i, value) {
   (kind === "proposed" ? proposedNames : currentNames)[i] = value.trim();
+  if (kind === "current") { ensureJourneySteps(); if (journeySteps[i]) journeySteps[i].name = value.trim() || ("Step " + (i + 1)); renderJourneyStrip(); }
   saveDraftSoon();
 }
 let lightboxState = null;
@@ -1152,7 +1352,7 @@ async function addAnnotation(kind, index, x, y) {
   wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
     <p><b>Add pin</b></p>
     <label class="field-label">Criterion</label>
-    <div id="pin-criteria" style="max-height:180px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:10px;">${selected.map(c => `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 4px;font-size:14px;"><input type="checkbox" value="${escapeHTML(c.id)}" style="margin-top:3px;">${escapeHTML(c.title)}</label>`).join("")}</div>
+    <div id="pin-criteria" style="max-height:180px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:10px;">${selected.map(c => { const step = isJourney() && kind === "current" ? journeySteps[index] : null; const value = step ? c.id + "@" + step.id : c.id; return `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 4px;font-size:14px;"><input type="checkbox" value="${escapeHTML(value)}" style="margin-top:3px;">${escapeHTML(c.title)}${step ? " · " + escapeHTML(step.name) : ""}</label>`; }).join("")}</div>
     <label class="field-label">Note</label>
     <input type="text" id="pin-note" placeholder="What is the issue here?" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;">
     <div class="modal-actions"><button class="secondary" data-act="cancel">Cancel</button><button class="primary" data-act="ok">Add pin</button></div></div>`;
@@ -1168,8 +1368,8 @@ async function addAnnotation(kind, index, x, y) {
     });
   });
   if (!result) return;
-  const cs = selected.filter(c => result.ids.includes(c.id));
-  const scores = result.ids.map(id => (currentScores[id] || {}).score || "");
+  const cs = selected.filter(c => result.ids.some(id => id === c.id || id.startsWith(c.id + "@")));
+  const scores = result.ids.map(id => (currentScores[id] || currentScores[String(id).replace("@", "::")] || {}).score || "");
   const worst = scores.includes("fail") ? "fail" : scores.includes("mixed") ? "mixed" : scores.includes("pass") ? "pass" : "";
   annotations.push({ kind, index, x, y, criterionId: result.ids[0], criterionIds: result.ids, title: cs.map(c => c.title).join(", "), note: result.note, score: worst });
   saveDraftSoon(); renderLightbox();
@@ -1269,6 +1469,7 @@ function attachThumbDrag(el, kind) {
           const to = Number(over.dataset.index);
           const [item] = list.splice(from, 1); list.splice(to, 0, item);
           const [nm] = names.splice(from, 1); names.splice(to, 0, nm || "");
+          if (kind === "current" && journeySteps.length) { const [st] = journeySteps.splice(from, 1); if (st) journeySteps.splice(to, 0, st); }
           remapPins(kind, from, to);
           if (to > from) over.after(thumb); else over.before(thumb);
           from = to;
@@ -1324,7 +1525,7 @@ function previewScreenshots(event) {
   });
 }
 
-function renderScreenshotPreviews() { renderThumbGrid("screenshot-preview", "current-count", "current", currentScreenshots, "screenshot"); }
+function renderScreenshotPreviews() { renderThumbGrid("screenshot-preview", "current-count", "current", currentScreenshots, "screenshot"); renderJourneyStrip(); }
 
 async function captureScreen() {
   try {
@@ -1515,18 +1716,17 @@ function syncAfterCriteriaChange() {
     else agenda.classList.add("hidden");
   }
 }
-function criterionFields(c) {
-  const val = id => (document.getElementById(id) || {}).value || "";
-  const saved = (window._draftFields || {})[c.id] || {};
-  return {
-    comment: val("comment-" + c.id) || saved.comment || "",
-    fix: val("fix-" + c.id) || saved.fix || "",
-    research: val("research-" + c.id) || saved.research || ""
-  };
+function criterionFields(c, key) {
+  captureScoreFields();
+  const k = key || c.id;
+  return scoreFields[k] || (window._draftFields || {})[k] || { comment: "", fix: "", research: "" };
 }
 function criterionHasContent(c) {
-  const f = criterionFields(c);
-  return !!(currentScores[c.id]?.score || f.comment.trim() || f.fix.trim() || f.research.trim());
+  const items = allScoringItems().filter(item => item.criterion.id === c.id);
+  return items.some(item => {
+    const f = criterionFields(c, item.key);
+    return !!(currentScores[item.key]?.score || (f.comment || "").trim() || (f.fix || "").trim() || (f.research || "").trim());
+  });
 }
 function showUndoToast(message, onUndo) {
   document.querySelectorAll(".toast").forEach(t => t.remove());
@@ -1552,17 +1752,23 @@ async function removeCriteria(criteria) {
       "Remove", true);
     if (!ok) { renderSelected(); renderCriteriaSelector(); renderLibrary(); return false; }
   }
-  const snapshot = removing.map(c => ({
-    criterion: { ...c },
-    index: selected.findIndex(x => x.id === c.id),
-    score: currentScores[c.id] ? { ...currentScores[c.id] } : null,
-    fields: criterionFields(c)
-  }));
+  captureScoreFields();
+  const snapshot = removing.map(c => {
+    const items = allScoringItems().filter(item => item.criterion.id === c.id);
+    return {
+      criterion: { ...c },
+      index: selected.findIndex(x => x.id === c.id),
+      scores: Object.fromEntries(items.filter(item => currentScores[item.key]).map(item => [item.key, { ...currentScores[item.key] }])),
+      fieldsByKey: Object.fromEntries(items.map(item => [item.key, criterionFields(c, item.key)])),
+      score: currentScores[c.id] ? { ...currentScores[c.id] } : null,
+      fields: criterionFields(c)
+    };
+  });
   window._removedCriteria = window._removedCriteria || {};
   snapshot.forEach(item => { window._removedCriteria[item.criterion.id] = item; });
   const ids = new Set(removing.map(c => c.id));
   selected = selected.filter(x => !ids.has(x.id));
-  ids.forEach(id => delete currentScores[id]);
+  Object.keys(currentScores).forEach(key => { if (ids.has(key) || ids.has(key.split("::")[1])) delete currentScores[key]; });
   renderSelected(); renderCriteriaSelector(); renderLibrary();
   syncAfterCriteriaChange();
   saveDraftSoon();
@@ -1579,9 +1785,12 @@ function restoreRemovedCriteria(snapshot) {
       selected.splice(Math.min(item.index, selected.length), 0, { ...item.criterion });
     }
     if (item.score) currentScores[item.criterion.id] = { ...item.score };
+    Object.entries(item.scores || {}).forEach(([key, score]) => { currentScores[key] = { ...score }; });
+    Object.assign(restoredFields, item.fieldsByKey || {});
     restoredFields[item.criterion.id] = item.fields;
     if (window._removedCriteria) delete window._removedCriteria[item.criterion.id];
   });
+  scoreFields = { ...scoreFields, ...restoredFields };
   window._draftFields = { ...currentFields, ...restoredFields };
   renderSelected(); renderCriteriaSelector(); renderLibrary();
   const scoring = document.getElementById("scoring-area");
@@ -1831,14 +2040,38 @@ function startScoring(restoring = false) {
   const project = document.getElementById("project-name").value.trim();
   if (!project) { showToast("Add a project / flow name first"); document.getElementById("project-name").focus(); return; }
   if (!selected.length) { showToast("Select at least one criterion"); return; }
+  if (isJourney()) {
+    ensureJourneySteps();
+    if (!journeySteps.length) { showToast("Upload journey screens in order first"); return; }
+  }
+  captureScoreFields();
+  const items = scoringItems();
+  const step = activeStep();
+  const journeyHead = isJourney() ? `
+    ${journeyStripHTML(journeySteps, currentScreenshots, activeJourneyStepId, { title: "Journey", sub: "tap a step to score it" })}
+    <div class="emotion-row" role="group" aria-label="Journey section">
+      <button type="button" id="journey-whole-btn" class="${activeJourneyStepId === "journey" ? "on" : ""}" aria-pressed="${activeJourneyStepId === "journey"}">Whole journey</button>
+    </div>
+    ${step ? `<div class="muted" style="font-size:13px; font-weight:700;">Step ${journeySteps.indexOf(step) + 1} · ${escapeHTML(step.name)} — how does the user feel?</div>
+    <div class="emotion-row" role="group" aria-label="Emotion for ${escapeHTML(step.name)}">
+      ${JOURNEY_EMOTIONS.map(emotion => `<button type="button" data-emotion="${emotion}" class="${step.emotion === emotion ? "on" : ""}" aria-pressed="${step.emotion === emotion}">${emotion}</button>`).join("")}
+    </div>
+    <div class="muted" style="font-size:13px; font-weight:700; margin-top:8px;">Event triggers — where should each trigger be placed on this step?</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px;">
+      <div><label class="field-label" for="step-event-start">Trigger at interaction start (optional)</label>
+      <input type="text" id="step-event-start" placeholder="e.g. verify_start · on tap Continue" value="${escapeHTML(step.eventStart || "")}"></div>
+      <div><label class="field-label" for="step-event-complete">Trigger at interaction complete (optional)</label>
+      <input type="text" id="step-event-complete" placeholder="e.g. verify_complete · on success" value="${escapeHTML(step.eventComplete || "")}"></div>
+    </div>` : `<div class="muted" style="font-size:13px; font-weight:700;">Whole journey — pain points and emotional arc</div>`}` : "";
   const area = document.getElementById("scoring-area");
   area.classList.remove("hidden");
   area.innerHTML = `
     <h3 style="margin-top:20px;">Scoring — ${escapeHTML(project)}</h3>
     <p class="muted" style="font-size:13px; line-height:1.6;"><b>Pass</b> = verified fixed, final gate. <b>Fail</b> = action required. <b>Mixed</b> = need reviewer decision: describe the problem, then write a fix for action or say why it is accepted. Pass with comment goes to For consideration.</p>
+    ${journeyHead}
     <div class="card">
-      ${selected.map(c => `
-        <div class="eval-row" data-id="${escapeHTML(c.id)}">
+      ${items.map(item => { const c = item.criterion; const key = item.key; return `
+        <div class="eval-row" data-id="${escapeHTML(key)}" data-criterion-id="${escapeHTML(c.id)}" data-step-id="${escapeHTML(item.stepId)}">
           <b>${escapeHTML(c.title)}</b>
           <div class="muted">${descHTML(c.desc || "")}</div>${GUIDES[c.id] ? `<div class="muted" style="font-size:12px; margin-top:4px;">${escapeHTML(GUIDES[c.id])}</div>` : ""}
           <div class="score-btns">
@@ -1846,10 +2079,10 @@ function startScoring(restoring = false) {
             <button class="fail" onclick="setScore(this.closest('.eval-row').dataset.id,'fail', this)">Fail</button>
             <button class="mixed" onclick="setScore(this.closest('.eval-row').dataset.id,'mixed', this)">Mixed</button>
           </div>
-          <div class="mixed-decision hidden" id="mixed-decision-${escapeHTML(c.id)}">
+          <div class="mixed-decision hidden" id="mixed-decision-${escapeHTML(key)}">
             <span class="md-label">Mixed — need reviewer decision</span>
-            <button type="button" data-md="fix" onclick="mixedDecision('${escapeHTML(c.id)}','fix')">Fix required</button>
-            <button type="button" data-md="accept" onclick="mixedDecision('${escapeHTML(c.id)}','accept')">Accept with reason</button>
+            <button type="button" data-md="fix" onclick="mixedDecision('${escapeHTML(key)}','fix')">Fix required</button>
+            <button type="button" data-md="accept" onclick="mixedDecision('${escapeHTML(key)}','accept')">Accept with reason</button>
           </div>
           <div class="priority-row">
             <span class="priority-label">Priority</span>
@@ -1859,26 +2092,42 @@ function startScoring(restoring = false) {
               <button type="button" data-priority="low" onclick="setPriority(this.closest('.eval-row').dataset.id,'low',this)">Low</button>
             </div>
           </div>
-          <label class="field-label" id="comment-label-${escapeHTML(c.id)}" for="comment-${escapeHTML(c.id)}">${commentFieldLabel(currentScores[c.id]?.score)}</label>
-          <textarea placeholder="${commentFieldPlaceholder(currentScores[c.id]?.score)}" rows="2" id="comment-${escapeHTML(c.id)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
-          <div id="fix-wrap-${escapeHTML(c.id)}" class="hidden">
-            <label class="field-label" for="fix-${escapeHTML(c.id)}">Recommended fix</label>
-            <textarea rows="2" id="fix-${escapeHTML(c.id)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
+          <label class="field-label" id="comment-label-${escapeHTML(key)}" for="comment-${escapeHTML(key)}">${commentFieldLabel(currentScores[key]?.score)}</label>
+          <textarea placeholder="${commentFieldPlaceholder(currentScores[key]?.score)}" rows="2" id="comment-${escapeHTML(key)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
+          <div id="fix-wrap-${escapeHTML(key)}" class="hidden">
+            <label class="field-label" for="fix-${escapeHTML(key)}">Recommended fix</label>
+            <textarea rows="2" id="fix-${escapeHTML(key)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
           </div>
-          <button type="button" class="research-toggle" onclick="document.getElementById('research-wrap-${escapeHTML(c.id)}').classList.toggle('hidden')">+ Research note</button>
-          <div id="research-wrap-${escapeHTML(c.id)}" class="hidden">
-            <div class="rich-toolbar">${richToolbarHTML(c.id)}</div>
-            <div class="rich-editor" contenteditable="true" data-placeholder="Research note (optional)" id="rich-${escapeHTML(c.id)}" oninput="syncRich('${escapeHTML(c.id)}')"></div>
-            <textarea id="research-${escapeHTML(c.id)}" class="hidden"></textarea>
+          <button type="button" class="research-toggle" onclick="document.getElementById('research-wrap-${escapeHTML(key)}').classList.toggle('hidden')">+ Research note</button>
+          <div id="research-wrap-${escapeHTML(key)}" class="hidden">
+            <div class="rich-toolbar">${richToolbarHTML(key)}</div>
+            <div class="rich-editor" contenteditable="true" data-placeholder="Research note (optional)" id="rich-${escapeHTML(key)}" oninput="syncRich('${escapeHTML(key)}')"></div>
+            <textarea id="research-${escapeHTML(key)}" class="hidden"></textarea>
           </div>
         </div>
-      `).join("")}
+      `; }).join("")}
     </div>
     <div class="sticky-action-bar">
-      <span class="action-summary" id="score-progress">0 of ${selected.length} scored</span>
+      <span class="action-summary" id="score-progress">0 of ${allScoringItems().length} scored</span>
       <button class="primary" onclick="generateAgenda()">Agenda</button>
     </div>
   `;
+  area.querySelectorAll("[data-journey-step]").forEach(btn =>
+    btn.addEventListener("click", () => setActiveJourneyStep(btn.dataset.journeyStep)));
+  area.querySelector("#journey-whole-btn")?.addEventListener("click", () => setActiveJourneyStep("journey"));
+  area.querySelectorAll("[data-emotion]").forEach(btn =>
+    btn.addEventListener("click", () => setStepEmotion(btn.dataset.emotion)));
+  const eventStart = area.querySelector("#step-event-start");
+  const eventComplete = area.querySelector("#step-event-complete");
+  if (eventStart) eventStart.addEventListener("input", () => { const st = activeStep(); if (st) { st.eventStart = eventStart.value.trim(); saveDraftSoon(); } });
+  if (eventComplete) eventComplete.addEventListener("input", () => { const st = activeStep(); if (st) { st.eventComplete = eventComplete.value.trim(); saveDraftSoon(); } });
+  centreJourneyStrip(area);
+  Object.entries(scoreFields).forEach(([id, f]) => {
+    const setF = (fid, v) => { const el = document.getElementById(fid); if (el && v) el.value = v; };
+    setF("comment-" + id, f.comment); setF("fix-" + id, f.fix); setF("research-" + id, f.research);
+    if (f.research) { const r = document.getElementById("research-wrap-" + id); if (r) r.classList.remove("hidden"); }
+  });
+  loadRichEditors();
   updateScoreProgress();
   if (window._draftFields) {
     Object.entries(window._draftFields).forEach(([id, f]) => {
@@ -1905,43 +2154,33 @@ function startScoring(restoring = false) {
     area.prepend(sugDiv);
   }
 
-  // Restore scores if editing
-  selected.forEach(c => {
-    if (currentScores[c.id]?.score) {
-      const score = currentScores[c.id].score;
-      const btn = document.querySelector(`.eval-row[data-id="${CSS.escape(c.id)}"] button.${score}`);
-      if (btn) btn.classList.add("selected");
-      const fixWrap = document.getElementById("fix-wrap-" + c.id);
-      if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass"); updateMixedChips(c.id); updateCommentField(c.id);
-    }
-    const pr = currentScores[c.id]?.priority || "med";
-    const pbtn = document.querySelector(`.eval-row[data-id="${CSS.escape(c.id)}"] .priority-btns button[data-priority="${pr}"]`);
-    if (pbtn) pbtn.classList.add("selected");
-  });
+  restoreScoreButtons();
 }
 
 function restoreScoreButtons() {
-  selected.forEach(c => {
-    const pr = currentScores[c.id]?.priority || "med";
-    const pbtn = document.querySelector(`.eval-row[data-id="${CSS.escape(c.id)}"] .priority-btns button[data-priority="${pr}"]`);
+  scoringItems().forEach(item => {
+    const key = item.key;
+    const pr = currentScores[key]?.priority || "med";
+    const pbtn = document.querySelector(`.eval-row[data-id="${CSS.escape(key)}"] .priority-btns button[data-priority="${pr}"]`);
     if (pbtn) pbtn.classList.add("selected");
-    const score = currentScores[c.id]?.score;
+    const score = currentScores[key]?.score;
     if (!score) return;
-    const btn = document.querySelector(`.eval-row[data-id="${CSS.escape(c.id)}"] button.${score}`);
+    const btn = document.querySelector(`.eval-row[data-id="${CSS.escape(key)}"] button.${score}`);
     if (btn) btn.classList.add("selected");
-    const fixWrap = document.getElementById("fix-wrap-" + c.id);
-    if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass"); updateMixedChips(c.id); updateCommentField(c.id);
+    const fixWrap = document.getElementById("fix-wrap-" + key);
+    if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass"); updateMixedChips(key); updateCommentField(key);
   });
 }
 function updateScoreProgress() {
   const el = document.getElementById("score-progress");
   if (!el) return;
-  const scored = selected.filter(c => currentScores[c.id]?.score).length;
+  const all = allScoringItems();
+  const scored = all.filter(item => currentScores[item.key]?.score).length;
   const tally = ["fail", "mixed", "pass"].map(k => {
-    const n = selected.filter(c => currentScores[c.id]?.score === k).length;
+    const n = all.filter(item => currentScores[item.key]?.score === k).length;
     return n ? n + " " + k[0].toUpperCase() + k.slice(1) : "";
   }).filter(Boolean).join(" · ");
-  el.textContent = scored + " of " + selected.length + " scored" + (tally ? " · " + tally : "");
+  el.textContent = scored + " of " + all.length + " scored" + (tally ? " · " + tally : "");
 }
 let agendaRefreshTimer = null;
 function refreshAgendaSoon() {
@@ -1997,7 +2236,7 @@ function generateSimpleSuggestions() {
   if (selected.length > 8) {
     suggestions.push("You have selected more than 8 criteria. Consider focusing on 4–6 for a tighter critique.");
   }
-  const unscored = selected.filter(c => !currentScores[c.id]?.score);
+  const unscored = allScoringItems().filter(item => !currentScores[item.key]?.score);
   if (unscored.length) {
     suggestions.push(unscored.length === 1 ? "1 criterion is still unscored." : `${unscored.length} criteria are still unscored.`);
   }
@@ -2012,14 +2251,23 @@ function generateAgenda(scroll = true) {
   const recommendation = recEl ? recEl.value : "";
   const nextReviewEl = document.getElementById("next-review");
   const nextReview = nextReviewEl ? nextReviewEl.value : "";
-  const results = selected.map(c => ({
-    ...c,
-    score: currentScores[c.id]?.score || "unscored",
-    priority: currentScores[c.id]?.priority || "med",
-    comment: document.getElementById("comment-" + c.id)?.value || "",
-    researchNote: document.getElementById("research-" + c.id)?.value || "",
-    recommendedFix: document.getElementById("fix-" + c.id)?.value || ""
-  }));
+  captureScoreFields();
+  const results = allScoringItems().map(item => {
+    const c = item.criterion;
+    const f = scoreFields[item.key] || {};
+    return {
+      ...c,
+      id: isJourney() ? c.id + "@" + item.stepId : c.id,
+      criterionId: c.id,
+      stepId: item.stepId || "",
+      stepName: item.stepName || "",
+      score: currentScores[item.key]?.score || "unscored",
+      priority: currentScores[item.key]?.priority || "med",
+      comment: f.comment || "",
+      researchNote: f.research || "",
+      recommendedFix: f.fix || ""
+    };
+  });
   const unscored = results.filter(r => resultBucket(r) === "unscored");
   const missingFix = results.filter(r => (r.score === "fail" && !hasText(r.recommendedFix)) || resultBucket(r) === "decision");
   window._incomplete = { unscored: unscored.length, missingFix: missingFix.length };
@@ -2043,6 +2291,7 @@ function generateAgenda(scroll = true) {
     ${agenda.length ? agenda.map(item => `
       <div class="agenda-item ${escapeHTML(item.score)}">
         <div class="agenda-item-title">${escapeHTML(item.title)}</div>
+        ${item.stepName ? `<div class="muted">${escapeHTML(item.stepName)}</div>` : ""}
         <div class="agenda-pills">
           <span class="score-badge ${escapeHTML(item.score)}">${escapeHTML(item.score)}</span>
           <span class="priority-badge ${escapeHTML(item.priority || "med")}">${escapeHTML((item.priority || "med").toUpperCase())} priority</span>
@@ -2081,6 +2330,8 @@ function generateAgenda(scroll = true) {
   `;
   if (scroll) area.scrollIntoView({ behavior: "smooth", block: "start" });
   window._pendingEval = {
+    evalType,
+    journeySteps: isJourney() ? JSON.parse(JSON.stringify(ensureJourneySteps())) : [],
     project,
     reviewer: document.getElementById("reviewer")?.value.trim() || "",
     designVersion: document.getElementById("design-version")?.value.trim() || "",
@@ -2088,7 +2339,7 @@ function generateAgenda(scroll = true) {
     recommendation,
     nextReview,
     results, 
-    agenda: agenda.map(item => ({ title: item.title, score: item.score, priority: item.priority, comment: item.comment })),
+    agenda: agenda.map(item => ({ title: item.title, score: item.score, priority: item.priority, comment: item.comment, stepId: item.stepId || "", stepName: item.stepName || "" })),
     date: new Date().toISOString(), 
     screenshots: currentScreenshots.length ? currentScreenshots.slice() : null,
     proposed: proposedScreenshots.length ? proposedScreenshots.slice() : null,
@@ -2141,6 +2392,8 @@ async function saveEvaluationInternal(options = {}) {
   updateHistoryBadge();
   selected = [];
   currentScores = {};
+  scoreFields = {};
+  evalType = "screen"; journeySteps = []; activeJourneyStepId = ""; setEvalType("screen");
   currentScreenshots = [];
   proposedScreenshots = [];
   currentNames = [];
@@ -2207,6 +2460,9 @@ async function editEvaluation(idx) {
   document.getElementById("project-notes").value = e.notes || "";
   document.getElementById("recommendation").value = e.recommendation || "";
   document.getElementById("next-review").value = e.nextReview || ""; document.getElementById("reviewer").value = e.reviewer || ""; document.getElementById("design-version").value = e.designVersion || "";
+  evalType = e.evalType === "journey" ? "journey" : "screen";
+  journeySteps = JSON.parse(JSON.stringify(e.journeySteps || []));
+  activeJourneyStepId = journeySteps[0] ? journeySteps[0].id : "";
   currentScreenshots = e.screenshots || (Array.isArray(e.screenshot) ? e.screenshot : (e.screenshot ? [e.screenshot] : []));
   proposedScreenshots = e.proposed || [];
   currentNames = e.currentNames || [];
@@ -2216,26 +2472,28 @@ async function editEvaluation(idx) {
   renderScreenshotPreviews();
   renderProposedPreviews();
   renderDocsList();
-  selected = e.results.map(r => ({ id: r.id, title: r.title, desc: r.desc || "", cat: r.cat || "Custom" }));
+  const seenCriteria = new Set();
+  selected = e.results.filter(r => {
+    const cid = r.criterionId || String(r.id || "").split("@")[0];
+    if (JOURNEY_CRITERIA.some(c => c.id === cid) || seenCriteria.has(cid)) return false;
+    seenCriteria.add(cid); return true;
+  }).map(r => ({ id: r.criterionId || String(r.id || "").split("@")[0], title: r.title, desc: r.desc || "", cat: r.cat || "Custom" }));
   currentScores = {};
+  scoreFields = {};
   e.results.forEach(r => {
-    currentScores[r.id] = { ...(r.score && r.score !== "unscored" ? { score: r.score } : {}), priority: r.priority || "med" };
+    const cid = r.criterionId || String(r.id || "").split("@")[0];
+    const key = evalType === "journey" ? (r.stepId || "journey") + "::" + cid : r.id;
+    currentScores[key] = { ...(r.score && r.score !== "unscored" ? { score: r.score } : {}), priority: r.priority || "med" };
+    scoreFields[key] = { comment: r.comment || "", fix: r.recommendedFix || "", research: r.researchNote || "" };
   });
+  ensureJourneySteps(); setEvalType(evalType);
   ensureEvaluationId(e); window._editingId = e.id;
   showView("eval");
   updateEvalState();
   renderSelected();
   // Pre-fill scoring area if we already have scores
   if (Object.keys(currentScores).length) {
-    startScoring();
-    e.results.forEach(r => {
-      const ta = document.getElementById("comment-" + r.id);
-      if (ta && r.comment) ta.value = r.comment;
-      const fix = document.getElementById("fix-" + r.id);
-      if (fix) fix.value = r.recommendedFix || "";
-      const rn = document.getElementById("research-" + r.id);
-      if (rn && r.researchNote) rn.value = r.researchNote;
-    });
+    startScoring(true);
     // Show agenda if it existed
     if (e.agenda && e.agenda.length) {
       generateAgenda();
@@ -2539,6 +2797,7 @@ function generateReport() {
         <span class="priority-tag ${escapeHTML(item.priority || "med")}">${escapeHTML((item.priority || "med").toUpperCase())} priority</span>
         ${isDss(item) ? '<span class="a11y-tag">Accessibility · compliance</span>' : ""}
       </div>
+      ${item.stepName ? `<div class="journey-group-head">${escapeHTML(item.stepName)}</div>` : ""}
       <h3 class="issue-name">${criterionNameHTML(item)}</h3>
       ${rows}
     </li>`;
@@ -2575,6 +2834,13 @@ function generateReport() {
   const metaHTML = [stamp ? escapeHTML(stamp) : "", e.reviewer ? "Reviewer " + escapeHTML(e.reviewer) : "", e.designVersion ? linkifyText(e.designVersion) : ""].filter(Boolean).join(" · ");
   const nextBody = priority.length ? "Pass only when the top issues are verified fixed." : "Re-check the same criteria to confirm it stays ready.";
   const docs = e.supportingDocs && e.supportingDocs.length ? e.supportingDocs : [];
+  const isJourneyReport = e.evalType === "journey" && (e.journeySteps || []).length;
+  const firstIssueStep = isJourneyReport
+    ? (priority.find(item => e.journeySteps.some(step => step.id === item.stepId)) || {}).stepId
+    : "";
+  const journeyStripReport = isJourneyReport
+    ? journeyStripHTML(e.journeySteps, currentShots, firstIssueStep || e.journeySteps[0].id, { title: "Journey", sub: "pain points + emotion" }) : "";
+  const stepLabel = item => item.stepName ? `<div class="journey-group-head">${escapeHTML(item.stepName)}</div>` : "";
   const evidence = (() => {
     const rankPin = { fail: 0, mixed: 1, pass: 2 };
     const pins = (e.annotations || []).filter(a => pinShotList(a)[pinIndex(a)])
@@ -2600,7 +2866,40 @@ function generateReport() {
     const shotPins = linked.filter(a => pinKind(a) === pinKind(first) && pinIndex(a) === pinIndex(first));
     return `<figure class="present-figure"><span class="present-shot"><img src="${escapeHTML(list[pinIndex(first)])}" alt="${escapeHTML(names[pinIndex(first)] || "Evidence screenshot")}" draggable="false">${shotPins.map(reportPinHTML).join("")}</span>${shotPins.map((a, n) => `<figcaption><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</figcaption>`).join("")}</figure>`;
   }
-  const presentTotal = priority.length + 1;
+  const presentStepSlides = isJourneyReport ? e.journeySteps.map((step, stepIndex) => {
+      const stepItems = priority.filter(item => item.stepId === step.id);
+      const shot = currentShots[stepIndex];
+      const shotPins = (e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === stepIndex);
+      return `<section class="present-slide" aria-label="Step ${stepIndex + 1}: ${escapeHTML(step.name)}">
+        <p class="present-eyebrow">Step ${stepIndex + 1} / ${e.journeySteps.length}${step.emotion ? " · " + escapeHTML(step.emotion) : ""}${step.eventStart || step.eventComplete ? " · Triggers: " + escapeHTML(step.eventStart || "interaction start") + " → " + escapeHTML(step.eventComplete || "interaction complete") : ""}</p>
+        <h2 class="present-title">${escapeHTML(step.name)}</h2>
+        ${shot ? `<figure class="present-figure"><span class="present-shot"><img src="${escapeHTML(shot)}" alt="${escapeHTML(step.name)}" draggable="false">${shotPins.map(reportPinHTML).join("")}</span>${shotPins.map((a, n) => `<figcaption><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</figcaption>`).join("")}</figure>` : ""}
+        ${stepItems.length ? stepItems.map(item => {
+          const problem = problemHTML(item) || (resultBucket(item) === "decision" ? "Needs reviewer decision." : "No problem recorded.");
+          const fix = String(item.recommendedFix || "").trim();
+          return `<div class="present-finding-head">${pillHTML(item.score)}</div>
+            <h3 class="present-title" style="font-size:24px;">${criterionNameHTML(item)}</h3>
+            <div class="present-rows"><p><strong>Problem</strong><br>${problem}</p>${fix ? `<p><strong>Fix</strong><br>${escapeHTML(item.recommendedFix)}</p>` : ""}</div>`;
+        }).join("") : `<p class="present-recommendation">No issues on this step.</p>`}
+      </section>`;
+    }).join("") + (() => {
+      const whole = priority.filter(item => item.stepId === "journey");
+      if (!whole.length) return "";
+      return `<section class="present-slide" aria-label="Whole journey">
+        <p class="present-eyebrow">Whole journey</p>
+        <h2 class="present-title">Pain points + emotional arc</h2>
+        ${whole.map(item => {
+          const problem = problemHTML(item) || (resultBucket(item) === "decision" ? "Needs reviewer decision." : "No problem recorded.");
+          const fix = String(item.recommendedFix || "").trim();
+          return `<div class="present-finding-head">${pillHTML(item.score)}</div>
+            <h3 class="present-title" style="font-size:24px;">${criterionNameHTML(item)}</h3>
+            <div class="present-rows"><p><strong>Problem</strong><br>${problem}</p>${fix ? `<p><strong>Fix</strong><br>${escapeHTML(item.recommendedFix)}</p>` : ""}</div>`;
+        }).join("")}
+      </section>`;
+    })() : "";
+  const presentTotal = isJourneyReport
+    ? 1 + e.journeySteps.length + (priority.some(item => item.stepId === "journey") ? 1 : 0)
+    : priority.length + 1;
   const presentSlides = `
     <section class="present-slide present-verdict" aria-label="Verdict slide">
       <p class="present-eyebrow">Verdict · ${escapeHTML(e.project || "Untitled")}</p>
@@ -2614,7 +2913,7 @@ function generateReport() {
       ${recommendation ? `<p class="present-recommendation"><strong>Recommendation</strong><br>${escapeHTML(recommendation)}</p>` : ""}
       <p class="present-next">Next review · ${reviewDate ? escapeHTML(reviewDate) : "not set"}<br><span>${nextBody}</span></p>
     </section>
-    ${priority.map(item => {
+    ${isJourneyReport ? presentStepSlides : priority.map(item => {
       const problem = problemHTML(item);
       const fix = String(item.recommendedFix || "").trim();
       const problemLine = problem || (resultBucket(item) === "decision" ? "Needs reviewer decision." : "No problem recorded.");
@@ -2741,7 +3040,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
   #verdict-view .c-pass { color: #047857; }
   #verdict-view h2 { font-size: 18px; margin: 20px 0 4px; }
   .verdict-note { margin: 16px 0 0; color: var(--text-2); }
-  .verdict-evidence { margin: 16px 0 0; background: linear-gradient(160deg, #CCFBF1, #F0FDF9); border-radius: 16px; padding: 16px; }
+  .verdict-evidence { margin: 16px 0 0; background: linear-gradient(135deg, #5EEAD4 0%, #99F6E4 38%, #CCFBF1 72%, #F0FDF9 100%); border-radius: 16px; padding: 16px; }
   #verdict-view .verdict-evidence h2 { margin: 0; }
   .evidence-sub { margin: 2px 0 12px; font-size: 13px; color: var(--text-2); }
   .verdict-evidence figure { margin: 0; text-align: center; min-width: 0; max-width: 100%; }
@@ -2749,9 +3048,9 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
   .verdict-evidence figcaption { font-size: 13px; color: var(--text-2); margin-top: 8px; text-align: left; min-width: 0; max-width: 100%; }
   .top-issue { display: grid; grid-template-columns: 68px minmax(0, 1fr); column-gap: 12px; align-items: start; padding: 14px 0; border-top: 1px solid #F1F5F9; font-size: 14px; }
   .top-issue-body { min-width: 0; }
-  .top-issue-title { display: block; font-size: 19px; line-height: 1.25; font-weight: 800; color: #0B1F3A; text-decoration: none; overflow-wrap: anywhere; }
+  .top-issue-title { display: block; font-size: 19px; line-height: 1.3; font-weight: 800; color: #0B1F3A; text-decoration: none; overflow-wrap: anywhere; }
   .top-issue-title:hover { color: #0F766E; text-decoration: underline; }
-  .top-issue .pill { justify-content: center; width: 68px; min-height: 28px; margin-top: 1px; padding: 3px 8px; }
+  .top-issue .pill { justify-content: center; width: 68px; height: 28px; min-height: 28px; margin-top: -2px; padding: 3px 8px; line-height: 1; }
   .top-issue .pill svg { display: none; }
   .top-issue .pill.fail { background: #DC2626; color: #FFFFFF; }
   .top-issue .pill.mixed { background: #F59E0B; color: #451A03; }
@@ -2796,6 +3095,24 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
     .report-pin, .report-pin-caption, .top-issue, .issue { transition: none; }
     .evidence-loupe { transition: none; }
   }
+  .journey-card { background: linear-gradient(135deg, #5EEAD4 0%, #99F6E4 38%, #CCFBF1 72%, #F0FDF9 100%); border-radius: 16px; padding: 14px; margin: 16px 0 0; }
+  .journey-card-title { font-size: 16px; font-weight: 800; color: #0B1F3A; }
+  .journey-card-sub { color: #334155; font-size: 13px; margin: 2px 0 10px; }
+  .journey-strip { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 6px; scrollbar-width: none; padding: 2px 6px 4px; }
+  .journey-strip::-webkit-scrollbar { display: none; }
+  .journey-strip.fit { overflow-x: visible; }
+  .journey-step { flex: 1 1 0; min-width: 0; border: 0; background: none; padding: 0; font: inherit; cursor: default; scroll-snap-align: center; text-align: center; }
+  .journey-strip.scroll .journey-step { flex: 0 0 min(76px, calc((100% - 24px) / 4)); }
+  .journey-step-shot { display: grid; height: 96px; border-radius: 12px; background: #FFFFFF; overflow: hidden; place-items: center; color: var(--text-2); font-size: 12px; font-weight: 700; }
+  .journey-step-shot img { width: 100%; height: 100%; max-height: none; object-fit: cover; display: block; margin: 0; border-radius: 0; }
+  .journey-step.on .journey-step-shot { outline: 3px solid #0F766E; outline-offset: -3px; }
+  .journey-step-name { display: block; font-size: 12px; line-height: 1.3; font-weight: 700; color: #0B1F3A; margin-top: 6px; overflow-wrap: anywhere; }
+  .journey-step-emotion { display: block; min-height: 15px; font-size: 11px; line-height: 1.35; color: #334155; }
+  .journey-progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: #475569; font-size: 12px; font-weight: 700; }
+  .journey-dots { display: flex; gap: 5px; align-items: center; }
+  .journey-dots span { width: 6px; height: 6px; border-radius: 999px; background: rgba(15,118,110,.28); }
+  .journey-dots span.on { width: 18px; background: #0F766E; }
+  .journey-group-head { font-size: 14px; font-weight: 800; color: #0F766E; margin: 14px 0 2px; }
   .next-card { background: #0B1F3A; color: #FFFFFF; border-radius: 16px; padding: 16px; margin-top: 16px; }
   .next-card .next-title { margin: 0; font-size: 16px; font-weight: 800; color: #FFFFFF; }
   .next-card p { margin: 4px 0 0; font-size: 14px; color: #CBD5E1; }
@@ -2949,12 +3266,14 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
       <div class="tile"><span class="num c-mixed">${mixed.length}</span><span class="lbl">Mixed</span></div>
       <div class="tile"><span class="num c-pass">${passes.length}</span><span class="lbl">Pass</span></div>
     </div>
+    ${journeyStripReport}
     ${evidence}
-    ${priority.length ? `<h2>Top issues</h2>${priority.slice(0, 3).map(item => {
+    ${priority.length ? `<h2>Top issues</h2>${priority.slice(0, 3).map((item, itemIndex, topItems) => {
       const problem = problemHTML(item);
       const fix = String(item.recommendedFix || "").trim();
       const problemLine = problem || (resultBucket(item) === "decision" ? "Needs reviewer decision." : "No problem recorded.");
-      return `<div class="top-issue${linkedPinIds.has(String(item.id)) ? " has-pin" : ""}" data-criterion-id="${escapeHTML(item.id)}" data-issue-id="${item._issueId}" onclick="return pulseVerdictIssue(event,this)">${pillHTML(item.score)}<div class="top-issue-body"><a class="top-issue-link top-issue-title" href="#${item._issueId}">${escapeHTML(item.title)}</a><p>Problem: ${problemLine}</p>${fix ? `<p>Fix: ${escapeHTML(item.recommendedFix)}</p>` : ""}</div></div>`;
+      const groupHead = isJourneyReport && item.stepName && (itemIndex === 0 || topItems[itemIndex - 1].stepName !== item.stepName) ? stepLabel(item) : "";
+      return groupHead + `<div class="top-issue${linkedPinIds.has(String(item.id)) ? " has-pin" : ""}" data-criterion-id="${escapeHTML(item.id)}" data-issue-id="${item._issueId}" onclick="return pulseVerdictIssue(event,this)">${pillHTML(item.score)}<div class="top-issue-body"><a class="top-issue-link top-issue-title" href="#${item._issueId}">${escapeHTML(item.title)}</a><p>Problem: ${problemLine}</p>${fix ? `<p>Fix: ${escapeHTML(item.recommendedFix)}</p>` : ""}</div></div>`;
     }).join("")}` : `<p class="verdict-note">${escapeHTML(verdictText(fails.length, mixedAction.length, mixedDecision.length))}</p>`}
     ${recommendation ? `<h2>Recommendation</h2><p>${escapeHTML(recommendation)}</p>` : ""}
     <div class="next-card"><p class="next-title">Next review · ${reviewDate ? escapeHTML(reviewDate) : "not set"}</p><p>${nextBody}</p></div>
@@ -3038,6 +3357,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
   </main>
 </div>
 ${presentationHTML}
+<script>document.querySelectorAll("[data-journey-strip].scroll .journey-step.on").forEach(function(el){var strip=el.closest("[data-journey-strip]");if(!strip)return;var sr=strip.getBoundingClientRect(),er=el.getBoundingClientRect();var pitch=el.clientWidth+8,max=Math.max(0,strip.scrollWidth-strip.clientWidth);strip.scrollLeft=Math.min(max,Math.max(0,Math.round((strip.scrollLeft+(er.left+er.width/2)-(sr.left+strip.clientWidth/2))/pitch)*pitch));});<\/script>
 <script>
 var DOCS = ${JSON.stringify(docs.map(d => ({ name: d.name, type: d.type || "", data: d.data || "" }))).replace(/</g, "\\u003c")};
 var FOCUS_ISSUE_ID = document.body.dataset.focusIssue || "";
@@ -4108,8 +4428,11 @@ function historyFindingsHTML(e, idx) {
     ((prRank[a.r.priority || "med"] ?? 1) - (prRank[b.r.priority || "med"] ?? 1)) || (a.i - b.i)).map(x => x.r);
   const badge = score => `<span class="score-badge ${["pass","fail","mixed"].includes(score) ? score : "unscored"}">${["pass","fail","mixed"].includes(score) ? escapeHTML(score[0].toUpperCase() + score.slice(1)) : "Unscored"}</span>`;
   const gradient = historyGradientEvidence(e, idx);
-  if (!sorted.length) return gradient.html + `<p class="muted" style="margin:4px 0 10px;">No findings recorded yet.</p>`;
-  return gradient.html + sorted.map(r => {
+  const firstFindingStep = (sorted.find(r => (e.journeySteps || []).some(step => step.id === r.stepId)) || {}).stepId;
+  const journey = e.evalType === "journey" && (e.journeySteps || []).length
+    ? journeyStripHTML(e.journeySteps, e.screenshots || [], firstFindingStep || e.journeySteps[0].id, { title: "Journey", sub: "pain points + emotion" }) : "";
+  if (!sorted.length) return (journey || gradient.html) + `<p class="muted" style="margin:4px 0 10px;">No findings recorded yet.</p>`;
+  return (journey || gradient.html) + sorted.map(r => {
     const bucket = resultBucket(r);
     const isProblem = r.score === "fail" || r.score === "mixed";
     const comment = String(r.comment || "").trim();
@@ -4119,7 +4442,7 @@ function historyFindingsHTML(e, idx) {
       ${badge(r.score)}
       <div>
         <div class="history-finding-title">${escapeHTML(r.title)}</div>
-        <div class="history-finding-meta">${escapeHTML((r.priority || "med").toUpperCase())}${r.cat ? ` · ${escapeHTML(r.cat)}` : ""}</div>
+        <div class="history-finding-meta">${r.stepName ? escapeHTML(r.stepName) + " · " : ""}${escapeHTML((r.priority || "med").toUpperCase())}${r.cat ? ` · ${escapeHTML(r.cat)}` : ""}</div>
         ${problem ? `<div class="history-finding-detail"><b>${isProblem ? "Problem" : "Comment"}:</b> ${linkifyText(problem)}</div>` : ""}
         ${fix ? `<div class="history-finding-detail"><b>Fix:</b> ${linkifyText(fix)}</div>` : bucket === "action" ? `<div class="history-finding-detail"><b>Fix:</b> No fix recorded.</div>` : ""}
         ${r.researchNote ? `<div class="history-finding-detail"><b>Research:</b> ${richHTML(r.researchNote)}</div>` : ""}
@@ -4196,7 +4519,7 @@ function renderHistory() {
     const scoreBadge = (score) => `<span class="score-badge ${["pass","fail","mixed"].includes(score) ? score : "unscored"}">${["pass","fail","mixed"].includes(score) ? escapeHTML(score) : "Unscored"}</span>`;
     return groupHead + `<div class="card history-card${historyExpandedId && e.id === historyExpandedId ? " paper-open" : ""}" tabindex="0" title="Tap to expand findings · Long-press or Space to peek" data-eval-id="${escapeHTML(e.id || "")}" data-eval-idx="${idx}">${historyMenuHTML(idx)}
       <div class="history-head">
-        <div class="history-title">${escapeHTML(e.project)}</div>${statusPill(e)}
+        <div class="history-title">${escapeHTML(e.project)}${e.evalType === "journey" ? `<span class="journey-badge">Journey</span>` : ""}</div>${statusPill(e)}
         <div class="history-meta">
           <span class="muted">${formatDateTime(e.date)}${e.nextReview ? ` · Next review ${escapeHTML(formatCalendarDate(e.nextReview) || e.nextReview)}` : ""}${e.reviewer ? ` · Reviewer: ${escapeHTML(e.reviewer)}` : ""}${e.designVersion ? ` · Design: ${linkifyText(e.designVersion)}` : ""}</span>
           <span style="display:inline-flex; gap:14px; white-space:nowrap;">
@@ -4206,7 +4529,7 @@ function renderHistory() {
           </span>
         </div>
       </div>
-      ${historyShotsHTML(e, idx, "current")}
+      ${e.evalType === "journey" ? "" : historyShotsHTML(e, idx, "current")}
       ${historyShotsHTML(e, idx, "proposed")}
       ${e.notes ? `<div class="result-detail" style="margin-bottom:12px;"><div class="result-detail-label">Notes</div><div class="result-detail-value">${linkifyText(e.notes)}</div></div>` : ""}
       ${e.supportingDocs && e.supportingDocs.length ? `<div style="margin-bottom:12px; font-size:13px;"><div class="result-detail-label">Supporting documents</div>${e.supportingDocs.map((d, di) => d.data ? `<a href="#" onclick="downloadHistoryDoc(${idx}, ${di}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</div>` : ""}
@@ -4235,6 +4558,16 @@ function renderHistory() {
     if (head) head.addEventListener("click", e => {
       if (e.target.closest("a, button, input, textarea, select")) return;
       toggleHistoryFindings(card);
+    });
+  });
+  el.querySelectorAll(".history-findings [data-journey-step]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const card = btn.closest(".history-card");
+      const idx = Number(card.dataset.evalIdx);
+      const steps = evaluations[idx]?.journeySteps || [];
+      const stepIndex = steps.findIndex(step => step.id === btn.dataset.journeyStep);
+      if (stepIndex >= 0) openHistoryLightbox(idx, "current", stepIndex);
     });
   });
   el.querySelectorAll("[data-history-action]").forEach(btn => {

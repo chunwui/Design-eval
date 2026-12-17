@@ -771,6 +771,150 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (![...document.querySelectorAll("style")].some(el => el.textContent.includes(".history-findings, .history-card.paper-open .history-findings, .history-expand-chev { transition: none; }"))) throw new Error("paper reduced motion");
   homeTileFilter = ""; renderHome();
   showView("home");
+
+// Journey evaluation: actual create -> score steps -> save -> History -> report.
+// 6 steps proves many-steps layout: 5+ scroll strip, selected centred, progress.
+if (!(() => {
+  showView("eval"); clearForm(); clearDraft();
+  document.getElementById("project-name").value = "Journey smoke";
+  document.getElementById("eval-type-journey").click();
+  const svg = label => "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='200' height='360'><rect width='200' height='360' fill='#F0FDF9'/><text x='20' y='180' font-size='24'>" + label + "</text></svg>");
+  const names = ["Start","Details","Verify","Review","Pay","Done"];
+  names.forEach((name, i) => { currentScreenshots.push(svg(name)); currentNames.push(name); });
+  ensureJourneySteps(); renderScreenshotPreviews();
+  selected = []; document.querySelectorAll("[data-preset]")[0].click();
+  startScoring(true);
+  return evalType === "journey" && journeySteps.length === 6 &&
+    document.querySelectorAll("#scoring-area [data-journey-step]").length === 6 &&
+    !document.querySelector("#journey-strip-wrap [data-journey-strip]") &&
+    document.querySelectorAll("#view-eval [data-journey-strip]").length === 1 &&
+    document.getElementById("screenshot-preview").classList.contains("journey-compact") &&
+    getComputedStyle(document.getElementById("screenshot-preview")).overflowX === "auto";
+})()) throw new Error("journey create: one primary strip in scoring, compact upload row");
+if (!(() => {
+  // Screenshot remove × must stay circular on every upload thumb
+  // (current Journey row and proposed grid), not oval from the global
+  // button min-height.
+  proposedScreenshots.push(currentScreenshots[0]); proposedNames.push("Proposed");
+  renderProposedPreviews();
+  const removes = [...document.querySelectorAll("#screenshot-preview .thumb-remove, #proposed-preview .thumb-remove")];
+  const circular = removes.length === 7 && removes.every(el => {
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    return Math.abs(r.width - r.height) < 0.5 && r.width === 28 &&
+      cs.aspectRatio === "1 / 1" && cs.borderRadius === "50%";
+  });
+  proposedScreenshots = []; proposedNames = []; renderProposedPreviews();
+  return circular;
+})()) throw new Error("screenshot remove button circular on all upload thumbs");
+if (!(() => {
+  const strip = document.querySelector("#scoring-area [data-journey-strip]");
+  const progress = document.querySelector("#scoring-area .journey-progress");
+  const card = document.querySelector("#scoring-area .journey-card");
+  return strip.classList.contains("scroll") && getComputedStyle(strip).overflowX === "auto" &&
+    getComputedStyle(strip).scrollPaddingLeft === "6px" &&
+    progress && progress.textContent.includes("Step 1 of 6") &&
+    progress.querySelectorAll(".journey-dots span").length === 6 &&
+    !progress.querySelector(".journey-progress-bar") &&
+    getComputedStyle(card).backgroundImage.includes("linear-gradient") &&
+    getComputedStyle(card).backgroundImage.includes("94, 234, 212");
+})()) throw new Error("journey many steps: scroll strip, Step n of total, dots, true gradient");
+if (!(() => {
+  const fit = journeyStripHTML(journeySteps.slice(0, 4), currentScreenshots.slice(0, 4), journeySteps[0].id, {});
+  return fit.includes("journey-strip fit");
+})()) throw new Error("journey layout: 4 or fewer fit strip");
+if (!(() => {
+  document.querySelectorAll("#scoring-area [data-journey-step]")[2].click();
+  document.querySelector('[data-emotion="Anxious"]').click();
+  const es = document.getElementById("step-event-start");
+  es.value = "verify_start"; es.dispatchEvent(new Event("input", { bubbles: true }));
+  const ec = document.getElementById("step-event-complete");
+  ec.value = "verify_complete"; ec.dispatchEvent(new Event("input", { bubbles: true }));
+  const strip = document.querySelector("#scoring-area [data-journey-strip]");
+  const on = strip.querySelector(".journey-step.on");
+  const steps = [...strip.querySelectorAll(".journey-step")];
+  const stripRect = strip.getBoundingClientRect();
+  const neighbourVisible = i => { const r = steps[i].getBoundingClientRect(); return r.left >= stripRect.left - 1 && r.right <= stripRect.right + 1; };
+  return activeJourneyStepId === journeySteps[2].id &&
+    document.querySelector("#scoring-area .journey-progress").textContent.includes("Step 3 of 6") &&
+    steps.every(el => el.querySelector(".journey-step-emotion")) &&
+    steps[2].querySelector(".journey-step-emotion").textContent === "Anxious" &&
+    steps[0].querySelector(".journey-step-emotion").textContent === "—" &&
+    neighbourVisible(1) && neighbourVisible(3) &&
+    journeySteps[2].emotion === "Anxious" && journeySteps[2].eventStart === "verify_start" && journeySteps[2].eventComplete === "verify_complete" &&
+    document.getElementById("scoring-area").textContent.includes("Event triggers — where should each trigger be placed on this step?") &&
+    document.getElementById("scoring-area").textContent.includes("Trigger at interaction start") &&
+    document.getElementById("scoring-area").textContent.includes("Trigger at interaction complete") &&
+    !document.getElementById("scoring-area").textContent.toLowerCase().includes("funnel") &&
+    steps.every(el => { const r = el.getBoundingClientRect(); return (r.left >= stripRect.left - 1 && r.right <= stripRect.right + 1) || r.right <= stripRect.left + 1 || r.left >= stripRect.right - 1; });
+})()) throw new Error("journey tap step: whole steps, no clipped labels, progress, emotion");
+if (!(() => {
+  const row = document.querySelector("#scoring-area .eval-row");
+  row.querySelector("button.fail").click();
+  const key = row.dataset.id;
+  document.getElementById("comment-" + key).value = "Verify code pain point";
+  document.getElementById("fix-" + key).value = "Explain code expiry";
+  document.getElementById("journey-whole-btn").click();
+  const wholeRow = [...document.querySelectorAll("#scoring-area .eval-row")]
+    .find(r => r.dataset.criterionId === "journey-dropoff");
+  wholeRow.querySelector("button.mixed").click();
+  document.getElementById("comment-" + wholeRow.dataset.id).value = "Drop-off at Verify";
+  document.getElementById("fix-" + wholeRow.dataset.id).value = "Shorten Verify";
+  generateAgenda(false);
+  return document.getElementById("agenda-area").textContent.includes("Verify") &&
+    document.getElementById("agenda-area").textContent.includes("Whole journey");
+})()) throw new Error("journey score step + whole-journey criteria, agenda grouped");
+if (!await (async () => {
+  confirmDialog = async () => true;
+  await saveEvaluationInternal();
+  const e = evaluations.find(x => x.project === "Journey smoke");
+  return e && e.evalType === "journey" && e.journeySteps.length === 6 &&
+    e.journeySteps[2].emotion === "Anxious" && e.journeySteps[2].eventStart === "verify_start" && e.journeySteps[2].eventComplete === "verify_complete" &&
+    e.results.some(r => r.stepId === e.journeySteps[2].id && r.score === "fail" && r.stepName === "Verify") &&
+    e.results.some(r => r.stepId === "journey" && r.criterionId === "journey-dropoff" && r.score === "mixed");
+})()) throw new Error("journey save: type, steps, emotion, stepId results");
+if (!(() => {
+  const draft = collectDraft();
+  return draft.evalType === "screen";
+})()) throw new Error("journey save resets to Screen default");
+if (!(() => {
+  showView("history");
+  const card = [...document.querySelectorAll(".history-card")]
+    .find(c => c.textContent.includes("Journey smoke"));
+  card.querySelector('.history-expand-btn').click();
+  const strip = card.querySelector(".history-findings [data-journey-strip]");
+  return card.textContent.includes("Journey") && strip &&
+    strip.classList.contains("scroll") &&
+    strip.querySelector(".journey-step.on").dataset.journeyStep === evaluations.find(x => x.project === "Journey smoke").journeySteps[2].id &&
+    card.querySelector(".history-findings").textContent.includes("Verify") &&
+    card.querySelector(".history-findings").textContent.includes("Anxious");
+})()) throw new Error("journey History: badge + gradient scroll strip in paper expand");
+if (!(() => {
+  const idx = evaluations.findIndex(x => x.project === "Journey smoke");
+  let html = ""; openHtmlDocument = h => { html = h; };
+  generateReportFromHistory(idx);
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const on = doc.querySelector(".journey-strip .journey-step.on");
+  const emotions = [...doc.querySelectorAll(".journey-step-emotion")].map(el => el.textContent);
+  return html.includes("journey-strip scroll") && html.includes("Verify") &&
+    html.includes("Anxious") && html.includes("Triggers: verify_start → verify_complete") && html.includes("Whole journey") &&
+    !html.toLowerCase().includes("funnel") &&
+    html.includes("Step 3 / 6") && html.includes("No issues on this step") &&
+    on && on.textContent.includes("3 Verify") &&
+    doc.querySelector(".journey-progress").textContent.includes("Step 3 of 6") &&
+    emotions.length === 6 && emotions[2] === "Anxious" && emotions[0] === "—" &&
+    html.includes("linear-gradient(135deg, #5EEAD4") &&
+    html.includes(".top-issue .pill { justify-content: center; width: 68px; height: 28px; min-height: 28px; margin-top: -2px;");
+})()) throw new Error("journey report: Verdict strip, grouped issues, Present walks steps");
+if (!(() => {
+  const idx = evaluations.findIndex(x => x.project === "Journey smoke");
+  editEvaluation(idx);
+  const ok = evalType === "journey" && journeySteps.length === 6 &&
+    currentScores[journeySteps[2].id + "::nextstep"]?.score === "fail";
+  clearForm(); clearDraft(); showView("history");
+  return ok;
+})()) throw new Error("journey edit restores type, steps, step scores");
+
   document.title = "SMOKE-OK";
 } catch (e) { document.title = "SMOKE-FAIL:" + e.message; } })();
 </` + `script>`;
@@ -783,4 +927,5 @@ const bin = candidates.find(c => c.includes("/") ? existsSync(c) : true);
 const dom = execFileSync(bin, ["--disable-gpu", "--no-sandbox", "--virtual-time-budget=45000", "--dump-dom", "file:///tmp/design-eval-smoke.html?project=Checkout&preset=quick"], { encoding: "utf8" });
 const m = dom.match(/<title>(SMOKE-[^<]*)<\/title>/);
 if (!m || m[1] !== "SMOKE-OK") { console.error("FAIL", m ? m[1] : "no result"); process.exit(1); }
+
 console.log("SMOKE-OK: all views render, filter and preset tap works");

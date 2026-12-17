@@ -2653,14 +2653,14 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
   .top-issue.has-pin, .issue.has-pin { cursor: pointer; }
   .report-pin { z-index: 2; }
   @keyframes pinPulse {
-    0%, 100% { box-shadow: 0 0 0 4px var(--pin-ring), 0 0 0 10px var(--pin-ring); transform: scale(1.12); }
-    50% { box-shadow: 0 0 0 18px var(--pin-ring), 0 0 0 36px var(--pin-ring); transform: scale(1.38); }
+    0%, 100% { box-shadow: 0 0 0 3px var(--pin-ring); transform: scale(1.04); }
+    50% { box-shadow: 0 0 0 8px var(--pin-ring); transform: scale(1.10); }
   }
-  .report-pin.pin-pulse { animation: pinPulse .7s ease-in-out 3; z-index: 3; }
-  .report-pin.pin-highlight { box-shadow: 0 0 0 8px var(--pin-ring), 0 0 0 20px var(--pin-ring); transform: scale(1.28); z-index: 3; }
+  .report-pin.pin-pulse { animation: pinPulse .9s ease-in-out 1; z-index: 3; }
+  .report-pin.pin-highlight { box-shadow: 0 0 0 5px var(--pin-ring); transform: scale(1.06); z-index: 3; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .report-pin.pin-pulse { animation: none; box-shadow: 0 0 0 8px var(--pin-ring), 0 0 0 20px var(--pin-ring); transform: scale(1.28); }
+    .report-pin.pin-pulse { animation: none; box-shadow: 0 0 0 5px var(--pin-ring); transform: scale(1.06); }
   }
   .next-card { background: #0B1F3A; color: #FFFFFF; border-radius: 16px; padding: 16px; margin-top: 16px; }
   .next-card .next-title { margin: 0; font-size: 16px; font-weight: 800; color: #FFFFFF; }
@@ -2983,7 +2983,7 @@ function pulseReportPins(pins) {
     // starts after the scroll settles so it is not missed mid-scroll.
     pin.classList.add("pin-highlight");
     if (reduced) {
-      pin._pulseTimer = setTimeout(function () { pin.classList.remove("pin-highlight"); }, 2500);
+      pin._pulseTimer = setTimeout(function () { pin.classList.remove("pin-highlight"); }, 1500);
       return;
     }
     pin._pulseStartTimer = setTimeout(function () {
@@ -2993,7 +2993,7 @@ function pulseReportPins(pins) {
       pin._pulseEndTimer = setTimeout(function () {
         pin.classList.remove("pin-pulse");
         pin.classList.add("pin-highlight");
-        pin._pulseTimer = setTimeout(function () { pin.classList.remove("pin-highlight"); }, 2500);
+        pin._pulseTimer = setTimeout(function () { pin.classList.remove("pin-highlight"); }, 1500);
       }, 2100);
     }, 450);
   });

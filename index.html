@@ -121,7 +121,7 @@
   .doc-remove { padding: 2px 8px; font-size: 11px; min-height: 24px; flex-shrink: 0; }
   .history-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
   .history-actions button { font-size: 13px; white-space: nowrap; padding: 8px 4px; min-width: 0; }
-  .result-row { padding: 14px 16px; background: white; border-left: 4px solid #E2E8F0; }
+  .result-row { padding: 14px 16px; background: white; border-left: 4px solid #E2E8F0; margin-bottom: 2px; }
   .result-row.fail { border-left-color: #DC2626; } .result-row.mixed { border-left-color: #F59E0B; } .result-row.pass { border-left-color: #059669; }
   .result-pills { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
   .result-detail { margin-top: 10px; background: #F8FAFC; border-radius: 10px; padding: 10px 12px; }
@@ -184,9 +184,9 @@
   .priority-btns button { flex: 1; padding: 7px 0; border-radius: 8px; border: none; background: transparent; font-size: 13px; font-weight: 600; color: #475569; cursor: pointer; min-height: 34px; }
   .priority-btns button.selected { background: white; color: var(--navy); box-shadow: 0 1px 4px rgba(11,31,58,0.14); }
   .priority-badge { display: inline-flex; align-items: center; height: 24px; font-size: 12px; font-weight: 700; padding: 0 10px; border-radius: 999px; white-space: nowrap; border: 1px solid transparent; line-height: 1; }
-  .priority-badge.high { background: #FEE2E2; color: #B91C1C; }
-  .priority-badge.med { background: #FEF3C7; color: #B45309; }
-  .priority-badge.low { background: #E2E8F0; color: #475569; }
+  .priority-badge.high { background: #0B1F3A; color: #FFFFFF; }
+  .priority-badge.med { background: #E2E8F0; color: #334155; }
+  .priority-badge.low { background: #FFFFFF; color: #64748B; border-color: #CBD5E1; }
   .project-filter { position: relative; margin-bottom: 12px; z-index: 90; }
   .project-filter-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 13px 14px; border: 1px solid var(--border); border-radius: 10px; background: white; font-weight: 600; color: var(--navy); cursor: pointer; }
   .project-menu { position: absolute; left: 0; right: 0; top: calc(100% + 8px); background: white; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 32px rgba(11,31,58,0.16); overflow-y: auto; max-height: 320px; z-index: 91; }
@@ -2514,13 +2514,13 @@ function renderHistory() {
       ${historyShotsHTML(e, idx, "proposed")}
       ${e.notes ? `<div class="result-detail" style="margin-bottom:12px;"><div class="result-detail-label">Notes</div><div class="result-detail-value">${linkifyText(e.notes)}</div></div>` : ""}
       ${e.supportingDocs && e.supportingDocs.length ? `<div style="margin-bottom:12px; font-size:13px;"><div class="result-detail-label">Supporting documents</div>${e.supportingDocs.map((d, di) => d.data ? `<a href="#" onclick="downloadHistoryDoc(${idx}, ${di}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</div>` : ""}
-      <details style="margin-top:8px;" open>
+      <details style="margin-top:8px;">
         <summary style="font-size:13px; font-weight:600; margin-bottom:8px; cursor:pointer;">Criteria results · ${results.length}</summary>
         <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden;">
           ${results.map((r, i) => `
             <div class="result-row ${escapeHTML(r.score || "")}" style="${i < results.length - 1 ? "border-bottom:1px solid var(--border);" : ""}">
               <div class="result-title">${escapeHTML(r.title)}</div>
-              <div class="result-pills">${scoreBadge(r.score)}<span class="priority-badge ${escapeHTML(r.priority || "med")}">${escapeHTML((r.priority || "med").toUpperCase())}</span>${categoryForResult(r) ? `<span class="tag ${getCategoryClass(categoryForResult(r))}">${escapeHTML(categoryForResult(r))}</span>` : ""}</div>
+              <div class="result-pills">${scoreBadge(r.score)}<span class="priority-badge ${escapeHTML(r.priority || "med")}">${escapeHTML((r.priority || "med").toUpperCase())}</span></div>
               ${r.researchNote ? `<div class="result-detail"><div class="result-detail-label">Research</div><div class="result-detail-value">${linkifyText(r.researchNote)}</div></div>` : ""}
               ${r.recommendedFix ? `<div class="result-detail"><div class="result-detail-label">Fix</div><div class="result-detail-value">${linkifyText(r.recommendedFix)}</div></div>` : ""}
             </div>

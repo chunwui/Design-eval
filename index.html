@@ -900,7 +900,7 @@ async function addAnnotation(kind, index, x, y) {
   wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
     <p><b>Add pin</b></p>
     <label class="field-label">Criterion</label>
-    <select id="pin-criterion" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;">${selected.map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.title)}</option>`).join("")}</select>
+    <div id="pin-criteria" style="max-height:180px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:10px;">${selected.map(c => `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 4px;font-size:14px;"><input type="checkbox" value="${escapeHTML(c.id)}" style="margin-top:3px;">${escapeHTML(c.title)}</label>`).join("")}</div>
     <label class="field-label">Note</label>
     <input type="text" id="pin-note" placeholder="What is the issue here?" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;">
     <div class="modal-actions"><button class="secondary" data-act="cancel">Cancel</button><button class="primary" data-act="ok">Add pin</button></div></div>`;
@@ -910,14 +910,16 @@ async function addAnnotation(kind, index, x, y) {
     wrap.addEventListener("click", e => {
       const act = e.target.dataset && e.target.dataset.act;
       if (act || e.target === wrap) {
-        const v = act === "ok" ? { id: wrap.querySelector("#pin-criterion").value, note: wrap.querySelector("#pin-note").value.trim() } : null;
+        const ids = [...wrap.querySelectorAll("#pin-criteria input:checked")].map(el => el.value); const v = act === "ok" && ids.length ? { ids, note: wrap.querySelector("#pin-note").value.trim() } : null;
         wrap.remove(); resolve(v);
       }
     });
   });
   if (!result) return;
-  const c = selected.find(c => c.id === result.id);
-  annotations.push({ kind, index, x, y, criterionId: result.id, title: c ? c.title : "", note: result.note, score: (currentScores[result.id] || {}).score || "" });
+  const cs = selected.filter(c => result.ids.includes(c.id));
+  const scores = result.ids.map(id => (currentScores[id] || {}).score || "");
+  const worst = scores.includes("fail") ? "fail" : scores.includes("mixed") ? "mixed" : scores.includes("pass") ? "pass" : "";
+  annotations.push({ kind, index, x, y, criterionId: result.ids[0], criterionIds: result.ids, title: cs.map(c => c.title).join(", "), note: result.note, score: worst });
   saveDraftSoon(); renderLightbox();
 }
 function renderLightbox() {
@@ -934,6 +936,7 @@ function renderLightbox() {
   box.innerHTML = `<div class="pin-wrap"><img src="${escapeHTML(list[i])}" alt="Screenshot ${i + 1}">${pins.map((a, n) => `<span class="pin ${escapeHTML((currentScores[a.criterionId] || {}).score || a.score || "")}" style="left:${pinPos(a.x)}%;top:${pinPos(a.y)}%" data-pin="${n}" title="${escapeHTML(a.note || a.title || "")}">${n + 1}</span>`).join("")}</div>
     ${names[i] ? `<div class="lightbox-name">${escapeHTML(names[i])}</div>` : ""}
     ${lightboxState.annotations ? "" : `<div class="lightbox-hint">Tap image to add pin · tap pin to delete</div>`}
+    ${pins.length ? `<div style="color:white;font-size:13px;margin-top:10px;max-width:92vw;">${pins.map((a, n) => `<div style="margin:4px 0;"><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</div>`).join("")}</div>` : ""}
     <div class="lightbox-bar">
       <button aria-label="Previous" onclick="stepLightbox(-1)">‹</button>
       <span class="lightbox-count">${i + 1} / ${list.length}</span>
@@ -2370,8 +2373,8 @@ function generateReport() {
       ${reviewDate ? `<p><strong>Next review:</strong> ${escapeHTML(reviewDate)}</p>` : ""}
       ${notes ? `<p>${escapeHTML(notes)}</p>` : ""}
       ${docs.length ? `<p><strong>Supporting documents:</strong> ${docs.map((d, i) => d.data ? `<a href="#" onclick="downloadDoc(${i}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</p>` : ""}
-      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.currentNames || [])[i] || "Current design")}">${(e.annotations || []).filter(a => a.kind === "current" && a.index === i).map((a, n) => `<span style="position:absolute;left:${pinPos(a.x)}%;top:${pinPos(a.y)}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${a.score === "fail" ? "#DC2626" : a.score === "mixed" ? "#F59E0B" : a.score === "pass" ? "#059669" : "#64748B"};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`).join("")}</span>${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}</figure>`).join("")}` : ""}
-      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.proposedNames || [])[i] || "Proposed design")}">${(e.annotations || []).filter(a => a.kind === "proposed" && a.index === i).map((a, n) => `<span style="position:absolute;left:${pinPos(a.x)}%;top:${pinPos(a.y)}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${a.score === "fail" ? "#DC2626" : a.score === "mixed" ? "#F59E0B" : a.score === "pass" ? "#059669" : "#64748B"};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`).join("")}</span>${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}</figure>`).join("")}` : ""}
+      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.currentNames || [])[i] || "Current design")}">${(e.annotations || []).filter(a => a.kind === "current" && a.index === i).map((a, n) => `<span style="position:absolute;left:${pinPos(a.x)}%;top:${pinPos(a.y)}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${a.score === "fail" ? "#DC2626" : a.score === "mixed" ? "#F59E0B" : a.score === "pass" ? "#059669" : "#64748B"};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`).join("")}</span>${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => a.kind === "current" && a.index === i).map((a, n) => `<div style="font-size:13px;margin-top:4px;"><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</div>`).join("")}</figure>`).join("")}` : ""}
+      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.proposedNames || [])[i] || "Proposed design")}">${(e.annotations || []).filter(a => a.kind === "proposed" && a.index === i).map((a, n) => `<span style="position:absolute;left:${pinPos(a.x)}%;top:${pinPos(a.y)}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${a.score === "fail" ? "#DC2626" : a.score === "mixed" ? "#F59E0B" : a.score === "pass" ? "#059669" : "#64748B"};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`).join("")}</span>${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => a.kind === "proposed" && a.index === i).map((a, n) => `<div style="font-size:13px;margin-top:4px;"><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</div>`).join("")}</figure>`).join("")}` : ""}
     </section>` : ""}
     <section aria-label="Scorecard">
       <div class="scorecard">

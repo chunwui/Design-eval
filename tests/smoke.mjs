@@ -95,6 +95,49 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
       !journeyExampleCard.querySelector(".history-findings").textContent.includes("Overall journey")) {
     throw new Error("journey example History");
   }
+  // Mobile spacing: History hierarchy + Journey grid at 360px and 390px.
+  for (const width of [360, 390]) {
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "width:" + width + "px;height:900px;border:0;";
+    document.body.appendChild(frame);
+    const fdoc = frame.contentDocument;
+    const styleText = [...document.querySelectorAll("style")].map(el => el.textContent).join(" ");
+    fdoc.open();
+    fdoc.write("<style>" + styleText + "</style><div class='container'>" + journeyExampleCard.outerHTML + "</div>");
+    fdoc.close();
+    const card = fdoc.querySelector(".history-card");
+    const badge = card.querySelector(".history-status-row .journey-badge");
+    const status = card.querySelector(".history-status-row .status-pill");
+    const counts = card.querySelector(".history-status-row .history-counts");
+    const primary = card.querySelector(".history-meta-primary");
+    const secondary = card.querySelector(".history-meta-secondary");
+    const notes = card.querySelector("details.history-notes");
+    const strip = card.querySelector("[data-journey-strip]");
+    const steps = [...strip.querySelectorAll("[data-journey-step]")].map(el => el.getBoundingClientRect());
+    const names = [...strip.querySelectorAll(".journey-step-name")].map(el => el.getBoundingClientRect());
+    const emotions = [...strip.querySelectorAll(".journey-step-emotion")].map(el => el.getBoundingClientRect());
+    const journeyCard = card.querySelector(".journey-card");
+    const checks = {
+      noOverflow: fdoc.documentElement.scrollWidth <= width + 1 && card.getBoundingClientRect().right <= width + 1,
+      statusRow: badge && status && Math.abs(badge.getBoundingClientRect().top - status.getBoundingClientRect().top) < 1,
+      countsIntegrated: counts && counts.textContent.includes("3 Fail") && counts.textContent.includes("4 Mixed") && counts.textContent.includes("4 Pass"),
+      meta: primary.textContent.includes("Example reviewer") && !primary.textContent.includes("Reviewer:") &&
+        secondary && secondary.textContent.includes("Journey v1") && !secondary.textContent.includes("Design:"),
+      notesCollapsed: notes && !notes.open && !card.querySelector(".result-detail"),
+      grid2x2: strip.classList.contains("grid4") && Math.abs(steps[0].top - steps[1].top) < 1 &&
+        Math.abs(steps[2].top - steps[3].top) < 1 && steps[2].top > steps[0].bottom - 1,
+      gaps: Math.abs(steps[1].left - steps[0].right - 12) < 1 && Math.abs(steps[2].top - steps[0].bottom - 16) < 1,
+      labelsAligned: Math.abs(names[0].top - names[1].top) < 1 && Math.abs(names[2].top - names[3].top) < 1 &&
+        Math.abs(emotions[0].top - emotions[1].top) < 1 && Math.abs(emotions[2].top - emotions[3].top) < 1,
+      spacing: getComputedStyle(card.querySelector(".history-status-row")).marginTop === "8px" &&
+        getComputedStyle(card.querySelector(".history-meta")).marginTop === "8px" &&
+        getComputedStyle(journeyCard).paddingTop === "12px" &&
+        getComputedStyle(card.querySelector(".journey-card-hint")).marginTop === "4px",
+      hint: card.querySelector(".journey-card-hint").textContent.trim() === "Tap image to enlarge"
+    };
+    frame.remove();
+    if (Object.values(checks).some(v => !v)) throw new Error("mobile spacing " + width + " " + JSON.stringify(checks));
+  }
   let journeyExampleReport = ""; openHtmlDocument = h => { journeyExampleReport = h; };
   generateReportFromHistory(evaluations.findIndex(e => e.id === "example-journey-1"));
   const journeyExampleDoc = new DOMParser().parseFromString(journeyExampleReport, "text/html");
@@ -1039,8 +1082,7 @@ if (!(() => {
         emotion.scrollWidth <= emotion.clientWidth + 1 &&
         Math.round(zr.width) === 18 && Math.round(zr.height) === 18;
     }),
-    hint: document.querySelector("#scoring-area .journey-card-hint").textContent.includes("Tap image to enlarge") &&
-      document.querySelector("#scoring-area .journey-card-hint").textContent.includes("tap label to select"),
+    hint: document.querySelector("#scoring-area .journey-card-hint").textContent.trim() === "Tap image to enlarge",
     hitShot: hitShot === firstShot,
     hitSelect: hitSelect === firstSelect,
     oneStrip: !document.querySelector("#journey-strip-wrap [data-journey-strip]") &&
@@ -1074,7 +1116,7 @@ if (!(() => {
   const progress = document.querySelector("#scoring-area .journey-progress");
   const card = document.querySelector("#scoring-area .journey-card");
   return strip.classList.contains("scroll") && getComputedStyle(strip).overflowX === "auto" &&
-    getComputedStyle(strip).scrollPaddingLeft === "6px" &&
+    getComputedStyle(strip).scrollPaddingLeft === "8px" &&
     progress && progress.textContent.includes("Step 1 of 6") &&
     progress.querySelectorAll(".journey-dots span").length === 6 &&
     !progress.querySelector(".journey-progress-bar") &&
@@ -1111,12 +1153,12 @@ if (!(() => {
     gaps: getComputedStyle(pStrip).columnGap === "12px" && getComputedStyle(pStrip).rowGap === "16px",
     colGap: Math.abs(pSteps[1].left - pSteps[0].right - 12) < 1,
     rowGap: Math.abs(pSteps[2].top - pSteps[0].bottom - 16) < 1,
-    shotSelect: pShots.every((r, i) => Math.abs(r.width - pSelects[i].width) < 1 && Math.abs(r.left - pSelects[i].left) < 1 && Math.abs(pSelects[i].top - r.bottom - 6) < 1 && Math.abs(pSelects[i].height - 48) < 1),
+    shotSelect: pShots.every((r, i) => Math.abs(r.width - pSelects[i].width) < 1 && Math.abs(r.left - pSelects[i].left) < 1 && Math.abs(pSelects[i].top - r.bottom - 4) < 1 && Math.abs(pSelects[i].height - 48) < 1),
     names: Math.abs(pNames[0].top - pNames[1].top) < 1 && Math.abs(pNames[2].top - pNames[3].top) < 1,
     emotions: Math.abs(pEmotions[0].top - pEmotions[1].top) < 1 && Math.abs(pEmotions[2].top - pEmotions[3].top) < 1,
     title: Math.abs(pTitle.left - pStrip.getBoundingClientRect().left) < 1,
     progressLeft: Math.abs(pProgress.left - pStrip.getBoundingClientRect().left) < 1,
-    progressTop: Math.abs(pProgress.top - pStrip.getBoundingClientRect().bottom - 16) < 1,
+    progressTop: Math.abs(pProgress.top - pStrip.getBoundingClientRect().bottom - 12) < 1,
     cardRight: pCard.getBoundingClientRect().right <= 390
   };
   const phoneAudit = Object.values(phoneAuditParts).every(Boolean);
@@ -1148,7 +1190,7 @@ if (!(() => {
       Math.abs(dProgress.left - dStrip.left) < 1 &&
       dSteps.every(r => Math.abs(r.width - 160) < 1) &&
       dShots.every((r, i) => Math.abs(r.width - 160) < 1 && Math.abs(r.width - dSelects[i].width) < 1 &&
-        Math.abs(r.left - dSelects[i].left) < 1 && Math.abs(dSelects[i].top - r.bottom - 6) < 1) &&
+        Math.abs(r.left - dSelects[i].left) < 1 && Math.abs(dSelects[i].top - r.bottom - 4) < 1) &&
       dNames.every(r => Math.abs(r.top - dNames[0].top) < 1) &&
       dEmotions.every(r => Math.abs(r.top - dEmotions[0].top) < 1) &&
       Math.abs(dSteps[1].left - dSteps[0].right - 16) < 1;
@@ -1233,7 +1275,7 @@ if (!(() => {
   }
   const journeyCardEl = document.querySelector("#scoring-area .journey-card");
   const journeyProgressEl = document.querySelector("#scoring-area .journey-progress");
-  if (getComputedStyle(journeyCardEl).paddingTop !== "16px" ||
+  if (getComputedStyle(journeyCardEl).paddingTop !== "12px" ||
       getComputedStyle(journeyCardEl).marginBottom !== "12px" ||
       getComputedStyle(journeyCardEl.querySelector(".journey-card-sub")).marginTop !== "4px" ||
       getComputedStyle(journeyCardEl.querySelector(".journey-card-sub")).marginBottom !== "12px" ||
@@ -1339,7 +1381,7 @@ if (!(() => {
       getComputedStyle(card.querySelector(".history-expand-btn")).marginTop !== "8px" ||
       getComputedStyle(card.querySelector(".history-expand-btn")).paddingTop !== "12px" ||
       (historyFindingEl && getComputedStyle(historyFindingEl).paddingTop !== "16px") ||
-      (historyGradientEl && getComputedStyle(historyGradientEl).paddingTop !== "16px")) {
+      (historyGradientEl && !["12px", "16px"].includes(getComputedStyle(historyGradientEl).paddingTop))) {
     throw new Error("history spacing scale/grouping");
   }
   return card.textContent.includes("Journey") && strip &&
@@ -1369,7 +1411,7 @@ if (!(() => {
     !html.includes(">3 Verify<") &&
     html.includes("object-fit: contain; object-position: center top") &&
     html.includes("aspect-ratio: 4 / 5") &&
-    html.includes("Tap image to enlarge · tap label to select") &&
+    html.includes("Tap image to enlarge") && !html.includes("tap label to select") && html.includes("--space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px;") &&
     doc.querySelector(".journey-progress").textContent.includes("Step 3 of 6") &&
     emotions.length === 6 && emotions[2] === "😰 Anxious" && emotions[0] === "—" &&
     html.includes("linear-gradient(135deg, #5EEAD4") &&

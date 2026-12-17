@@ -158,6 +158,13 @@
   .modal .danger { background: #DC2626; color: white; border: none; }
   .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--navy); color: white; padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 60; box-shadow: 0 8px 24px rgba(11,31,58,0.3); max-width: calc(100vw - 40px); text-align: center; }
   .search-input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; margin-bottom: 10px; }
+  .rich-toolbar { display: flex; gap: 2px; border: 1px solid var(--border); border-bottom: 0; border-radius: 10px 10px 0 0; padding: 4px; background: #F8FAFC; margin-top: 4px; }
+  .rich-toolbar button { border: 0; background: transparent; width: 38px; height: 34px; border-radius: 8px; cursor: pointer; display: grid; place-items: center; color: #334155; }
+  .rich-toolbar button:active { background: #E2E8F0; }
+  .rich-editor { border: 1px solid var(--border); border-radius: 0 0 10px 10px; padding: 10px 12px; min-height: 64px; font-size: 14px; line-height: 1.5; outline: none; background: white; }
+  .rich-editor:focus { border-color: var(--teal); }
+  .rich-editor:empty::before { content: attr(data-placeholder); color: #94A3B8; }
+  .rich-editor ul, .rich-editor ol, .result-detail-value ul, .result-detail-value ol { margin: 4px 0; padding-left: 20px; }
   .research-toggle { background: none; border: none; color: var(--teal); font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px 0; }
   #criteria-selector { max-height: 420px; overflow-y: auto; padding: 0 16px 12px; margin-bottom: 0; }
   .criteria-cat-head { display: flex; justify-content: space-between; align-items: baseline; position: sticky; top: 0; background: white; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--navy); padding: 14px 0 6px; z-index: 1; }
@@ -1124,6 +1131,7 @@ function showView(name) {
   if (name === "eval") {
     renderSelected();
     renderCriteriaSelector();
+    loadRichEditors();
     updateEvalState();
   }
 }
@@ -1374,6 +1382,62 @@ document.getElementById("save-preset").addEventListener("click", async () => {
   localStorage.setItem("evalLoopPresets", JSON.stringify(all));
   renderCustomPresets(); showToast("Preset saved");
 });
+
+const RICH_ICONS = {
+  bold: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 4h8a4 4 0 0 1 0 8H6z"/><path d="M6 12h9a4 4 0 0 1 0 8H6z"/></svg>',
+  italic: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 4h-9M14 20H5M15 4L9 20"/></svg>',
+  underline: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4v6a6 6 0 0 0 12 0V4M4 20h16"/></svg>',
+  insertUnorderedList: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1" fill="currentColor"/><circle cx="3.5" cy="12" r="1" fill="currentColor"/><circle cx="3.5" cy="18" r="1" fill="currentColor"/></svg>',
+  insertOrderedList: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 6h11M10 12h11M10 18h11M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>',
+  link: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7L12.5 18.5"/></svg>'
+};
+function richToolbarHTML(id) {
+  return ["bold","italic","underline","insertUnorderedList","insertOrderedList","link"].map(cmd =>
+    `<button type="button" aria-label="${cmd}" onmousedown="event.preventDefault()" onclick="richCmd('${escapeHTML(id)}','${cmd}')">${RICH_ICONS[cmd]}</button>`).join("");
+}
+function sanitizeRich(html) {
+  const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+  const allowed = new Set(["B","STRONG","I","EM","U","UL","OL","LI","A","BR","P","DIV"]);
+  doc.body.querySelectorAll("*").forEach(el => {
+    if (!allowed.has(el.tagName)) { el.replaceWith(...el.childNodes); return; }
+    [...el.attributes].forEach(a => { if (!(el.tagName === "A" && a.name === "href")) el.removeAttribute(a.name); });
+    if (el.tagName === "A") {
+      const href = el.getAttribute("href") || "";
+      if (!/^https?:\/\//i.test(href)) el.removeAttribute("href");
+      else { el.setAttribute("target","_blank"); el.setAttribute("rel","noopener"); }
+    }
+  });
+  return doc.body.innerHTML.trim();
+}
+function richHTML(text) {
+  if (!text) return "";
+  return /<[a-z][\s\S]*>/i.test(text) ? sanitizeRich(text) : linkifyText(text);
+}
+function syncRich(id) {
+  const ed = document.getElementById("rich-" + id), ta = document.getElementById("research-" + id);
+  if (ed && ta) ta.value = sanitizeRich(ed.innerHTML);
+  saveDraftSoon(); refreshAgendaSoon();
+}
+async function richCmd(id, cmd) {
+  const ed = document.getElementById("rich-" + id); if (!ed) return;
+  ed.focus();
+  if (cmd === "link") {
+    const url = await promptDialog("Link URL");
+    if (!url) return;
+    const href = /^https?:\/\//i.test(url.trim()) ? url.trim() : "https://" + url.trim();
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed) document.execCommand("createLink", false, href);
+    else document.execCommand("insertHTML", false, `<a href="${escapeHTML(href)}" target="_blank" rel="noopener">${escapeHTML(href)}</a> `);
+  } else document.execCommand(cmd, false, null);
+  syncRich(id);
+}
+function loadRichEditors() {
+  document.querySelectorAll(".rich-editor").forEach(ed => {
+    const id = ed.id.replace("rich-", "");
+    const ta = document.getElementById("research-" + id);
+    if (ta && ta.value && !ed.innerHTML) ed.innerHTML = richHTML(ta.value);
+  });
+}
 function promptDialog(label) {
   return new Promise(resolve => {
     const wrap = document.createElement("div");
@@ -1453,7 +1517,9 @@ function startScoring(restoring = false) {
           </div>
           <button type="button" class="research-toggle" onclick="document.getElementById('research-wrap-${escapeHTML(c.id)}').classList.toggle('hidden')">+ Research note</button>
           <div id="research-wrap-${escapeHTML(c.id)}" class="hidden">
-            <textarea placeholder="Research note (optional)" rows="1" id="research-${escapeHTML(c.id)}" style="margin-top:4px; font-size:13px;" oninput="saveDraftSoon(); refreshAgendaSoon()"></textarea>
+            <div class="rich-toolbar">${richToolbarHTML(c.id)}</div>
+            <div class="rich-editor" contenteditable="true" data-placeholder="Research note (optional)" id="rich-${escapeHTML(c.id)}" oninput="syncRich('${escapeHTML(c.id)}')"></div>
+            <textarea id="research-${escapeHTML(c.id)}" class="hidden"></textarea>
           </div>
         </div>
       `).join("")}
@@ -1968,7 +2034,7 @@ function generateReport() {
   function problemHTML(item) {
     const parts = [];
     if (String(item.comment || "").trim()) parts.push(escapeHTML(item.comment));
-    if (String(item.researchNote || "").trim()) parts.push("Research: " + escapeHTML(item.researchNote));
+    if (String(item.researchNote || "").trim()) parts.push("Research: " + richHTML(item.researchNote));
     return parts.join("<br>");
   }
 
@@ -2523,7 +2589,7 @@ function renderHistory() {
             <div class="result-row ${escapeHTML(r.score || "")}" style="${i < results.length - 1 ? "border-bottom:1px solid var(--border);" : ""}">
               <div class="result-title">${escapeHTML(r.title)}</div>
               <div class="result-pills">${scoreBadge(r.score)}<span class="priority-badge ${escapeHTML(r.priority || "med")}">${escapeHTML((r.priority || "med").toUpperCase())}</span></div>
-              ${r.researchNote ? `<div class="result-detail"><div class="result-detail-label">Research</div><div class="result-detail-value">${linkifyText(r.researchNote)}</div></div>` : ""}
+              ${r.researchNote ? `<div class="result-detail"><div class="result-detail-label">Research</div><div class="result-detail-value">${richHTML(r.researchNote)}</div></div>` : ""}
               ${r.recommendedFix ? `<div class="result-detail"><div class="result-detail-label">Fix</div><div class="result-detail-value">${linkifyText(r.recommendedFix)}</div></div>` : ""}
             </div>
           `).join("")}

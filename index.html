@@ -315,13 +315,19 @@
         <button id="criteria-eye" aria-label="Hide criteria list" title="Hide criteria list" style="margin-left:auto; border:none; background:none; color:#475569; padding:6px; cursor:pointer; display:flex;" onclick="toggleCriteriaSelector()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
       <div id="criteria-selector-wrap">
-        <p class="muted" style="margin-top:0;">Select criteria from the library below, or add a custom one.</p>
+        <p class="muted" style="margin-top:0;">Start from a preset, or select criteria below.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <button type="button" class="secondary" onclick="applyPreset(['nextstep','trust','handoff','error'])">Quick review</button>
+          <button type="button" class="secondary" onclick="applyPreset(['stage','handoff','status','support'])">Service flow</button>
+          <button type="button" class="secondary" onclick="applyPreset(['dss-wp-2','wp1','wp11','wo1'])">Accessibility</button>
+        </div>
         <input type="search" class="search-input" id="criteria-search" placeholder="Search criteria…" oninput="renderCriteriaSelector()">
         <div id="criteria-selector" class="card">
           <!-- populated by renderCriteriaSelector -->
         </div>
       </div>
       <div id="selected-criteria" class="card" style="margin-top:12px; margin-bottom:12px;"></div>
+      <input type="text" id="quick-add" class="search-input" placeholder="Type a criterion and press Enter…" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddCriterion(this);}">
       <button class="secondary" onclick="addCustomCriterion()">+ Add custom criterion</button>
     </section>
 
@@ -1137,6 +1143,20 @@ function renderSelected() {
   `).join("");
 }
 
+function applyPreset(ids) {
+  ids.forEach(id => {
+    const c = LIBRARY.find(x => x.id === id);
+    if (c && !selected.some(x => x.id === id)) selected.push({ ...c });
+  });
+  renderSelected(); renderCriteriaSelector(); syncAfterCriteriaChange();
+}
+function quickAddCriterion(input) {
+  const title = input.value.trim();
+  if (!title) return;
+  selected.push({ id: "custom-" + Date.now(), title, desc: "", cat: "Custom" });
+  input.value = "";
+  renderSelected(); syncAfterCriteriaChange();
+}
 async function addCustomCriterion() {
   const result = await customCriterionDialog();
   if (!result) return;
@@ -1247,7 +1267,11 @@ function updateScoreProgress() {
   const el = document.getElementById("score-progress");
   if (!el) return;
   const scored = selected.filter(c => currentScores[c.id]?.score).length;
-  el.textContent = scored + " of " + selected.length + " scored";
+  const tally = ["fail", "mixed", "pass"].map(k => {
+    const n = selected.filter(c => currentScores[c.id]?.score === k).length;
+    return n ? n + " " + k[0].toUpperCase() + k.slice(1) : "";
+  }).filter(Boolean).join(" · ");
+  el.textContent = scored + " of " + selected.length + " scored" + (tally ? " · " + tally : "");
 }
 let agendaRefreshTimer = null;
 function refreshAgendaSoon() {

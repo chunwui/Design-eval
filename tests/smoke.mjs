@@ -669,7 +669,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   const peekShot = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="360" height="560"><rect width="360" height="560" fill="#0F766E"/></svg>');
   evaluations = normalizeEvaluations([
     { id: "peek-checkout", project: "Checkout", date: now - 3 * day, results: [cres("trust", "fail", "x", "y")] },
-    { id: "peek-signup", project: "Service sign-up", date: now - 2 * day, screenshots: [peekShot], results: [
+    { id: "peek-signup", project: "Service sign-up", date: now - 2 * day, screenshots: [peekShot], annotations: [{ kind: "current", index: 0, x: 50, y: 84, criterionId: "nextstep", criterionIds: ["nextstep"], title: "nextstep", note: "Fee hidden below fold", score: "fail" }], results: [
       cres("nextstep", "fail", "fee hidden", "Show fee", "high"), cres("trust", "fail", "x", "y"),
       cres("error", "fail", "x", "y"), cres("handoff", "mixed", "", "fix"),
       cres("stage", "pass"), cres("status", "pass")] },
@@ -737,6 +737,38 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   press(editBtn, "pointerup");
   if (document.querySelector(".peek-card")) throw new Error("peek opened from Edit button long-press");
   if (![...document.querySelectorAll("style")].some(el => el.textContent.includes(".peek-card { animation: none; }"))) throw new Error("peek reduced motion");
+  // Paper expand on History: tap head opens findings in place (pill,
+  // Problem/Fix, pinned evidence thumb), one card open at a time,
+  // chevron collapses, Edit/Report/menu unchanged.
+  showView("history");
+  const paperCard = document.querySelector('#history-list .history-card[data-eval-id="peek-signup"]');
+  const paperBtn = paperCard.querySelector(".history-expand-btn");
+  if (!paperBtn || paperBtn.getAttribute("aria-expanded") !== "false" || !paperBtn.textContent.includes("Findings · 6")) throw new Error("paper expand toggle setup");
+  paperCard.querySelector(".history-head").click();
+  if (!paperCard.classList.contains("paper-open") || paperBtn.getAttribute("aria-expanded") !== "true") throw new Error("paper head tap did not expand");
+  const paperPanel = paperCard.querySelector(".history-findings");
+  const paperText = paperPanel.textContent.replace(/\\s+/g, " ");
+  if (!paperText.includes("nextstep") || !paperText.includes("Problem: fee hidden") || !paperText.includes("Fix: Show fee") || !paperText.includes("Fee hidden below fold")) throw new Error("paper findings content " + paperText);
+  if (!paperPanel.querySelector('.history-finding[data-finding-id="nextstep"] .score-badge.fail')) throw new Error("paper finding pill");
+  const gradientCard = paperPanel.querySelector(".history-gradient-evidence");
+  if (!gradientCard || !gradientCard.textContent.includes("Evidence") || !gradientCard.textContent.includes("Pinned screenshot") || !gradientCard.textContent.includes("Fee hidden below fold")) throw new Error("history gradient evidence card");
+  if (!getComputedStyle(gradientCard).backgroundImage.includes("linear-gradient")) throw new Error("history gradient background " + getComputedStyle(gradientCard).backgroundImage);
+  if (!gradientCard.querySelector(".history-gradient-shot img") || !gradientCard.querySelector(".history-evidence-pin.fail")) throw new Error("history gradient shot/pin");
+  if (!(gradientCard.compareDocumentPosition(paperPanel.querySelector(".history-finding")) & Node.DOCUMENT_POSITION_FOLLOWING)) throw new Error("history gradient above findings");
+  if (paperPanel.querySelector(".history-evidence-thumb")) throw new Error("history gradient duplicate finding thumb");
+  gradientCard.click();
+  if (!document.querySelector(".lightbox .pin-wrap img")) throw new Error("history gradient tap lightbox");
+  closeLightbox();
+  if (paperPanel.getAttribute("aria-hidden") !== "false") throw new Error("paper panel aria-hidden open");
+  if (!paperCard.querySelector('[data-history-action="edit"]') || !paperCard.querySelector('[data-history-action="report"]') || !paperCard.querySelector("[data-history-menu]")) throw new Error("paper edit/report/menu changed");
+  const otherCard = document.querySelector('#history-list .history-card[data-eval-id="peek-transfer"]');
+  otherCard.querySelector(".history-expand-btn").click();
+  if (!otherCard.classList.contains("paper-open") || paperCard.classList.contains("paper-open") || paperBtn.getAttribute("aria-expanded") !== "false") throw new Error("paper one-open-at-a-time");
+  if (!otherCard.querySelector(".history-findings").textContent.includes("Needs reviewer decision.")) throw new Error("paper decision fallback");
+  if (otherCard.querySelector(".history-gradient-evidence")) throw new Error("history gradient without pins");
+  otherCard.querySelector(".history-expand-btn").click();
+  if (otherCard.classList.contains("paper-open") || document.querySelector("#history-list .history-card.paper-open")) throw new Error("paper chevron collapse");
+  if (![...document.querySelectorAll("style")].some(el => el.textContent.includes(".history-findings, .history-card.paper-open .history-findings, .history-expand-chev { transition: none; }"))) throw new Error("paper reduced motion");
   homeTileFilter = ""; renderHome();
   showView("home");
   document.title = "SMOKE-OK";

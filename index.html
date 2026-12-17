@@ -63,7 +63,7 @@
   .agenda-shots figcaption { font-size: 11px; color: var(--muted); text-align: center; margin-top: 3px; font-weight: 600; }
   .agenda-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; position: sticky; bottom: 12px; z-index: 50; background: rgba(248,250,252,0.92); backdrop-filter: blur(6px); padding: 8px; border-radius: 14px; box-shadow: 0 8px 24px rgba(11,31,58,0.14); }
   .agenda-actions button { white-space: nowrap; font-size: 14px; padding: 12px 8px; }
-  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 1.5; white-space: nowrap; vertical-align: middle; }
+  .tag { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; vertical-align: middle; border: 1px solid transparent; }
   .source-link { display: inline-flex; align-items: center; gap: 2px; color: #0F766E; font-weight: 600; text-decoration: none; white-space: nowrap; }
   .source-link:hover { text-decoration: underline; text-underline-offset: 2px; }
   .selected-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
@@ -121,16 +121,15 @@
   .doc-remove { padding: 2px 8px; font-size: 11px; min-height: 24px; flex-shrink: 0; }
   .history-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
   .history-actions button { font-size: 13px; white-space: nowrap; padding: 8px 4px; min-width: 0; }
-  .result-row { padding: 14px; }
-  .result-head { display: flex; align-items: flex-start; gap: 10px; }
-  .result-head .result-title { flex: 1; min-width: 0; }
-  .result-head .score-badge { flex-shrink: 0; margin-top: 1px; }
-  .result-detail { margin-top: 10px; }
-  .result-detail-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-  .result-detail-value { font-size: 14px; color: #334155; line-height: 1.4; margin-top: 1px; overflow-wrap: anywhere; }
+  .result-row { padding: 14px 16px; background: white; border-left: 4px solid #E2E8F0; }
+  .result-row.fail { border-left-color: #DC2626; } .result-row.mixed { border-left-color: #F59E0B; } .result-row.pass { border-left-color: #059669; }
+  .result-pills { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .result-detail { margin-top: 10px; background: #F8FAFC; border-radius: 10px; padding: 10px 12px; }
+  .result-detail-label { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .result-detail-value { font-size: 14px; color: #1E293B; line-height: 1.45; margin-top: 2px; overflow-wrap: anywhere; }
   .result-detail-value a { color: var(--teal); font-weight: 600; }
-  .result-title { font-weight: 600; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
-  .score-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; text-transform: capitalize; white-space: nowrap; border: 1px solid currentColor; background: #FFFFFF; line-height: 1.4; }
+  .result-title { font-weight: 700; font-size: 15px; color: var(--navy); line-height: 1.35; overflow-wrap: anywhere; }
+  .score-badge { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; text-transform: capitalize; white-space: nowrap; border: 1px solid currentColor; background: #FFFFFF; line-height: 1; }
   .score-badge.pass { color: #047857; background: #ECFDF5; } .score-badge.fail { color: #FFFFFF; background: #DC2626; border-color: #DC2626; } .score-badge.mixed { color: #92400E; background: #FEF3C7; border-color: #F59E0B; } .score-badge.unscored { color: #475569; }
   .home-card { cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
   .home-card:hover { border-color: var(--teal); box-shadow: 0 4px 14px rgba(11,31,58,0.08); }
@@ -184,7 +183,7 @@
   .priority-btns { display: flex; background: #E2E8F0; border-radius: 10px; padding: 3px; }
   .priority-btns button { flex: 1; padding: 7px 0; border-radius: 8px; border: none; background: transparent; font-size: 13px; font-weight: 600; color: #475569; cursor: pointer; min-height: 34px; }
   .priority-btns button.selected { background: white; color: var(--navy); box-shadow: 0 1px 4px rgba(11,31,58,0.14); }
-  .priority-badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; white-space: nowrap; border: 1px solid transparent; line-height: 1.4; }
+  .priority-badge { display: inline-flex; align-items: center; height: 24px; font-size: 12px; font-weight: 700; padding: 0 10px; border-radius: 999px; white-space: nowrap; border: 1px solid transparent; line-height: 1; }
   .priority-badge.high { background: #FEE2E2; color: #B91C1C; }
   .priority-badge.med { background: #FEF3C7; color: #B45309; }
   .priority-badge.low { background: #E2E8F0; color: #475569; }
@@ -2519,14 +2518,11 @@ function renderHistory() {
         <summary style="font-size:13px; font-weight:600; margin-bottom:8px; cursor:pointer;">Criteria results · ${results.length}</summary>
         <div style="border:1px solid var(--border); border-radius:8px; overflow:hidden;">
           ${results.map((r, i) => `
-            <div class="result-row" style=" ${i < results.length - 1 ? "border-bottom:1px solid var(--border);" : ""} background:${r.score === "fail" ? "#FEF2F2" : r.score === "mixed" ? "#FFFBEB" : "white"};">
-              <div class="result-head">
-                <div class="result-title">${escapeHTML(r.title)}</div>
-                <span style="display:inline-flex;gap:6px;flex-shrink:0;">${scoreBadge(r.score)}<span class="priority-badge ${escapeHTML(r.priority || "med")}">${escapeHTML((r.priority || "med").toUpperCase())}</span></span>
-              </div>
-              ${categoryForResult(r) ? `<span class="tag ${getCategoryClass(categoryForResult(r))}" style="margin-top:4px;">${escapeHTML(categoryForResult(r))}</span>` : ""}
+            <div class="result-row ${escapeHTML(r.score || "")}" style="${i < results.length - 1 ? "border-bottom:1px solid var(--border);" : ""}">
+              <div class="result-title">${escapeHTML(r.title)}</div>
+              <div class="result-pills">${scoreBadge(r.score)}<span class="priority-badge ${escapeHTML(r.priority || "med")}">${escapeHTML((r.priority || "med").toUpperCase())}</span>${categoryForResult(r) ? `<span class="tag ${getCategoryClass(categoryForResult(r))}">${escapeHTML(categoryForResult(r))}</span>` : ""}</div>
               ${r.researchNote ? `<div class="result-detail"><div class="result-detail-label">Research</div><div class="result-detail-value">${linkifyText(r.researchNote)}</div></div>` : ""}
-              ${r.recommendedFix ? `<div class="result-detail"><div class="result-detail-label">Recommended fix</div><div class="result-detail-value">${linkifyText(r.recommendedFix)}</div></div>` : ""}
+              ${r.recommendedFix ? `<div class="result-detail"><div class="result-detail-label">Fix</div><div class="result-detail-value">${linkifyText(r.recommendedFix)}</div></div>` : ""}
             </div>
           `).join("")}
         </div>

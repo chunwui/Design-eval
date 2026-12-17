@@ -215,6 +215,68 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   const captionStyle = lw.getComputedStyle(layoutCaption);
   if (captionStyle.whiteSpace !== "normal" || captionStyle.overflow !== "visible" || layoutCaption.scrollHeight > layoutCaption.clientHeight + 1 || layoutCaption.scrollWidth > layoutCaption.clientWidth + 1) throw new Error("pin caption does not wrap fully " + captionStyle.whiteSpace + "/" + captionStyle.overflow + " " + layoutCaption.scrollWidth + "x" + layoutCaption.scrollHeight + " vs " + layoutCaption.clientWidth + "x" + layoutCaption.clientHeight);
   if (ld.documentElement.scrollWidth > 391) throw new Error("top issues phone horizontal overflow " + ld.documentElement.scrollWidth);
+  // Evidence loupe: Magnify toggle + actual pointermove (touch) shows an
+  // offset loupe with pins cloned at the same coordinates, zoom capped at
+  // native resolution; caption highlight still works and syncs loupe pins;
+  // Esc and toggle-off exit; press-and-hold loupes and suppresses the
+  // following pin click; Full report screenshots loupe too.
+  if (!report.includes('class="loupe-toggle"') || !report.includes(".evidence-loupe { transition: none; }") || !report.includes("Hold or Magnify to zoom")) throw new Error("loupe toggle/reduced-motion css");
+  const loupePointer = (el, type, x, y, pointerType) => el.dispatchEvent(new lw.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: pointerType || "touch", button: 0, clientX: x, clientY: y }));
+  const verdictShot = ld.querySelector("#verdict-view [data-loupe-shot]");
+  const verdictImg = verdictShot.querySelector(":scope > img");
+  const verdictToggle = verdictShot.querySelector(".loupe-toggle");
+  if (!verdictToggle || verdictToggle.getBoundingClientRect().height < 44) throw new Error("loupe toggle 44px");
+  verdictToggle.click();
+  if (verdictToggle.getAttribute("aria-pressed") !== "true" || !verdictShot.classList.contains("loupe-on")) throw new Error("loupe toggle on");
+  let imgRect = verdictImg.getBoundingClientRect();
+  const loupeX = imgRect.left + imgRect.width * 0.82, loupeY = imgRect.top + imgRect.height * 0.84;
+  loupePointer(verdictImg, "pointermove", loupeX, loupeY);
+  let loupe = verdictShot.querySelector(".evidence-loupe.on");
+  if (!loupe) throw new Error("loupe not showing on pointermove");
+  const loupeZoom = Number(loupe.dataset.zoom);
+  const nativeCap = Math.min(verdictImg.naturalWidth / imgRect.width, verdictImg.naturalHeight / imgRect.height);
+  if (!(loupeZoom > 1 && loupeZoom <= 2 && loupeZoom <= nativeCap + 0.01)) throw new Error("loupe zoom not capped at native " + loupeZoom + " cap " + nativeCap);
+  const loupeRect = loupe.getBoundingClientRect();
+  if (!(loupeRect.bottom < loupeY + 2 || loupeRect.right < loupeX + 2 || loupeRect.left > loupeX - 2)) throw new Error("loupe not offset from finger " + JSON.stringify({ loupe: [loupeRect.left, loupeRect.top, loupeRect.right, loupeRect.bottom], point: [loupeX, loupeY] }));
+  const sourcePin = verdictShot.querySelector(":scope > .report-pin");
+  const loupePin = loupe.querySelector(".loupe-pin");
+  if (!loupePin || loupePin.style.left !== sourcePin.style.left || loupePin.style.top !== sourcePin.style.top) throw new Error("loupe pin not aligned");
+  const loupeInner = loupe.querySelector(".loupe-inner");
+  if (Math.abs(parseFloat(loupeInner.style.width) - imgRect.width * loupeZoom) > 1 || !loupeInner.style.transform.includes("translate")) throw new Error("loupe inner scale/transform");
+  // Caption highlight still works while loupe is on, and loupe pin syncs.
+  layoutCaption.click();
+  if (!sourcePin.classList.contains("pin-focus") || !layoutCaption.classList.contains("pin-focus")) throw new Error("caption highlight broke with loupe on");
+  loupePointer(verdictImg, "pointermove", loupeX, loupeY);
+  if (!verdictShot.querySelector(".loupe-pin.pin-focus")) throw new Error("loupe pin did not sync highlight");
+  ld.dispatchEvent(new lw.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  if (verdictShot.querySelector(".evidence-loupe") || verdictToggle.getAttribute("aria-pressed") !== "false" || verdictShot.classList.contains("loupe-on")) throw new Error("loupe Esc exit");
+  // Press-and-hold: loupe appears, drag moves it, release exits and the
+  // following pin click is suppressed (no pin pulse from the hold).
+  imgRect = verdictImg.getBoundingClientRect();
+  loupePointer(verdictImg, "pointerdown", imgRect.left + imgRect.width * 0.5, imgRect.top + imgRect.height * 0.4);
+  await new Promise(r => setTimeout(r, 450));
+  loupe = verdictShot.querySelector(".evidence-loupe.on");
+  if (!loupe || !verdictShot.classList.contains("loupe-hold")) throw new Error("hold loupe not showing");
+  loupePointer(verdictImg, "pointermove", imgRect.left + imgRect.width * 0.6, imgRect.top + imgRect.height * 0.5);
+  if (!verdictShot.querySelector(".evidence-loupe.on")) throw new Error("hold loupe drag lost");
+  loupePointer(verdictImg, "pointerup", imgRect.left + imgRect.width * 0.6, imgRect.top + imgRect.height * 0.5);
+  if (verdictShot.querySelector(".evidence-loupe") || verdictShot.classList.contains("loupe-hold")) throw new Error("hold loupe release exit");
+  sourcePin.classList.remove("pin-highlight");
+  sourcePin.click();
+  if (sourcePin.classList.contains("pin-highlight")) throw new Error("click after hold not suppressed");
+  // Full report screenshot: toggle on, touch pointermove, toggle off.
+  lw.showReportView("full");
+  const fullShot = ld.querySelector("#full-view [data-loupe-shot]");
+  const fullImg = fullShot.querySelector(":scope > img");
+  const fullToggle = fullShot.querySelector(".loupe-toggle");
+  fullToggle.click();
+  const fullRect = fullImg.getBoundingClientRect();
+  loupePointer(fullImg, "pointerdown", fullRect.left + fullRect.width * 0.5, fullRect.top + fullRect.height * 0.4);
+  loupePointer(fullImg, "pointermove", fullRect.left + fullRect.width * 0.7, fullRect.top + fullRect.height * 0.6);
+  if (!fullShot.querySelector(".evidence-loupe.on .loupe-pin")) throw new Error("full report loupe/pin missing");
+  loupePointer(fullImg, "pointerup", fullRect.left + fullRect.width * 0.7, fullRect.top + fullRect.height * 0.6);
+  fullToggle.click();
+  if (fullShot.querySelector(".evidence-loupe") || fullToggle.getAttribute("aria-pressed") !== "false") throw new Error("full loupe toggle off exit");
   lf.remove();
   evaluations = savedEvalsForAudit; generateReportFromHistory(1);
   if (!report.includes('<h2 id="issues-h">Issues to fix</h2>') || !report.includes("All criteria")) throw new Error("full report kept");
@@ -518,7 +580,10 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   });
   ghostObserver.observe(document.body, { childList: true, subtree: true });
   showView("home");
-  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  await Promise.race([
+    new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))),
+    new Promise(r => setTimeout(r, 600))
+  ]);
   ghostObserver.disconnect();
   const ghost = document.querySelector(".progress-leaving");
   if (!(ghost && ghost.textContent.includes("ProgressProj")) && !ghostSeen.includes("ProgressProj")) throw new Error("progress ghost missing on Home " + queueTitles() + " view=" + currentView + " pending=" + JSON.stringify(pendingHomeProgress) + " attention=" + document.getElementById("home-attention").innerHTML.slice(0, 200));
@@ -632,7 +697,7 @@ const candidates = [process.env.CHROME_BIN,
   join(homedir(), ".cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell"),
   "chromium", "google-chrome"].filter(Boolean);
 const bin = candidates.find(c => c.includes("/") ? existsSync(c) : true);
-const dom = execFileSync(bin, ["--disable-gpu", "--no-sandbox", "--virtual-time-budget=25000", "--dump-dom", "file:///tmp/design-eval-smoke.html?project=Checkout&preset=quick"], { encoding: "utf8" });
+const dom = execFileSync(bin, ["--disable-gpu", "--no-sandbox", "--virtual-time-budget=45000", "--dump-dom", "file:///tmp/design-eval-smoke.html?project=Checkout&preset=quick"], { encoding: "utf8" });
 const m = dom.match(/<title>(SMOKE-[^<]*)<\/title>/);
 if (!m || m[1] !== "SMOKE-OK") { console.error("FAIL", m ? m[1] : "no result"); process.exit(1); }
 console.log("SMOKE-OK: all views render, filter and preset tap works");

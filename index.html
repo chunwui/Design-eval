@@ -2490,6 +2490,9 @@ function generateReport() {
     const label = `${a.title || ""}${a.note ? " — " + a.note : ""}`;
     return `<button type="button" class="report-pin-caption ${escapeHTML(a.score || "unscored")}" data-criterion-ids="${escapeHTML(JSON.stringify(annotationIds(a)))}" aria-pressed="false" aria-label="Show pin ${n + 1}${label ? ": " + escapeHTML(label) : ""}"><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</button>`;
   }
+  function reportShotHTML(src, alt, pinsHTML) {
+    return `<span class="report-shot" data-loupe-shot><img src="${escapeHTML(src)}" alt="${escapeHTML(alt)}" draggable="false">${pinsHTML}<button type="button" class="loupe-toggle" aria-pressed="false" aria-label="Magnify screenshot: ${escapeHTML(alt)}">Magnify</button></span>`;
+  }
   const linkedPinIds = new Set((e.annotations || []).filter(a => pinShotList(a)[pinIndex(a)]).flatMap(annotationIds));
 
   function issueCard(item) {
@@ -2554,7 +2557,7 @@ function generateReport() {
     const list = pinShotList(first);
     const names = pinKind(first) === "proposed" ? (e.proposedNames || []) : (e.currentNames || []);
     const shotPins = (e.annotations || []).filter(a => pinKind(a) === pinKind(first) && pinIndex(a) === pinIndex(first));
-    return `<div class="verdict-evidence" id="verdict-evidence" tabindex="-1" aria-label="Pinned evidence"><h2>Evidence</h2><p class="evidence-sub">Pinned screenshot</p><figure><span style="position:relative;display:inline-block;"><img src="${escapeHTML(list[pinIndex(first)])}" alt="${escapeHTML(names[pinIndex(first)] || "Pinned screenshot")}">${shotPins.map(reportPinHTML).join("")}</span><figcaption>${shotPins.map(reportPinCaptionHTML).join("")}</figcaption></figure></div>`;
+    return `<div class="verdict-evidence" id="verdict-evidence" tabindex="-1" aria-label="Pinned evidence"><h2>Evidence</h2><p class="evidence-sub">Pinned screenshot · Hold or Magnify to zoom</p><figure>${reportShotHTML(list[pinIndex(first)], names[pinIndex(first)] || "Pinned screenshot", shotPins.map(reportPinHTML).join(""))}<figcaption>${shotPins.map(reportPinCaptionHTML).join("")}</figcaption></figure></div>`;
   })();
 
   const emailProject = e.project || "Untitled";
@@ -2677,6 +2680,17 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
   .top-issue p { margin: 6px 0 0; color: var(--text-2); }
   .top-issue.has-pin, .issue.has-pin { cursor: pointer; }
   .report-pin { z-index: 2; cursor: pointer; transition: opacity .2s ease; }
+  .report-shot { position: relative; display: inline-block; max-width: 100%; line-height: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .report-shot > img { display: block; max-width: 100%; height: auto; -webkit-user-drag: none; }
+  .report-shot.loupe-on { outline: 3px solid rgba(15,118,110,.45); outline-offset: 3px; border-radius: 12px; touch-action: none; }
+  .report-shot.loupe-hold { touch-action: none; }
+  .loupe-toggle { position: absolute; top: 8px; right: 8px; z-index: 5; min-height: 44px; padding: 0 14px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; background: rgba(11,31,58,.88); color: #FFFFFF; font: inherit; font-size: 13px; font-weight: 800; line-height: 1; cursor: pointer; box-shadow: 0 6px 18px rgba(11,31,58,.28); }
+  .loupe-toggle[aria-pressed="true"] { background: #0F766E; border-color: #0F766E; }
+  .evidence-loupe { position: absolute; z-index: 6; width: min(220px, 72vw); height: 160px; overflow: hidden; border: 3px solid #0B1F3A; border-radius: 16px; background: #0B1F3A; box-shadow: 0 18px 40px rgba(11,31,58,.35); pointer-events: none; opacity: 0; transition: opacity .15s ease; }
+  .evidence-loupe.on { opacity: 1; }
+  .loupe-inner { position: absolute; left: 0; top: 0; }
+  .loupe-inner img { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; display: block; }
+  .loupe-badge { position: absolute; left: 8px; bottom: 8px; z-index: 4; padding: 3px 8px; border-radius: 999px; background: rgba(11,31,58,.88); color: #FFFFFF; font-size: 12px; font-weight: 800; line-height: 1.4; }
   .report-pin-caption { display: block; width: 100%; max-width: 100%; height: auto; min-height: 0; max-height: none; margin-top: 4px; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--text-2); font: inherit; font-size: 13px; line-height: 1.45; text-align: left; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; cursor: pointer; transition: opacity .2s ease, background .2s ease, border-color .2s ease, color .2s ease; }
   .report-pin-caption:hover { background: rgba(255,255,255,.65); color: var(--text); }
   .top-issue, .issue { transition: opacity .2s ease, background .2s ease, box-shadow .2s ease, border-color .2s ease; }
@@ -2701,6 +2715,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
     html { scroll-behavior: auto; }
     .report-pin.pin-pulse { animation: none; box-shadow: 0 0 0 5px var(--pin-ring); transform: scale(1.06); }
     .report-pin, .report-pin-caption, .top-issue, .issue { transition: none; }
+    .evidence-loupe { transition: none; }
   }
   .next-card { background: #0B1F3A; color: #FFFFFF; border-radius: 16px; padding: 16px; margin-top: 16px; }
   .next-card .next-title { margin: 0; font-size: 16px; font-weight: 800; color: #FFFFFF; }
@@ -2779,7 +2794,8 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
     body[data-view="verdict"] .verdict-evidence img { max-height: 52mm; }
     body[data-view="verdict"] .next-card { margin-top: 10px; padding: 10px 12px; break-inside: avoid; }
     body[data-view="verdict"] #verdict-view { break-inside: avoid; }
-    .btn-pdf, .view-seg, #copy-toast { display: none !important; }
+    .btn-pdf, .view-seg, #copy-toast, .loupe-toggle, .evidence-loupe { display: none !important; }
+    .report-shot.loupe-on { outline: none; }
     .issue.jump-highlight { box-shadow: none; background: #FFFFFF; border-color: var(--border); }
     .report-pin.pin-pulse, .report-pin.pin-highlight { animation: none; box-shadow: none; transform: none; }
     .pin-focus-active .pin-dim, .pin-focus-active .top-issue.pin-dim, .pin-focus-active .issue.pin-dim { opacity: 1; }
@@ -2829,8 +2845,8 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
       ${reviewDate ? `<p><strong>Next review:</strong> ${escapeHTML(reviewDate)}</p>` : ""}
       ${notes ? `<p>${escapeHTML(notes)}</p>` : ""}
       ${docs.length ? `<p><strong>Supporting documents:</strong> ${docs.map((d, i) => d.data ? `<a href="#" onclick="downloadDoc(${i}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</p>` : ""}
-      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;max-width:100%;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.currentNames || [])[i] || "Current design")}">${(e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === i).map(reportPinHTML).join("")}</span>${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === i).map(reportPinCaptionHTML).join("")}</figure>`).join("")}` : ""}
-      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;max-width:100%;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.proposedNames || [])[i] || "Proposed design")}">${(e.annotations || []).filter(a => pinKind(a) === "proposed" && pinIndex(a) === i).map(reportPinHTML).join("")}</span>${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => pinKind(a) === "proposed" && pinIndex(a) === i).map(reportPinCaptionHTML).join("")}</figure>`).join("")}` : ""}
+      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;max-width:100%;margin:0 12px 12px 0;vertical-align:top;">${reportShotHTML(src, (e.currentNames || [])[i] || "Current design", (e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === i).map(reportPinHTML).join(""))}${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === i).map(reportPinCaptionHTML).join("")}</figure>`).join("")}` : ""}
+      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;max-width:100%;margin:0 12px 12px 0;vertical-align:top;">${reportShotHTML(src, (e.proposedNames || [])[i] || "Proposed design", (e.annotations || []).filter(a => pinKind(a) === "proposed" && pinIndex(a) === i).map(reportPinHTML).join(""))}${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => pinKind(a) === "proposed" && pinIndex(a) === i).map(reportPinCaptionHTML).join("")}</figure>`).join("")}` : ""}
     </section>` : ""}
     <section aria-label="Scorecard">
       <div class="scorecard">
@@ -2930,6 +2946,9 @@ function downloadReport() {
   if (hl) hl.classList.remove("jump-highlight");
   root.querySelectorAll(".pin-pulse,.pin-highlight,.pin-focus,.pin-dim,.pin-focus-active").forEach(function (el) { el.classList.remove("pin-pulse", "pin-highlight", "pin-focus", "pin-dim", "pin-focus-active"); });
   root.querySelectorAll(".report-pin-caption[aria-pressed]").forEach(function (el) { el.setAttribute("aria-pressed", "false"); });
+  root.querySelectorAll(".evidence-loupe").forEach(function (el) { el.remove(); });
+  root.querySelectorAll(".loupe-on,.loupe-hold").forEach(function (el) { el.classList.remove("loupe-on", "loupe-hold"); });
+  root.querySelectorAll(".loupe-toggle").forEach(function (el) { el.setAttribute("aria-pressed", "false"); el.textContent = "Magnify"; });
   var toast = root.querySelector("#copy-toast");
   if (toast) toast.remove();
   var html = "<!DOCTYPE html>\\n" + root.outerHTML;
@@ -3087,6 +3106,7 @@ function highlightPinGroup(criterionIds, root) {
   captions.forEach(function (caption) { caption.setAttribute("aria-pressed", "true"); });
   mark([...root.querySelectorAll(".top-issue[data-criterion-id], .issue[data-criterion-id]")], issues);
   pulseReportPins(pins);
+  syncLoupePins();
   window._pinFocusTimer = setTimeout(clearPinFocus, reportReducedMotion() ? 1500 : 2850);
   return true;
 }
@@ -3123,6 +3143,235 @@ function pulseFullIssue(event, card) {
   if (event.target.closest && event.target.closest("a,button")) return;
   if (!highlightPinGroup(card.dataset.criterionId, document.getElementById("full-view"))) showNoPinHint();
 }
+
+// Evidence loupe: Magnify toggle or press-and-hold a report screenshot to
+// see a 2x offset window following the pointer/finger, pins cloned at the
+// same coordinates so they stay aligned. Zoom is capped at native
+// resolution (never upscale past the source pixels). Esc, toggling off,
+// releasing a hold, or switching report view exits. Quick pin/caption taps
+// are untouched; the click after a hold/drag is suppressed.
+var loupeState = { shot: null, mode: null, point: null, holdTimer: null, holdPointerId: null, holdStart: null, dragStart: null, suppressClickUntil: 0 };
+function loupeShotOf(el) { return el && el.closest ? el.closest("[data-loupe-shot]") : null; }
+function loupeImgOf(shot) { return shot ? shot.querySelector(":scope > img") : null; }
+function setLoupeToggle(shot, on) {
+  var btn = shot ? shot.querySelector(".loupe-toggle") : null;
+  if (!btn) return;
+  btn.setAttribute("aria-pressed", on ? "true" : "false");
+  btn.textContent = on ? "Magnify on" : "Magnify";
+}
+function removeLoupeEl() {
+  document.querySelectorAll(".evidence-loupe").forEach(function (el) { el.remove(); });
+}
+function exitLoupe() {
+  clearTimeout(loupeState.holdTimer);
+  if (loupeState.shot) {
+    loupeState.shot.classList.remove("loupe-on", "loupe-hold");
+    setLoupeToggle(loupeState.shot, false);
+  }
+  loupeState.shot = null;
+  loupeState.mode = null;
+  loupeState.point = null;
+  loupeState.holdStart = null;
+  loupeState.dragStart = null;
+  removeLoupeEl();
+}
+function loupeZoom(img, rect) {
+  var ratios = [];
+  if (img.naturalWidth) ratios.push(img.naturalWidth / rect.width);
+  if (img.naturalHeight) ratios.push(img.naturalHeight / rect.height);
+  var zoom = ratios.length ? Math.min.apply(null, [2].concat(ratios)) : 2;
+  if (!isFinite(zoom) || zoom <= 0) zoom = 2;
+  return Math.max(1, Math.min(2, zoom));
+}
+function buildLoupe(shot, rect, zoom) {
+  removeLoupeEl();
+  var img = loupeImgOf(shot);
+  var loupe = document.createElement("span");
+  loupe.className = "evidence-loupe";
+  loupe.setAttribute("aria-hidden", "true");
+  loupe.dataset.zoom = String(zoom);
+  loupe.dataset.w = String(rect.width);
+  loupe.dataset.h = String(rect.height);
+  var inner = document.createElement("span");
+  inner.className = "loupe-inner";
+  inner.style.width = (rect.width * zoom) + "px";
+  inner.style.height = (rect.height * zoom) + "px";
+  var clone = img.cloneNode(false);
+  clone.removeAttribute("id");
+  clone.alt = "";
+  clone.draggable = false;
+  inner.appendChild(clone);
+  shot.querySelectorAll(":scope > .report-pin").forEach(function (pin) {
+    var pinClone = pin.cloneNode(true);
+    pinClone.classList.add("loupe-pin");
+    pinClone.removeAttribute("id");
+    inner.appendChild(pinClone);
+  });
+  var badge = document.createElement("span");
+  badge.className = "loupe-badge";
+  badge.textContent = (Math.round(zoom * 10) / 10) + "×";
+  loupe.appendChild(inner);
+  loupe.appendChild(badge);
+  shot.appendChild(loupe);
+  return loupe;
+}
+function syncLoupePins() {
+  var loupe = document.querySelector(".evidence-loupe");
+  if (!loupe || !loupeState.shot) return;
+  var source = [...loupeState.shot.querySelectorAll(":scope > .report-pin")];
+  loupe.querySelectorAll(".loupe-pin").forEach(function (pinClone, i) {
+    if (source[i]) pinClone.className = source[i].className + " loupe-pin";
+  });
+}
+function updateLoupe(clientX, clientY) {
+  var shot = loupeState.shot;
+  if (!shot) return;
+  var img = loupeImgOf(shot);
+  if (!img) return;
+  var rect = img.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  var x = Math.max(0, Math.min(rect.width, clientX - rect.left));
+  var y = Math.max(0, Math.min(rect.height, clientY - rect.top));
+  loupeState.point = { x: x, y: y };
+  var zoom = loupeZoom(img, rect);
+  var loupe = shot.querySelector(".evidence-loupe");
+  if (!loupe || Math.abs(Number(loupe.dataset.zoom) - zoom) > 0.01 ||
+      Math.abs(Number(loupe.dataset.w) - rect.width) > 1 ||
+      Math.abs(Number(loupe.dataset.h) - rect.height) > 1) {
+    loupe = buildLoupe(shot, rect, zoom);
+  }
+  var lw = loupe.offsetWidth, lh = loupe.offsetHeight;
+  var shotRect = shot.getBoundingClientRect();
+  var px = rect.left - shotRect.left + x;
+  var py = rect.top - shotRect.top + y;
+  // Offset from the pointer/finger so the loupe never sits under it:
+  // left of the point on the right half, above it unless near the top.
+  var left = x > rect.width / 2 ? px - lw - 18 : px + 18;
+  var top = y > rect.height / 3 ? py - lh - 18 : py + 18;
+  left = Math.max(8 - shotRect.left, Math.min(window.innerWidth - 8 - lw - shotRect.left, left));
+  top = Math.max(8 - shotRect.top, Math.min(window.innerHeight - 8 - lh - shotRect.top, top));
+  loupe.style.left = left + "px";
+  loupe.style.top = top + "px";
+  var inner = loupe.querySelector(".loupe-inner");
+  var tx = lw / 2 - x * zoom;
+  var ty = lh / 2 - y * zoom;
+  tx = rect.width * zoom <= lw ? (lw - rect.width * zoom) / 2
+    : Math.max(lw - rect.width * zoom, Math.min(0, tx));
+  ty = rect.height * zoom <= lh ? (lh - rect.height * zoom) / 2
+    : Math.max(lh - rect.height * zoom, Math.min(0, ty));
+  inner.style.transform = "translate(" + tx + "px," + ty + "px)";
+  loupe.classList.add("on");
+  syncLoupePins();
+}
+function activateLoupe(shot, mode, clientX, clientY) {
+  if (loupeState.shot && loupeState.shot !== shot) exitLoupe();
+  loupeState.shot = shot;
+  loupeState.mode = mode;
+  shot.classList.toggle("loupe-on", mode === "toggle");
+  shot.classList.toggle("loupe-hold", mode === "hold");
+  setLoupeToggle(shot, mode === "toggle");
+  if (clientX !== undefined) updateLoupe(clientX, clientY);
+}
+document.addEventListener("click", function (event) {
+  if (Date.now() < loupeState.suppressClickUntil && loupeShotOf(event.target) &&
+      !(event.target.closest && event.target.closest(".loupe-toggle"))) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}, true);
+document.addEventListener("click", function (event) {
+  var toggle = event.target.closest ? event.target.closest(".loupe-toggle") : null;
+  if (!toggle) return;
+  event.preventDefault();
+  var shot = loupeShotOf(toggle);
+  if (!shot) return;
+  if (loupeState.shot === shot && loupeState.mode === "toggle") { exitLoupe(); return; }
+  activateLoupe(shot, "toggle");
+  var rect = loupeImgOf(shot).getBoundingClientRect();
+  updateLoupe(rect.left + rect.width / 2, rect.top + rect.height / 2);
+});
+document.addEventListener("pointerdown", function (event) {
+  var shot = loupeShotOf(event.target);
+  if (!shot || (event.target.closest && event.target.closest(".loupe-toggle"))) return;
+  if (loupeState.mode === "toggle" && loupeState.shot === shot) {
+    loupeState.dragStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+    updateLoupe(event.clientX, event.clientY);
+    return;
+  }
+  if (event.button !== undefined && event.button !== 0) return;
+  clearTimeout(loupeState.holdTimer);
+  loupeState.holdPointerId = event.pointerId;
+  loupeState.holdStart = { x: event.clientX, y: event.clientY, shot: shot };
+  loupeState.holdTimer = setTimeout(function () {
+    if (!loupeState.holdStart) return;
+    loupeState.suppressClickUntil = Date.now() + 700;
+    activateLoupe(shot, "hold", loupeState.holdStart.x, loupeState.holdStart.y);
+  }, 350);
+});
+document.addEventListener("pointermove", function (event) {
+  if (loupeState.holdStart && loupeState.mode !== "hold" &&
+      event.pointerId === loupeState.holdPointerId) {
+    if (Math.hypot(event.clientX - loupeState.holdStart.x, event.clientY - loupeState.holdStart.y) > 12) {
+      clearTimeout(loupeState.holdTimer);
+      loupeState.holdStart = null;
+    } else {
+      loupeState.holdStart.x = event.clientX;
+      loupeState.holdStart.y = event.clientY;
+    }
+    return;
+  }
+  if (!loupeState.shot || !loupeState.mode) return;
+  var shot = loupeShotOf(event.target);
+  if (loupeState.mode === "hold") {
+    if (event.pointerId !== loupeState.holdPointerId) return;
+    if (event.cancelable) event.preventDefault();
+    updateLoupe(event.clientX, event.clientY);
+  } else if (shot === loupeState.shot) {
+    updateLoupe(event.clientX, event.clientY);
+  }
+});
+function loupePointerEnd(event) {
+  clearTimeout(loupeState.holdTimer);
+  if (loupeState.mode === "hold" && event.pointerId === loupeState.holdPointerId) {
+    loupeState.suppressClickUntil = Date.now() + 700;
+    exitLoupe();
+  } else if (loupeState.mode === "toggle" && loupeState.dragStart &&
+      event.pointerId === loupeState.dragStart.pointerId &&
+      Math.hypot(event.clientX - loupeState.dragStart.x, event.clientY - loupeState.dragStart.y) > 12) {
+    // A drag in Magnify mode should not also trigger the pin highlight.
+    loupeState.suppressClickUntil = Date.now() + 700;
+  }
+  loupeState.holdStart = null;
+  loupeState.dragStart = null;
+}
+document.addEventListener("pointerup", loupePointerEnd);
+document.addEventListener("pointercancel", loupePointerEnd);
+document.addEventListener("pointerout", function (event) {
+  if (loupeState.mode !== "toggle" || !loupeState.shot) return;
+  var shot = loupeShotOf(event.target);
+  if (shot === loupeState.shot && !(event.relatedTarget && shot.contains(event.relatedTarget))) {
+    removeLoupeEl();
+  }
+});
+document.addEventListener("touchmove", function (event) {
+  if (loupeState.mode && loupeShotOf(event.target) === loupeState.shot && event.cancelable) {
+    event.preventDefault();
+  }
+}, { passive: false });
+document.addEventListener("contextmenu", function (event) {
+  if (loupeShotOf(event.target) && (loupeState.holdStart || loupeState.mode)) event.preventDefault();
+});
+document.addEventListener("keydown", function (event) {
+  if (event.key === "Escape" && loupeState.mode) { exitLoupe(); return; }
+  if (loupeState.mode !== "toggle" || !loupeState.shot || !loupeState.point) return;
+  var step = event.shiftKey ? 40 : 16;
+  var dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
+  var dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
+  if (!dx && !dy) return;
+  event.preventDefault();
+  var rect = loupeImgOf(loupeState.shot).getBoundingClientRect();
+  updateLoupe(rect.left + loupeState.point.x + dx, rect.top + loupeState.point.y + dy);
+});
 var _lastPinTapAt = 0;
 function pinTapOnce() {
   var now = Date.now();
@@ -3154,6 +3403,7 @@ function pulseFullIssueKey(event, card) {
   if (!highlightPinGroup(card.dataset.criterionId, document.getElementById("full-view"))) showNoPinHint();
 }
 function showReportView(v) {
+  exitLoupe();
   document.body.dataset.view = v;
   document.getElementById("verdict-view").style.display = v === "verdict" ? "" : "none";
   document.getElementById("full-view").style.display = v === "full" ? "" : "none";
@@ -3302,7 +3552,10 @@ function playPendingHomeProgress() {
   const pending = pendingHomeProgress;
   pendingHomeProgress = null;
   if (prefersReducedMotion()) return;
-  requestAnimationFrame(() => requestAnimationFrame(() => {
+  let played = false;
+  const play = () => {
+    if (played) return;
+    played = true;
     // A re-render while still on Home replaces the DOM, so play against the
     // fresh DOM instead of dropping the pending animation entirely.
     if (currentView !== "home") return;
@@ -3359,7 +3612,10 @@ function playPendingHomeProgress() {
         if (!card.querySelector(".attention-row")) attentionEl.innerHTML = "";
       }, 720);
     });
-  }));
+  };
+  requestAnimationFrame(() => requestAnimationFrame(play));
+  // Frames can stall (hidden tab / headless virtual time); still play once.
+  setTimeout(play, 150);
 }
 let homeTileFilter = "";
 function homeTileMatches(filter, e) {

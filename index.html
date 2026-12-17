@@ -244,6 +244,7 @@
     <input type="password" id="lock-input" inputmode="numeric" autocomplete="off" placeholder="6-digit passcode" maxlength="6" pattern="[0-9]*" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;text-align:center;font-size:18px;letter-spacing:4px;margin-bottom:12px;">
     <button class="primary" id="lock-btn" style="width:100%;">Unlock</button>
     <p class="muted" id="lock-error" style="color:#DC2626;font-size:13px;min-height:18px;"></p>
+    <button type="button" class="text-link" id="lock-reset" style="display:none;font-size:13px;">Forgot passcode? Reset it on this device</button>
   </div>
 </div>
 <header>
@@ -2407,23 +2408,49 @@ updateHistoryBadge();
     return;
   }
   sessionStorage.removeItem("evalLoopUnlockedAt");
+  // The passcode is saved per browser + location: the website, a downloaded
+  // file, and another browser each keep their own. If one was set earlier
+  // for this location, we ask for it instead of prompting to set a new one,
+  // so always offer a reset for this device (evaluations are not deleted).
   const stored = localStorage.getItem("evalLoopPasscode");
-  if (!stored) msg.textContent = "Set a passcode for this device";
+  const btn = document.getElementById("lock-btn");
+  const reset = document.getElementById("lock-reset");
+  if (!stored) {
+    msg.textContent = "Set a new 6-digit passcode for this device";
+    btn.textContent = "Set passcode";
+  } else {
+    reset.style.display = "";
+    reset.addEventListener("click", () => {
+      if (!confirm("Reset the passcode on this device?\n\nYour evaluations stay saved in this browser. You will be asked to set a new passcode.")) return;
+      localStorage.removeItem("evalLoopPasscode");
+      sessionStorage.removeItem("evalLoopUnlockedAt");
+      location.reload();
+    });
+  }
   const hash = async v => {
+    // crypto.subtle is missing in some offline/file viewers; fall back to a
+    // simple deterrent hash so setting and unlocking still work there.
+    if (!crypto.subtle) {
+      let h = 5381;
+      for (const c of v) h = ((h << 5) + h + c.charCodeAt(0)) >>> 0;
+      return "fallback:" + h.toString(16);
+    }
     const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v));
     return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
   };
   const unlock = async () => {
     const v = input.value.trim();
     if (!/^\d{6}$/.test(v)) { err.textContent = "Passcode must be 6 digits"; return; }
-    const h = await hash(v);
+    let h;
+    try { h = await hash(v); }
+    catch (e) { err.textContent = "This browser could not check the passcode. Try Chrome, Edge, or Safari."; return; }
     if (!stored) { localStorage.setItem("evalLoopPasscode", h); }
-    else if (h !== stored) { err.textContent = "Wrong passcode"; input.value = ""; return; }
+    else if (h !== stored) { err.textContent = "Wrong passcode for this device. Use the reset link below if you set a different one here."; input.value = ""; return; }
     sessionStorage.setItem("evalLoopUnlockedAt", String(Date.now()));
     screen.remove();
     setTimeout(() => location.reload(), 30 * 60 * 1000);
   };
-  document.getElementById("lock-btn").addEventListener("click", unlock);
+  btn.addEventListener("click", unlock);
   input.addEventListener("keydown", e => { if (e.key === "Enter") unlock(); });
   input.focus();
 })();

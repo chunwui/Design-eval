@@ -220,18 +220,23 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   // native resolution; caption highlight still works and syncs loupe pins;
   // Esc and toggle-off exit; press-and-hold loupes and suppresses the
   // following pin click; Full report screenshots loupe too.
-  if (!report.includes('class="loupe-toggle"') || !report.includes(".evidence-loupe { transition: none; }") || !report.includes("Hold or Magnify to zoom")) throw new Error("loupe toggle/reduced-motion css");
+  if (!report.includes('class="loupe-toggle"') || !report.includes('aria-label="Magnify"') || !report.includes("<circle") || report.includes(">Magnify</button>") || report.includes("Magnify on") || !report.includes(".evidence-loupe { transition: none; }") || !report.includes("Hold or Magnify to zoom")) throw new Error("loupe icon toggle/reduced-motion css");
   const loupePointer = (el, type, x, y, pointerType) => el.dispatchEvent(new lw.PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: pointerType || "touch", button: 0, clientX: x, clientY: y }));
   const verdictShot = ld.querySelector("#verdict-view [data-loupe-shot]");
   const verdictImg = verdictShot.querySelector(":scope > img");
   const verdictToggle = verdictShot.querySelector(".loupe-toggle");
-  if (!verdictToggle || verdictToggle.getBoundingClientRect().height < 44) throw new Error("loupe toggle 44px");
+  if (!verdictToggle) throw new Error("loupe toggle missing");
+  const toggleRect = verdictToggle.getBoundingClientRect(), toggleStyle = lw.getComputedStyle(verdictToggle);
+  if (Math.abs(toggleRect.width - 44) > 1 || Math.abs(toggleRect.height - 44) > 1 || toggleStyle.borderRadius !== "50%" || verdictToggle.getAttribute("aria-label") !== "Magnify" || !verdictToggle.querySelector("svg circle") || verdictToggle.textContent.trim() !== "") throw new Error("loupe icon not 44px round svg " + JSON.stringify({ w: toggleRect.width, h: toggleRect.height, radius: toggleStyle.borderRadius, label: verdictToggle.getAttribute("aria-label"), text: verdictToggle.textContent }));
   verdictToggle.click();
-  if (verdictToggle.getAttribute("aria-pressed") !== "true" || !verdictShot.classList.contains("loupe-on")) throw new Error("loupe toggle on");
+  if (verdictToggle.getAttribute("aria-pressed") !== "true" || !verdictShot.classList.contains("loupe-on") || lw.getComputedStyle(verdictToggle).backgroundColor !== "rgb(15, 118, 110)" || !verdictToggle.querySelector("svg")) throw new Error("loupe icon toggle on/active teal");
   let imgRect = verdictImg.getBoundingClientRect();
   const loupeX = imgRect.left + imgRect.width * 0.82, loupeY = imgRect.top + imgRect.height * 0.84;
-  loupePointer(verdictImg, "pointermove", loupeX, loupeY);
+  loupePointer(verdictImg, "pointermove", loupeX, loupeY, "mouse");
   let loupe = verdictShot.querySelector(".evidence-loupe.on");
+  if (!loupe) throw new Error("loupe not showing on desktop hover");
+  loupePointer(verdictImg, "pointermove", loupeX, loupeY);
+  loupe = verdictShot.querySelector(".evidence-loupe.on");
   if (!loupe) throw new Error("loupe not showing on pointermove");
   const loupeZoom = Number(loupe.dataset.zoom);
   const nativeCap = Math.min(verdictImg.naturalWidth / imgRect.width, verdictImg.naturalHeight / imgRect.height);
@@ -249,7 +254,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   loupePointer(verdictImg, "pointermove", loupeX, loupeY);
   if (!verdictShot.querySelector(".loupe-pin.pin-focus")) throw new Error("loupe pin did not sync highlight");
   ld.dispatchEvent(new lw.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-  if (verdictShot.querySelector(".evidence-loupe") || verdictToggle.getAttribute("aria-pressed") !== "false" || verdictShot.classList.contains("loupe-on")) throw new Error("loupe Esc exit");
+  if (verdictShot.querySelector(".evidence-loupe") || verdictToggle.getAttribute("aria-pressed") !== "false" || verdictShot.classList.contains("loupe-on") || !verdictToggle.querySelector("svg circle")) throw new Error("loupe Esc exit/icon survives");
   // Press-and-hold: loupe appears, drag moves it, release exits and the
   // following pin click is suppressed (no pin pulse from the hold).
   imgRect = verdictImg.getBoundingClientRect();
@@ -276,7 +281,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (!fullShot.querySelector(".evidence-loupe.on .loupe-pin")) throw new Error("full report loupe/pin missing");
   loupePointer(fullImg, "pointerup", fullRect.left + fullRect.width * 0.7, fullRect.top + fullRect.height * 0.6);
   fullToggle.click();
-  if (fullShot.querySelector(".evidence-loupe") || fullToggle.getAttribute("aria-pressed") !== "false") throw new Error("full loupe toggle off exit");
+  if (fullShot.querySelector(".evidence-loupe") || fullToggle.getAttribute("aria-pressed") !== "false" || !fullToggle.querySelector("svg circle") || Math.abs(fullToggle.getBoundingClientRect().width - 44) > 1) throw new Error("full loupe icon toggle off exit");
   lf.remove();
   evaluations = savedEvalsForAudit; generateReportFromHistory(1);
   if (!report.includes('<h2 id="issues-h">Issues to fix</h2>') || !report.includes("All criteria")) throw new Error("full report kept");

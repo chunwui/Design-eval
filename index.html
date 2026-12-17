@@ -2491,7 +2491,7 @@ function generateReport() {
     return `<button type="button" class="report-pin-caption ${escapeHTML(a.score || "unscored")}" data-criterion-ids="${escapeHTML(JSON.stringify(annotationIds(a)))}" aria-pressed="false" aria-label="Show pin ${n + 1}${label ? ": " + escapeHTML(label) : ""}"><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</button>`;
   }
   function reportShotHTML(src, alt, pinsHTML) {
-    return `<span class="report-shot" data-loupe-shot><img src="${escapeHTML(src)}" alt="${escapeHTML(alt)}" draggable="false">${pinsHTML}<button type="button" class="loupe-toggle" aria-pressed="false" aria-label="Magnify screenshot: ${escapeHTML(alt)}">Magnify</button></span>`;
+    return `<span class="report-shot" data-loupe-shot><img src="${escapeHTML(src)}" alt="${escapeHTML(alt)}" draggable="false">${pinsHTML}<button type="button" class="loupe-toggle" aria-pressed="false" aria-label="Magnify" title="Magnify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button></span>`;
   }
   const linkedPinIds = new Set((e.annotations || []).filter(a => pinShotList(a)[pinIndex(a)]).flatMap(annotationIds));
 
@@ -2684,8 +2684,9 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
   .report-shot > img { display: block; max-width: 100%; height: auto; -webkit-user-drag: none; }
   .report-shot.loupe-on { outline: 3px solid rgba(15,118,110,.45); outline-offset: 3px; border-radius: 12px; touch-action: none; }
   .report-shot.loupe-hold { touch-action: none; }
-  .loupe-toggle { position: absolute; top: 8px; right: 8px; z-index: 5; min-height: 44px; padding: 0 14px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; background: rgba(11,31,58,.88); color: #FFFFFF; font: inherit; font-size: 13px; font-weight: 800; line-height: 1; cursor: pointer; box-shadow: 0 6px 18px rgba(11,31,58,.28); }
-  .loupe-toggle[aria-pressed="true"] { background: #0F766E; border-color: #0F766E; }
+  .loupe-toggle { position: absolute; top: 8px; right: 8px; z-index: 5; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; border: 1px solid rgba(11,31,58,.08); border-radius: 50%; background: #FFFFFF; color: #0B1F3A; line-height: 1; cursor: pointer; box-shadow: 0 4px 14px rgba(11,31,58,.18); }
+  .loupe-toggle svg { width: 22px; height: 22px; display: block; }
+  .loupe-toggle[aria-pressed="true"] { background: #0F766E; border-color: #0F766E; color: #FFFFFF; }
   .evidence-loupe { position: absolute; z-index: 6; width: min(220px, 72vw); height: 160px; overflow: hidden; border: 3px solid #0B1F3A; border-radius: 16px; background: #0B1F3A; box-shadow: 0 18px 40px rgba(11,31,58,.35); pointer-events: none; opacity: 0; transition: opacity .15s ease; }
   .evidence-loupe.on { opacity: 1; }
   .loupe-inner { position: absolute; left: 0; top: 0; }
@@ -2948,7 +2949,7 @@ function downloadReport() {
   root.querySelectorAll(".report-pin-caption[aria-pressed]").forEach(function (el) { el.setAttribute("aria-pressed", "false"); });
   root.querySelectorAll(".evidence-loupe").forEach(function (el) { el.remove(); });
   root.querySelectorAll(".loupe-on,.loupe-hold").forEach(function (el) { el.classList.remove("loupe-on", "loupe-hold"); });
-  root.querySelectorAll(".loupe-toggle").forEach(function (el) { el.setAttribute("aria-pressed", "false"); el.textContent = "Magnify"; });
+  root.querySelectorAll(".loupe-toggle").forEach(function (el) { el.setAttribute("aria-pressed", "false"); });
   var toast = root.querySelector("#copy-toast");
   if (toast) toast.remove();
   var html = "<!DOCTYPE html>\\n" + root.outerHTML;
@@ -3157,7 +3158,6 @@ function setLoupeToggle(shot, on) {
   var btn = shot ? shot.querySelector(".loupe-toggle") : null;
   if (!btn) return;
   btn.setAttribute("aria-pressed", on ? "true" : "false");
-  btn.textContent = on ? "Magnify on" : "Magnify";
 }
 function removeLoupeEl() {
   document.querySelectorAll(".evidence-loupe").forEach(function (el) { el.remove(); });

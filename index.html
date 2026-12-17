@@ -269,7 +269,10 @@
 
   <div id="view-eval" class="hidden">
     <h2 style="margin-bottom:2px;">New Evaluation</h2>
-    <div class="muted" id="draft-status" style="font-size:12px; margin-bottom:12px;"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <div class="muted" id="draft-status" style="font-size:12px;"></div>
+      <button type="button" id="discard-draft" class="text-link" style="color:#DC2626;">Discard draft</button>
+    </div>
 
     <section class="eval-section">
       <div class="eval-section-head"><span class="step-num">1</span><h3>Details</h3></div>
@@ -600,6 +603,13 @@ function saveDraftSoon() {
   }, 400);
 }
 function clearDraft() { localStorage.removeItem("evalLoopDraft"); }
+async function discardDraft() {
+  if (!await confirmDialog("Discard this draft? This cannot be undone.", "Discard", true)) return;
+  clearDraft(); clearForm();
+  const ds = document.getElementById("draft-status"); if (ds) ds.textContent = "";
+  showToast("Draft discarded");
+}
+document.getElementById("discard-draft").addEventListener("click", discardDraft);
 function restoreDraft() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem("evalLoopDraft") || "null"); } catch (e) {}

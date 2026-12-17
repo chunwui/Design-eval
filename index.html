@@ -183,6 +183,10 @@
   .sticky-action-bar button.primary:disabled { background: #334155; color: #94A3B8; cursor: not-allowed; }
 
   .history-head { margin-bottom: 16px; }
+  .status-pill { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 800; margin-top: 8px; }
+  .status-pill.action { background: #FEF3C7; color: #92400E; }
+  .status-pill.progress { background: #E2E8F0; color: #334155; }
+  .status-pill.ready { background: #ECFDF5; color: #047857; }
   .history-title { font-size: 17px; font-weight: 700; color: var(--navy); line-height: 1.3; }
   .history-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 4px; font-size: 13px; }
   .text-link { border: none; background: none; color: var(--teal); font-weight: 600; font-size: 13px; padding: 4px 0; cursor: pointer; }
@@ -2521,6 +2525,13 @@ function saveAsPDF() {
 </html>`);
 }
 
+function statusPill(e) {
+  const r = e.results || [];
+  if (!r.length || r.some(x => !x.score)) return `<span class="status-pill progress">● In progress</span>`;
+  if (r.some(x => x.score === "fail")) return `<span class="status-pill action">● Action required</span>`;
+  if (r.some(x => x.score === "mixed")) return `<span class="status-pill action">● Review fixes</span>`;
+  return `<span class="status-pill ready">● Ready</span>`;
+}
 function scoreCounts(e) {
   const count = score => e.results.filter(r => r.score === score).length;
   return { fail: count("fail"), mixed: count("mixed"), pass: count("pass"), unscored: count("unscored") };
@@ -2596,7 +2607,7 @@ function renderHome() {
       <div class="home-card-head">
         <div style="min-width:0;">
           <div class="home-card-title">${escapeHTML(e.project)}</div>
-          <div class="home-card-meta">${reviews > 1 ? `${reviews} reviews · latest ` : ""}${formatDate(e.date)} · ${e.results.length} criteria</div>
+          <div class="home-card-meta">${reviews > 1 ? `${reviews} reviews · latest ` : ""}${formatDate(e.date)} · ${e.results.length} criteria</div>${statusPill(e)}
         </div>
         <div class="home-report-wrap"><button type="button" class="home-report-btn" aria-label="View report for ${escapeHTML(e.project)}" title="View report" onclick="event.stopPropagation(); generateReportFromHistory(${group.items[0].idx});"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8"/></svg></button><div>Report</div></div>
       </div>
@@ -2690,7 +2701,7 @@ function renderHistory() {
     const scoreBadge = (score) => `<span class="score-badge ${["pass","fail","mixed"].includes(score) ? score : "unscored"}">${["pass","fail","mixed"].includes(score) ? escapeHTML(score) : "Unscored"}</span>`;
     return groupHead + `<div class="card">
       <div class="history-head">
-        <div class="history-title">${escapeHTML(e.project)}</div>
+        <div class="history-title">${escapeHTML(e.project)}</div>${statusPill(e)}
         <div class="history-meta">
           <span class="muted">${formatDateTime(e.date)}${e.nextReview ? ` · Next review ${escapeHTML(formatCalendarDate(e.nextReview) || e.nextReview)}` : ""}</span>
           <span style="display:inline-flex; gap:14px; white-space:nowrap;">

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Eval Loop — UX Critique</title>
+<title>Design Eval for UX Team</title>
 <style>
   :root {
     --navy: #0B1F3A;
@@ -239,7 +239,7 @@
 <div id="lock-screen" style="position:fixed;inset:0;background:#0B1F3A;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;">
   <div style="background:white;border-radius:16px;padding:28px;max-width:340px;width:100%;text-align:center;">
     <div style="font-size:36px;">🔒</div>
-    <h2 style="margin:8px 0 4px;">Design Eval</h2>
+    <h2 style="margin:8px 0 4px;">Design Eval for UX Team</h2>
     <p class="muted" id="lock-msg" style="margin-top:0;">Enter passcode</p>
     <input type="password" id="lock-input" inputmode="numeric" autocomplete="off" placeholder="6-digit passcode" maxlength="6" pattern="[0-9]*" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;text-align:center;font-size:18px;letter-spacing:4px;margin-bottom:12px;">
     <button class="primary" id="lock-btn" style="width:100%;">Unlock</button>
@@ -251,8 +251,8 @@
   <div class="brand">
     <div class="logo">👥</div>
     <div>
-      <h1>Design Eval</h1>
-      <div class="tagline">UX Critique for Research Teams</div>
+      <h1>Design Eval for UX Team</h1>
+      <div class="tagline">UX critique for the whole team</div>
     </div>
   </div>
 </header>
@@ -1630,8 +1630,8 @@ function generateAgenda(scroll = true) {
         <div class="agenda-fixbox"><div class="agenda-fixbox-label">Comment</div>${escapeHTML(item.comment)}</div>
       </div>`).join("")}` : ""}
     <div class="agenda-actions">
-      <button class="primary" onclick="saveAndViewReport()">Save &amp; view report</button>
-      <button class="secondary" onclick="saveEvaluation()">Save evaluation</button>
+      <button class="primary" onclick="saveAndViewReport()">${(unscored.length || missingFix.length) ? "Save incomplete &amp; view report" : "Save &amp; view report"}</button>
+      <button class="secondary" onclick="saveEvaluation()">${(unscored.length || missingFix.length) ? "Save incomplete" : "Save evaluation"}</button>
       <button class="secondary" onclick="generateReport()">Preview report (unsaved)</button>
     </div>
   `;
@@ -2280,7 +2280,7 @@ function downloadDoc(i) {
   setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
 }
 function downloadReport() {
-  var html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  var html = "<!DOCTYPE html>\\n" + document.documentElement.outerHTML;
   var url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
   var a = document.createElement("a");
   a.href = url;
@@ -2293,7 +2293,7 @@ function downloadReport() {
 function emailReport() {
   var title = document.querySelector(".subtitle") ? document.querySelector(".subtitle").textContent : "UX design review";
   var subject = encodeURIComponent("UX design review — " + title);
-  var body = encodeURIComponent("Hi,\n\nAttached is the UX design review report (PDF) for " + title + ".\n\nIf the PDF is not attached, use Save as PDF in the report and attach it before sending.\n");
+  var body = encodeURIComponent("Hi,\\n\\nAttached is the UX design review report (PDF) for " + title + ".\\n\\nIf the PDF is not attached, use Save as PDF in the report and attach it before sending.\\n");
   saveAsPDF();
   setTimeout(function () { window.location.href = "mailto:?subject=" + subject + "&body=" + body; }, 600);
 }

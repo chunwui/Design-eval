@@ -119,8 +119,8 @@
   .doc-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; min-width: 0; }
   .doc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
   .doc-remove { padding: 2px 8px; font-size: 11px; min-height: 24px; flex-shrink: 0; }
-  .history-actions { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; }
-  .history-actions button { font-size: 13px; white-space: nowrap; padding: 8px 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .history-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+  .history-actions button { font-size: 13px; white-space: nowrap; padding: 8px 4px; min-width: 0; }
   .result-row { padding: 14px; }
   .result-head { display: flex; align-items: flex-start; gap: 10px; }
   .result-head .result-title { flex: 1; min-width: 0; }
@@ -2258,7 +2258,7 @@ function renderHistory() {
     const results = e.results || []; const fails = results.filter(r => r.score === "fail").length;
     const mixed = results.filter(r => r.score === "mixed").length;
     const passes = results.filter(r => r.score === "pass").length;
-    const scoreBadge = (score) => `<span class="score-badge ${["pass","fail","mixed"].includes(score) ? score : "unscored"}">${escapeHTML(score)}</span>`;
+    const scoreBadge = (score) => `<span class="score-badge ${["pass","fail","mixed"].includes(score) ? score : "unscored"}">${["pass","fail","mixed"].includes(score) ? escapeHTML(score) : "Unscored"}</span>`;
     return groupHead + `<div class="card">
       <div class="history-head">
         <div class="history-title">${escapeHTML(e.project)}</div>

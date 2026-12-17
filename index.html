@@ -2300,6 +2300,12 @@ function generateReport() {
   .c-fail { color: var(--fail); }
   .c-mixed { color: var(--mixed); }
   .c-pass { color: var(--pass); }
+  .view-seg { display: flex; background: #E2E8F0; border-radius: 999px; padding: 3px; }
+  .view-seg button { flex: 1; border: 0; background: transparent; border-radius: 999px; padding: 8px; font: inherit; font-size: 14px; font-weight: 700; color: #475569; cursor: pointer; }
+  .view-seg button.on { background: #FFFFFF; color: #0B1F3A; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  .verdict-box { margin: 18px 0; padding: 14px 16px; background: #FEF2F2; border-left: 4px solid #DC2626; border-radius: 10px; font-size: 17px; font-weight: 700; color: #0B1F3A; }
+  .verdict-box.ok { background: #ECFDF5; border-left-color: #059669; }
+  .top-issue { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #F1F5F9; font-size: 14px; }
   .verdict { margin: 16px 0 0; font-size: 18px; font-weight: 600; color: var(--text); }
   h2 { margin: 32px 0 16px; font-size: 24px; line-height: 1.3; font-weight: 700; color: var(--text); }
   .issues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -2358,7 +2364,7 @@ function generateReport() {
   }
   @media print {
     body { background: #FFFFFF; }
-    .btn-pdf { display: none !important; }
+    .btn-pdf, .view-seg { display: none !important; }
     .page { max-width: none; padding: 0; }
     .issue, .tile, .crit-card, tr { break-inside: avoid; page-break-inside: avoid; }
     h2 { break-after: avoid; page-break-after: avoid; }
@@ -2380,8 +2386,20 @@ function generateReport() {
       <button type="button" class="btn-pdf" onclick="downloadReport()">HTML</button>
       <button type="button" class="btn-pdf" onclick="emailReport()">Email</button>
     </div>
+    <div class="view-seg"><button type="button" id="seg-verdict" class="on" onclick="showReportView('verdict')">Verdict</button><button type="button" id="seg-full" onclick="showReportView('full')">Full report</button></div>
   </header>
-  <main>
+  <section id="verdict-view">
+    <div class="verdict-box ${fails.length ? "" : "ok"}">${escapeHTML(verdictText(fails.length, mixed.length))}</div>
+    <div class="scorecard" style="margin-top:0;">
+      <div class="tile"><span class="num c-fail">${fails.length}</span><span class="lbl">Fail</span></div>
+      <div class="tile"><span class="num c-mixed">${mixed.length}</span><span class="lbl">Mixed</span></div>
+      <div class="tile"><span class="num c-pass">${passes.length}</span><span class="lbl">Pass</span></div>
+    </div>
+    ${priority.length ? `<h2>Top issues</h2>${priority.slice(0, 3).map(item => `<div class="top-issue">${pillHTML(item.score)}<div><b>${escapeHTML(item.title)}</b>${item.recommendedFix ? `<br><span style="color:var(--text-2);">Fix: ${escapeHTML(item.recommendedFix)}</span>` : ""}</div></div>`).join("")}` : ""}
+    ${recommendation ? `<h2>Recommendation</h2><p>${escapeHTML(recommendation)}</p>` : ""}
+    ${reviewDate ? `<p style="color:var(--text-2);font-size:14px;">Next review: ${escapeHTML(reviewDate)}</p>` : ""}
+  </section>
+  <main id="full-view" style="display:none;">
     ${(notes || recommendation || docs.length || currentShots.length || proposedShots.length || reviewDate) ? `<section class="context" aria-label="Evaluation context">
       ${reviewDate ? `<p><strong>Next review:</strong> ${escapeHTML(reviewDate)}</p>` : ""}
       ${notes ? `<p>${escapeHTML(notes)}</p>` : ""}
@@ -2482,6 +2500,12 @@ function emailReport() {
   setTimeout(function () {
     window.location.href = "mailto:?subject=" + encodeURIComponent(EMAIL_SUBJECT) + "&body=" + encodeURIComponent(EMAIL_BODY);
   }, 600);
+}
+function showReportView(v) {
+  document.getElementById("verdict-view").style.display = v === "verdict" ? "" : "none";
+  document.getElementById("full-view").style.display = v === "full" ? "" : "none";
+  document.getElementById("seg-verdict").classList.toggle("on", v === "verdict");
+  document.getElementById("seg-full").classList.toggle("on", v === "full");
 }
 function saveAsPDF() {
   try {

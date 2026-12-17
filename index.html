@@ -319,9 +319,9 @@
       <div id="criteria-selector-wrap">
         <p class="muted" style="margin-top:0;">Start from a preset, or select criteria below.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-          <button type="button" class="secondary preset-btn" data-preset onclick="applyPreset(['nextstep','trust','handoff','error'])">Quick review</button>
-          <button type="button" class="secondary preset-btn" data-preset onclick="applyPreset(['stage','handoff','status','support'])">Service flow</button>
-          <button type="button" class="secondary preset-btn" data-preset onclick="applyPreset(['dss-wp-2','wp1','wp11','wo1'])">Accessibility</button>
+          <button type="button" class="secondary preset-btn" data-preset>Quick review</button>
+          <button type="button" class="secondary preset-btn" data-preset>Service flow</button>
+          <button type="button" class="secondary preset-btn" data-preset>Accessibility</button>
         </div>
         <input type="search" class="search-input" id="criteria-search" placeholder="Search criteria…" oninput="renderCriteriaSelector()">
         <div id="criteria-selector" class="card">
@@ -1159,6 +1159,9 @@ function applyPreset(ids) {
   });
   renderSelected(); renderCriteriaSelector(); syncAfterCriteriaChange();
 }
+document.querySelectorAll("[data-preset]").forEach((btn, i) => {
+  btn.addEventListener("click", () => applyPreset(PRESETS[i]));
+});
 function updatePresetStates() {
   document.querySelectorAll("[data-preset]").forEach((btn, i) => {
     const ids = PRESETS[i] || [];

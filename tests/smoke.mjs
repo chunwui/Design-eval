@@ -23,7 +23,18 @@ try {
   setProjectFilter("Good");
   if (document.querySelectorAll("#history-list .card").length !== 1) throw new Error("filter failed");
   setProjectFilter("");
-  showView("library"); showView("eval"); showView("home");
+  showView("library"); showView("eval");
+  // Preset tap path: clicking Accessibility must select all 4, clicking again clears them.
+  selected = []; renderSelected(); renderCriteriaSelector();
+  const presetBtns = document.querySelectorAll("[data-preset]");
+  if (presetBtns.length !== 3) throw new Error("preset buttons missing");
+  presetBtns[2].click();
+  const presetIds = selected.map(x => x.id).sort().join(",");
+  if (presetIds !== "dss-wp-2,wo1,wp1,wp11") throw new Error("accessibility preset selected " + presetIds);
+  if (presetBtns[2].getAttribute("aria-pressed") !== "true") throw new Error("accessibility preset not marked on");
+  presetBtns[2].click();
+  if (selected.length !== 0) throw new Error("accessibility preset did not toggle off");
+  showView("home");
   document.title = "SMOKE-OK";
 } catch (e) { document.title = "SMOKE-FAIL:" + e.message; }
 </` + `script>`;
@@ -36,4 +47,4 @@ const bin = candidates.find(c => c.includes("/") ? existsSync(c) : true);
 const dom = execFileSync(bin, ["--disable-gpu", "--no-sandbox", "--virtual-time-budget=3000", "--dump-dom", "file:///tmp/design-eval-smoke.html"], { encoding: "utf8" });
 const m = dom.match(/<title>(SMOKE-[^<]*)<\/title>/);
 if (!m || m[1] !== "SMOKE-OK") { console.error("FAIL", m ? m[1] : "no result"); process.exit(1); }
-console.log("SMOKE-OK: all views render, filter works");
+console.log("SMOKE-OK: all views render, filter and Accessibility preset tap work");

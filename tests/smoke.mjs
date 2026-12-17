@@ -170,6 +170,80 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   showView("home");
   if (homeTileFilter !== "fails" || homeTitles() !== "FailProj") throw new Error("tile filter not preserved after jump");
   if (!document.querySelector('[data-home-filter="fails"]').classList.contains("selected")) throw new Error("fails tile not still selected");
+  // Phase 3 queue: latest per project, Action first then Need decision, oldest first,
+  // independent of tile filter; row opens report at first relevant criterion; hidden when none.
+  evaluations = normalizeEvaluations([
+    { id: "q-ready", project: "ReadyQ", date: now - 10 * day, results: [res("pass")] },
+    { id: "q-dec-old", project: "DecisionOld", date: now - 9 * day, results: [res("mixed")] },
+    { id: "q-act-new", project: "ActionNew", date: now - 1 * day, results: [res("fail", "x", "y")] },
+    { id: "q-act-old", project: "ActionOld", date: now - 5 * day, results: [res("fail", "x", "y"), res("fail", "x", "y"), res("mixed")] },
+    { id: "q-act-older", project: "ActionOld", date: now - 20 * day, results: [res("pass")] },
+    { id: "q-dec-new", project: "DecisionNew", date: now - 2 * day, results: [res("mixed"), res("mixed")] },
+    { id: "q-progress", project: "ProgressQ", date: now - 8 * day, results: [res("unscored"), res("fail", "x", "y")] }
+  ]);
+  homeTileFilter = "ready"; renderHome();
+  const queueTitles = () => [...document.querySelectorAll("#home-attention .attention-title")].map(t => t.textContent).join(",");
+  if (queueTitles() !== "ActionOld,ActionNew,DecisionOld,DecisionNew") throw new Error("attention queue order " + queueTitles());
+  if (homeTitles() !== "ReadyQ") throw new Error("queue not independent of tile filter " + homeTitles());
+  const queueText = document.querySelector("#home-attention").textContent.replace(/\\s+/g, " ");
+  if (!queueText.includes("Needs attention") || !queueText.includes("2 open fails") || !queueText.includes("1 need decision") || !queueText.includes("Action required") || !queueText.includes("Need decision")) throw new Error("attention queue copy " + queueText);
+  if (!queueText.includes("tap opens first issue")) throw new Error("attention queue tap hint");
+  const rowLabel = document.querySelector("#home-attention .attention-row").getAttribute("aria-label");
+  if (!rowLabel.includes("Action required") || !rowLabel.includes("2 open fails")) throw new Error("attention row aria " + rowLabel);
+  report = "";
+  document.querySelector("#home-attention .attention-row").click();
+  if (currentView === "history") throw new Error("attention row should open report, not History");
+  if (!report.includes('data-focus-issue="issue-trust"') || !report.includes("jump-highlight") || !report.includes("scrollIntoView")) throw new Error("attention report focus missing");
+  if (!report.includes('id="issue-trust"')) throw new Error("attention focus anchor missing");
+  // Criterion pick: first Fail, else Mixed-with-fix, else Need-decision, in report order
+  // (bucket wins over priority order: high-priority decision must not beat a low-priority fail).
+  const cres = (id, score, comment = "", fix = "", priority = "med") => ({ id, title: id, score, comment, recommendedFix: fix, priority });
+  evaluations = normalizeEvaluations([
+    { id: "c-fail", project: "CritFail", date: now - 3 * day, results: [cres("dec-first", "mixed", "", "", "high"), cres("fix-second", "mixed", "", "fix", "med"), cres("fail-third", "fail", "x", "y", "low")] },
+    { id: "c-fix", project: "CritFix", date: now - 2 * day, results: [cres("dec-a", "mixed", "", "", "high"), cres("fix-b", "mixed", "", "fix", "low")] },
+    { id: "c-dec", project: "CritDec", date: now - 1 * day, results: [cres("dec-only", "mixed")] }
+  ]);
+  homeTileFilter = ""; renderHome();
+  const critRows = [...document.querySelectorAll("#home-attention .attention-row")];
+  if (critRows.length !== 3) throw new Error("criterion queue rows " + critRows.length);
+  critRows[0].click();
+  if (!report.includes('data-focus-issue="issue-fail-third"')) throw new Error("focus should be first fail");
+  critRows[1].click();
+  if (!report.includes('data-focus-issue="issue-fix-b"')) throw new Error("focus should be mixed-with-fix");
+  critRows[2].click();
+  if (!report.includes('data-focus-issue="issue-dec-only"')) throw new Error("focus should be need-decision");
+  // Normal report open carries no focus (flag consumed, does not leak).
+  generateReportFromHistory(0);
+  if (report.includes('data-focus-issue="')) throw new Error("normal report should have no focus");
+  // Auto-update: tiles + queue refresh on delete/undo and on edit-save removing
+  // a result, without navigating Home. Criteria removal alone must not change
+  // saved tiles until the edit is saved.
+  evaluations = normalizeEvaluations([
+    { id: "d1", project: "DeleteProj", date: now, results: [cres("fail-a", "fail", "x", "y"), cres("pass-a", "pass")] },
+    { id: "d2", project: "KeepProj", date: now, results: [cres("pass-b", "pass")] }
+  ]);
+  homeTileFilter = ""; renderHome(); showView("history");
+  const tileCounts = () => [...document.querySelectorAll("[data-home-filter]")].map(t => t.textContent.replace(/\\s+/g, " ").trim()).join("|");
+  if (!tileCounts().includes("1Open fails") || !queueTitles().includes("DeleteProj")) throw new Error("pre-delete tiles/queue " + tileCounts() + " " + queueTitles());
+  deleteEvaluation(0);
+  if (currentView !== "history") throw new Error("delete should stay in History");
+  if (!tileCounts().includes("0Open fails") || queueTitles() !== "") throw new Error("tiles/queue not auto-updated on delete " + tileCounts() + " " + queueTitles());
+  const undoBtn = document.querySelector(".toast button");
+  if (!undoBtn) throw new Error("undo toast button missing");
+  undoBtn.click();
+  if (!tileCounts().includes("1Open fails") || !queueTitles().includes("DeleteProj")) throw new Error("tiles/queue not auto-updated on undo delete " + tileCounts() + " " + queueTitles());
+  localStorage.removeItem("evalLoopDraft");
+  await editEvaluation(0);
+  await removeSelected(0); // confirmDialog stubbed true earlier in smoke
+  if (selected.length !== 1 || selected[0].id !== "pass-a") throw new Error("edit criteria removal " + selected.map(x => x.id));
+  if (!tileCounts().includes("1Open fails")) throw new Error("saved tiles changed before edit saved " + tileCounts());
+  await saveEvaluation();
+  if (currentView !== "history") throw new Error("edit save should land in History");
+  if (!tileCounts().includes("0Open fails") || queueTitles() !== "") throw new Error("tiles/queue not auto-updated on edit-save removing result " + tileCounts() + " " + queueTitles());
+  if (evaluations[0].results.length !== 1 || evaluations[0].results[0].id !== "pass-a") throw new Error("edit save results " + JSON.stringify(evaluations[0].results));
+  evaluations = normalizeEvaluations([{ id: "q-ready", project: "ReadyQ", date: now, results: [res("pass")] }]);
+  homeTileFilter = ""; renderHome();
+  if (document.querySelector("#home-attention").innerHTML !== "") throw new Error("attention queue not hidden when empty");
   homeTileFilter = ""; renderHome();
   showView("home");
   document.title = "SMOKE-OK";

@@ -168,6 +168,17 @@
   .home-tile.fails.selected { color: #B91C1C; }
   .home-tile.decision.selected { color: #92400E; }
   .home-tile.reviews.selected { color: #0F766E; }
+  .attention-card { padding: 14px 16px 6px; margin-bottom: 14px; }
+  .attention-card h3 { margin: 0; font-size: 15px; color: var(--navy); }
+  .attention-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .attention-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 12px 0; border: 0; border-top: 1px solid #F1F5F9; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--navy); }
+  .attention-row:first-of-type { margin-top: 8px; }
+  .attention-title { font-weight: 700; overflow-wrap: anywhere; }
+  .attention-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .attention-pill { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; flex-shrink: 0; }
+  .attention-pill.action { background: #FEF2F2; color: #B91C1C; }
+  .attention-pill.decision { background: #FFFBEB; color: #92400E; }
+  .attention-chev { color: #94A3B8; font-size: 20px; font-weight: 700; flex-shrink: 0; }
   .home-tap-hint { color: #94A3B8; font-size: 12px; margin-top: 10px; }
   .home-report-wrap { text-align: center; color: var(--teal); font-size: 11px; font-weight: 600; }
   .home-chevron { color: var(--muted); font-size: 20px; line-height: 1; flex-shrink: 0; }
@@ -326,6 +337,7 @@
 
   <div id="view-home">
     <div class="home-head"><h2>Recent evaluations</h2><button type="button" class="text-link" id="home-view-all" onclick="historyProjectFilter = ''; showView('history');">View all ›</button></div><div id="home-stats"></div>
+    <div id="home-attention"></div>
     <div id="home-resume"></div>
     <div id="home-list"></div>
     <button id="home-new-btn" class="primary" onclick="startBlankEvaluation()">+ Start blank evaluation</button>
@@ -790,19 +802,20 @@ function saveDraftSoon() {
   draftTimer = setTimeout(() => {
     const d = collectDraft();
     const ds = document.getElementById("draft-status");
-    if (!draftHasContent(d)) { localStorage.removeItem("evalLoopDraft"); if (ds) ds.textContent = ""; return; }
+    if (!draftHasContent(d)) { localStorage.removeItem("evalLoopDraft"); if (ds) ds.textContent = ""; renderHome(); return; }
     if (persist("evalLoopDraft", JSON.stringify(d))) {
       if (ds) ds.textContent = "Draft saved " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     } else if (ds) {
       ds.textContent = "Draft NOT saved — storage full. Export a backup or remove screenshots/documents.";
     }
+    renderHome();
   }, 400);
 }
 function clearDraft() { localStorage.removeItem("evalLoopDraft"); }
 async function discardDraft() {
   if (window._editingId !== undefined) { cancelEdit(); return; }
   if (!await confirmDialog("Discard this draft? This cannot be undone.", "Discard", true)) return;
-  clearDraft(); clearForm();
+  clearDraft(); clearForm(); renderHome();
   const ds = document.getElementById("draft-status"); if (ds) ds.textContent = "";
   showToast("Draft discarded");
 }
@@ -1372,6 +1385,7 @@ function renderLibrary() {
 }
 
 function syncAfterCriteriaChange() {
+  renderHome();
   const scoring = document.getElementById("scoring-area");
   const agenda = document.getElementById("agenda-area");
   const scoringOpen = scoring && !scoring.classList.contains("hidden");
@@ -1460,6 +1474,7 @@ function restoreRemovedCriteria(snapshot) {
   else window._draftFields = null;
   if (agenda && !agenda.classList.contains("hidden") && selected.length) generateAgenda(false);
   saveDraftSoon();
+  renderHome();
   showToast("Restored with score and notes");
 }
 async function removeSelected(i) {
@@ -2009,6 +2024,7 @@ async function saveEvaluationInternal() {
   renderScreenshotPreviews();
   document.getElementById("scoring-area").classList.add("hidden");
   document.getElementById("agenda-area").classList.add("hidden");
+  renderHome();
   showView("history");
   return savedIndex;
 }
@@ -2016,7 +2032,7 @@ async function saveEvaluationInternal() {
 function deleteEvaluation(idx) {
   const removed = evaluations.splice(idx, 1)[0];
   persistEvaluations();
-  updateHistoryBadge(); renderHistory();
+  updateHistoryBadge(); renderHistory(); renderHome();
   document.querySelectorAll(".toast").forEach(t => t.remove());
   const t = document.createElement("div"); t.className = "toast";
   t.innerHTML = "Deleted. ";
@@ -2025,7 +2041,7 @@ function deleteEvaluation(idx) {
   undo.addEventListener("click", () => {
     evaluations.splice(idx, 0, removed);
     persistEvaluations();
-    updateHistoryBadge(); renderHistory(); t.remove();
+    updateHistoryBadge(); renderHistory(); renderHome(); t.remove();
   });
   t.appendChild(undo); document.body.appendChild(t);
   setTimeout(() => t.remove(), 6000);
@@ -2037,7 +2053,7 @@ function duplicateEvaluation(idx) {
   copy.agenda = []; delete copy.id; ensureEvaluationId(copy);
   evaluations.unshift(copy);
   persistEvaluations();
-  updateHistoryBadge(); renderHistory();
+  updateHistoryBadge(); renderHistory(); renderHome();
   showToast("Duplicated — scores cleared for repeat review");
 }
 
@@ -2138,6 +2154,8 @@ function generateReportFromHistory(idx) {
 }
 
 function generateReport() {
+  const focusAttention = !!window._pendingFocusAttention;
+  window._pendingFocusAttention = false;
   if (!window._pendingEval) return;
   const e = window._pendingEval;
   const results = (e.results || []).map((r, i) => Object.assign({ _i: i }, r));
@@ -2311,6 +2329,15 @@ function generateReport() {
     item._issueNum = index + 1;
     item._issueId = id;
   });
+  // Needs-attention jump: first Fail, else Mixed-with-fix, else Need-decision,
+  // each in report order (the priority-sorted Issues to fix list above).
+  const focusItem = focusAttention
+    ? priority.find(r => r.score === "fail")
+      || priority.find(r => r.score === "mixed" && resultBucket(r) === "action")
+      || priority.find(r => resultBucket(r) === "decision")
+      || null
+    : null;
+  const focusId = focusItem ? focusItem._issueId : "";
 
   const categories = [];
   function addCategory(cat) {
@@ -2484,6 +2511,8 @@ function generateReport() {
   .issue.fail { border-left-color: var(--fail); }
   .issue.mixed { border-left-color: var(--mixed); }
   .issue.pass { border-left-color: var(--pass); }
+  .issue.jump-highlight { border-color: #DC2626; background: #FFF7F7; box-shadow: 0 0 0 3px rgba(220,38,38,.25); }
+  .issue.mixed.jump-highlight { border-color: #D97706; background: #FFFBEB; box-shadow: 0 0 0 3px rgba(217,119,6,.25); }
   .issue-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .issue-num { font-size: 18px; font-weight: 600; color: var(--text); }
   .issue-name { margin: 10px 0 0; font-size: 18px; font-weight: 600; color: var(--text); }
@@ -2549,6 +2578,7 @@ function generateReport() {
     body[data-view="verdict"] .verdict-evidence img { max-height: 62mm; }
     body[data-view="verdict"] #verdict-view { break-inside: avoid; }
     .btn-pdf, .view-seg { display: none !important; }
+    .issue.jump-highlight { box-shadow: none; background: #FFFFFF; border-color: var(--border); }
     .page { max-width: none; padding: 0; }
     .issue, .tile, .crit-card, tr { break-inside: avoid; page-break-inside: avoid; }
     h2 { break-after: avoid; page-break-after: avoid; }
@@ -2557,7 +2587,7 @@ function generateReport() {
   }
 </style>
 </head>
-<body data-view="verdict">
+<body data-view="verdict"${focusId ? ` data-focus-issue="${focusId}"` : ""}>
 <div class="page">
   <header class="header">
     <div>
@@ -2659,6 +2689,7 @@ function generateReport() {
 </div>
 <script>
 var DOCS = ${JSON.stringify(docs.map(d => ({ name: d.name, type: d.type || "", data: d.data || "" }))).replace(/</g, "\\u003c")};
+var FOCUS_ISSUE_ID = document.body.dataset.focusIssue || "";
 var EMAIL_SUBJECT = ${JSON.stringify(emailSubject).replace(/</g, "\\u003c")};
 var EMAIL_BODY = ${JSON.stringify(emailBody).replace(/</g, "\\u003c")};
 function downloadDoc(i) {
@@ -2682,7 +2713,11 @@ function downloadDoc(i) {
   setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
 }
 function downloadReport() {
-  var html = "<!DOCTYPE html>\\n" + document.documentElement.outerHTML;
+  var root = document.documentElement.cloneNode(true);
+  root.querySelector("body").removeAttribute("data-focus-issue");
+  var hl = root.querySelector(".jump-highlight");
+  if (hl) hl.classList.remove("jump-highlight");
+  var html = "<!DOCTYPE html>\\n" + root.outerHTML;
   var url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
   var a = document.createElement("a");
   a.href = url;
@@ -2704,6 +2739,25 @@ function showReportView(v) {
   document.getElementById("full-view").style.display = v === "full" ? "" : "none";
   document.getElementById("seg-verdict").classList.toggle("on", v === "verdict");
   document.getElementById("seg-full").classList.toggle("on", v === "full");
+}
+if (FOCUS_ISSUE_ID) {
+  showReportView("full");
+  var focusEl = document.getElementById(FOCUS_ISSUE_ID);
+  if (focusEl) {
+    focusEl.classList.add("jump-highlight");
+    focusEl.setAttribute("tabindex", "-1");
+    var jumpToFocus = function () {
+      focusEl.scrollIntoView({ behavior: "instant", block: "start" });
+    };
+    jumpToFocus();
+    requestAnimationFrame(function () {
+      jumpToFocus();
+      focusEl.focus({ preventScroll: true });
+      try { history.replaceState(null, "", "#" + FOCUS_ISSUE_ID); } catch (err) {}
+    });
+    window.addEventListener("load", jumpToFocus);
+    setTimeout(function () { focusEl.classList.remove("jump-highlight"); }, 4000);
+  }
 }
 function saveAsPDF() {
   try {
@@ -2797,10 +2851,12 @@ function renderHome() {
   const el = document.getElementById("home-list");
   const newBtn = document.getElementById("home-new-btn");
   const statsEl = document.getElementById("home-stats");
+  const attentionEl = document.getElementById("home-attention");
   const viewAll = document.getElementById("home-view-all");
   if (!evaluations.length) {
     homeTileFilter = "";
     if (statsEl) statsEl.innerHTML = "";
+    if (attentionEl) attentionEl.innerHTML = "";
     if (viewAll) viewAll.style.display = "none";
     if (newBtn) newBtn.style.display = "none";
     el.innerHTML = `
@@ -2857,6 +2913,25 @@ function renderHome() {
       renderHome();
     }));
   }
+  if (attentionEl) {
+    const rank = e => statusLabel(e) === "Action required" ? 0 : statusLabel(e) === "Need reviewer decision" ? 1 : 2;
+    const queue = groups.map(g => g.items[0]).filter(item => rank(item.e) < 2)
+      .sort((a, b) => rank(a.e) - rank(b.e) || new Date(a.e.date) - new Date(b.e.date));
+    attentionEl.innerHTML = queue.length ? `<div class="card attention-card"><h3>Needs attention</h3><div class="attention-sub">Oldest first · tap opens first issue</div>${queue.map(item => {
+      const e = item.e, action = rank(e) === 0;
+      const fails = scoreCounts(e).fail;
+      const fixes = (e.results || []).filter(r => resultBucket(r) === "action").length - fails;
+      const decisions = (e.results || []).filter(r => resultBucket(r) === "decision").length;
+      const parts = [];
+      if (fails) parts.push(`${fails} open fail${fails === 1 ? "" : "s"}`);
+      if (fixes > 0) parts.push(`${fixes} fix${fixes === 1 ? "" : "es"} required`);
+      if (decisions) parts.push(`${decisions} need decision`);
+      parts.push(formatDate(e.date));
+      return `<button type="button" class="attention-row" data-attention-eval-id="${escapeHTML(e.id || "")}" data-attention-eval-idx="${item.idx}" aria-label="Open ${escapeHTML(e.project)} report at first issue, ${action ? "Action required" : "Need decision"}, ${escapeHTML(parts.join(", "))}"><span style="min-width:0;"><span class="attention-title">${escapeHTML(e.project)}</span><span class="attention-meta" style="display:block;">${parts.join(" · ")}</span></span><span class="attention-pill ${action ? "action" : "decision"}">${action ? "Action required" : "Need decision"}</span><span class="attention-chev" aria-hidden="true">›</span></button>`;
+    }).join("")}</div>` : "";
+    attentionEl.querySelectorAll("[data-attention-eval-idx]").forEach(row => row.addEventListener("click", () =>
+      openAttentionReport(row.dataset.attentionEvalId, Number(row.dataset.attentionEvalIdx))));
+  }
   const visibleGroups = groups.filter(g => homeTileMatches(homeTileFilter, g.items[0].e));
   el.innerHTML = visibleGroups.length ? visibleGroups.slice(0, 6).map(group => {
     const e = group.items[0].e;
@@ -2908,6 +2983,13 @@ function toggleProjectMenu(event) {
 function setProjectFilter(project) {
   historyProjectFilter = project;
   renderHistory();
+}
+function openAttentionReport(id, idx) {
+  const found = evaluations.findIndex(e => id && e.id === id);
+  const i = found >= 0 ? found : idx;
+  if (!evaluations[i]) return;
+  window._pendingFocusAttention = true;
+  generateReportFromHistory(i);
 }
 function openEvaluationInHistory(id, idx) {
   historyProjectFilter = "";
@@ -3242,7 +3324,7 @@ function importData(event) {
     evaluations = choice === "merge" ? fresh.concat(evaluations) : valid;
     if (!persistEvaluations()) { evaluations = before; return; }
     updateHistoryBadge();
-    renderHistory();
+    renderHistory(); renderHome();
     showToast(choice === "merge"
       ? "Merged: " + fresh.length + " added, " + duplicates + " duplicates skipped"
       : "Replaced with " + valid.length + " imported evaluations");

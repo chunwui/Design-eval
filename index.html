@@ -248,6 +248,28 @@
   .doc-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .doc-chip button { border: none; background: none; color: var(--muted); font-size: 15px; cursor: pointer; padding: 0 2px; line-height: 1; }
   .doc-chip-add { border: 1.5px dashed #CBD5E1; color: var(--teal); cursor: pointer; padding: 7px 12px; }
+  /* Approved quick win 9: 44px touch targets, 16px inputs (no iOS zoom) */
+  button { min-height: 44px; }
+  .nav button { min-height: 44px; }
+  textarea, select, input[type="text"], input[type="date"], input[type="search"], input[type="password"], .search-input, .rich-editor { font-size: 16px; }
+  .score-btns button { flex: 1; min-height: 44px; }
+  .priority-btns button { min-height: 44px; }
+  .history-actions button { min-height: 44px; }
+  .text-link { min-height: 44px; display: inline-flex; align-items: center; }
+  .home-report-btn { width: 44px; height: 44px; }
+  .selected-remove { width: 44px; height: 44px; }
+  .rich-toolbar button { width: 44px; height: 44px; }
+  .criteria-pick { min-height: 44px; }
+  .thumb-move button { width: 44px; height: 44px; }
+  .lightbox-bar button { width: 44px; height: 44px; }
+  .research-toggle { min-height: 44px; }
+  .mixed-decision { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 12px; }
+  .mixed-decision .md-label { font-size: 13px; font-weight: 700; color: #92400E; width: 100%; }
+  .mixed-decision button { flex: 1; min-height: 44px; border: 1px solid #F59E0B; background: #FFFBEB; color: #92400E; border-radius: 10px; font-weight: 700; cursor: pointer; padding: 8px; }
+  .mixed-decision button.on { background: #92400E; color: #FFFFFF; }
+  .since-last { margin-top: 10px; font-size: 13px; font-weight: 700; color: #047857; background: #ECFDF5; border-radius: 8px; padding: 8px 10px; }
+  .since-last.worse { color: #B91C1C; background: #FEF2F2; }
+  .since-last.same { color: #475569; background: #F1F5F9; }
 </style>
 </head>
 <body>
@@ -313,6 +335,10 @@
         <div class="optional-divider">Optional</div>
         <label class="field-label-main" for="recommendation">UX Team Recommendation</label>
         <textarea id="recommendation" rows="3" placeholder="What should be done next?" oninput="saveDraftSoon()"></textarea>
+        <label class="field-label-main" for="reviewer">Reviewer</label>
+        <input type="text" id="reviewer" placeholder="Who judged this design?" oninput="saveDraftSoon()">
+        <label class="field-label-main" for="design-version">Design version / link</label>
+        <input type="text" id="design-version" placeholder="e.g. Sign-up v3 or https://…" oninput="saveDraftSoon()">
         <label class="field-label-main" for="next-review">Next review</label>
         <input type="date" id="next-review" onchange="saveDraftSoon()">
       </div>
@@ -509,7 +535,64 @@ const GUIDES = {
 };
 let selected = [];
 let currentScores = {};
-let evaluations = JSON.parse(localStorage.getItem("evalLoop") || "[]");
+function hasText(v) { return String(v || "").trim().length > 0; }
+function resultBucket(r) {
+  if (!r || !r.score || r.score === "unscored") return "unscored";
+  if (r.score === "fail") return "action";
+  if (r.score === "mixed") return hasText(r.recommendedFix) ? "action" : hasText(r.comment) ? "accepted" : "decision";
+  if (r.score === "pass") return hasText(r.comment) ? "consideration" : "pass";
+  return "unscored";
+}
+function normalizeResult(r) {
+  if (!r || typeof r !== "object") return null;
+  const score = ["pass", "fail", "mixed", "unscored"].includes(r.score) ? r.score : "unscored";
+  return { ...r, id: String(r.id || ""), title: String(r.title || "Untitled criterion"), desc: String(r.desc || ""),
+    cat: String(r.cat || r.category || "Custom"), score,
+    priority: ["high", "med", "low"].includes(r.priority) ? r.priority : "med",
+    comment: String(r.comment || ""), researchNote: String(r.researchNote || ""), recommendedFix: String(r.recommendedFix || "") };
+}
+function normalizeEvaluation(e) {
+  if (!e || typeof e !== "object" || !Array.isArray(e.results)) return null;
+  const arr = v => Array.isArray(v) ? v : [];
+  const out = { ...e, project: String(e.project || "Untitled"), notes: String(e.notes || ""),
+    recommendation: String(e.recommendation || ""), nextReview: String(e.nextReview || ""),
+    reviewer: String(e.reviewer || ""), designVersion: String(e.designVersion || ""),
+    date: e.date || new Date().toISOString(),
+    results: e.results.map(normalizeResult).filter(Boolean),
+    screenshots: arr(e.screenshots).filter(x => typeof x === "string"),
+    proposed: arr(e.proposed).filter(x => typeof x === "string"),
+    currentNames: arr(e.currentNames).map(String), proposedNames: arr(e.proposedNames).map(String),
+    annotations: arr(e.annotations).filter(a => a && typeof a === "object"),
+    supportingDocs: arr(e.supportingDocs).filter(d => d && typeof d === "object"),
+    agenda: arr(e.agenda) };
+  if (!out.id || typeof out.id !== "string") out.id = "eval-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+  return out;
+}
+function normalizeEvaluations(list) {
+  const seen = new Set(); const out = [];
+  (Array.isArray(list) ? list : []).forEach(raw => {
+    const e = normalizeEvaluation(raw); if (!e) return;
+    if (seen.has(e.id)) e.id = "eval-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+    seen.add(e.id); out.push(e);
+  });
+  return out;
+}
+function loadEvaluations() {
+  const raw = localStorage.getItem("evalLoop");
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) throw new Error("not a list");
+    const clean = normalizeEvaluations(parsed);
+    if (clean.length !== parsed.length) localStorage.setItem("evalLoopQuarantine", raw);
+    return clean;
+  } catch (err) {
+    try { localStorage.setItem("evalLoopQuarantine", raw); } catch (e) {}
+    window._dataRecovered = true;
+    return [];
+  }
+}
+let evaluations = loadEvaluations();
 let currentScreenshots = [];
 let proposedScreenshots = [];
 let currentNames = [];
@@ -559,14 +642,14 @@ function storedDraft() {
   try { return JSON.parse(localStorage.getItem("evalLoopDraft") || "null"); } catch (e) { return null; }
 }
 function draftHasContent(d) {
-  return !!(d && (d.project || d.notes || d.recommendation || d.nextReview ||
+  return !!(d && typeof d === "object" && (d.project || d.notes || d.recommendation || d.nextReview || d.reviewer || d.designVersion ||
     (d.selected || []).length || (d.screenshots || []).length ||
     (d.proposed || []).length || (d.supportingDocs || []).length));
 }
 function updateEvalState() {
   const banner = document.getElementById("eval-state-banner");
   const title = document.getElementById("eval-title");
-  const editing = window._editingIndex !== undefined;
+  const editing = window._editingId !== undefined;
   if (title) title.textContent = editing ? "Edit Evaluation" : "New Evaluation";
   if (banner) {
     banner.classList.toggle("hidden", !editing);
@@ -671,6 +754,7 @@ function collectDraft() {
   });
   return {
     project: val("project-name"), notes: val("project-notes"), recommendation: val("recommendation"),
+    reviewer: val("reviewer"), designVersion: val("design-version"),
     nextReview: val("next-review"), selected, currentScores, fields, supportingDocs,
     screenshots: currentScreenshots, proposed: proposedScreenshots, currentNames, proposedNames, annotations,
     scoringStarted: !document.getElementById("scoring-area").classList.contains("hidden")
@@ -678,7 +762,7 @@ function collectDraft() {
 }
 function saveDraftSoon() {
   // Editing a saved evaluation must never overwrite the separate draft.
-  if (window._editingIndex !== undefined) return;
+  if (window._editingId !== undefined) return;
   clearTimeout(draftTimer);
   draftTimer = setTimeout(() => {
     const d = collectDraft();
@@ -693,7 +777,7 @@ function saveDraftSoon() {
 }
 function clearDraft() { localStorage.removeItem("evalLoopDraft"); }
 async function discardDraft() {
-  if (window._editingIndex !== undefined) { cancelEdit(); return; }
+  if (window._editingId !== undefined) { cancelEdit(); return; }
   if (!await confirmDialog("Discard this draft? This cannot be undone.", "Discard", true)) return;
   clearDraft(); clearForm();
   const ds = document.getElementById("draft-status"); if (ds) ds.textContent = "";
@@ -705,7 +789,7 @@ function restoreDraft() {
   if (!draftHasContent(d)) return false;
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
   set("project-name", d.project); set("project-notes", d.notes);
-  set("recommendation", d.recommendation); set("next-review", d.nextReview);
+  set("recommendation", d.recommendation); set("next-review", d.nextReview); set("reviewer", d.reviewer); set("design-version", d.designVersion);
   selected = d.selected || []; currentScores = d.currentScores || {};
   supportingDocs = d.supportingDocs || [];
   currentScreenshots = d.screenshots || []; proposedScreenshots = d.proposed || []; currentNames = d.currentNames || []; proposedNames = d.proposedNames || []; annotations = JSON.parse(JSON.stringify(d.annotations || []));
@@ -747,12 +831,12 @@ function clearForm() {
   currentNames = [];
   proposedNames = [];
   supportingDocs = [];
-  window._editingIndex = undefined;
+  window._editingId = undefined;
   window._pendingEval = null;
   document.getElementById("project-name").value = "";
   document.getElementById("project-notes").value = "";
   document.getElementById("recommendation").value = "";
-  document.getElementById("next-review").value = "";
+  document.getElementById("next-review").value = ""; document.getElementById("reviewer").value = ""; document.getElementById("design-version").value = "";
   document.getElementById("screenshot").value = "";
   document.getElementById("proposed-screenshot").value = "";
   document.getElementById("supporting-docs").value = "";
@@ -767,7 +851,7 @@ function clearForm() {
   updateEvalState();
 }
 async function startBlankEvaluation() {
-  const editing = window._editingIndex !== undefined;
+  const editing = window._editingId !== undefined;
   if (editing || draftHasContent(storedDraft())) {
     const ok = await confirmDialog(
       editing ? "Start a blank evaluation? Your unsaved edits will be discarded. Your separate draft is kept."
@@ -784,7 +868,7 @@ async function startBlankEvaluation() {
 }
 function resumeDraft() { showView("eval"); }
 function cancelEdit() {
-  window._editingIndex = undefined;
+  window._editingId = undefined;
   clearForm();
   window._draftRestored = true;
   if (!restoreDraft()) clearForm();
@@ -1199,7 +1283,7 @@ function showView(name) {
   if (name === "home") renderHome();
   if (name === "library") renderLibrary();
   if (name === "history") renderHistory();
-  if (name === "eval" && window._editingIndex === undefined && !window._draftRestored) {
+  if (name === "eval" && window._editingId === undefined && !window._draftRestored) {
     window._draftRestored = true;
     if (!restoreDraft()) clearForm();
   }
@@ -1599,6 +1683,11 @@ function startScoring(restoring = false) {
             <button class="fail" onclick="setScore(this.closest('.eval-row').dataset.id,'fail', this)">Fail</button>
             <button class="mixed" onclick="setScore(this.closest('.eval-row').dataset.id,'mixed', this)">Mixed</button>
           </div>
+          <div class="mixed-decision hidden" id="mixed-decision-${escapeHTML(c.id)}">
+            <span class="md-label">Mixed — need reviewer decision</span>
+            <button type="button" data-md="fix" onclick="mixedDecision('${escapeHTML(c.id)}','fix')">Fix required</button>
+            <button type="button" data-md="accept" onclick="mixedDecision('${escapeHTML(c.id)}','accept')">Accept with reason</button>
+          </div>
           <div class="priority-row">
             <span class="priority-label">Priority</span>
             <div class="priority-btns">
@@ -1608,10 +1697,10 @@ function startScoring(restoring = false) {
             </div>
           </div>
           <label class="field-label" for="comment-${escapeHTML(c.id)}">Comment</label>
-          <textarea placeholder="What did you observe?" rows="2" id="comment-${escapeHTML(c.id)}" oninput="saveDraftSoon(); refreshAgendaSoon()"></textarea>
+          <textarea placeholder="What did you observe?" rows="2" id="comment-${escapeHTML(c.id)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
           <div id="fix-wrap-${escapeHTML(c.id)}" class="hidden">
             <label class="field-label" for="fix-${escapeHTML(c.id)}">Recommended fix</label>
-            <textarea rows="2" id="fix-${escapeHTML(c.id)}" oninput="saveDraftSoon(); refreshAgendaSoon()"></textarea>
+            <textarea rows="2" id="fix-${escapeHTML(c.id)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
           </div>
           <button type="button" class="research-toggle" onclick="document.getElementById('research-wrap-${escapeHTML(c.id)}').classList.toggle('hidden')">+ Research note</button>
           <div id="research-wrap-${escapeHTML(c.id)}" class="hidden">
@@ -1660,7 +1749,7 @@ function startScoring(restoring = false) {
       const btn = document.querySelector(`.eval-row[data-id="${CSS.escape(c.id)}"] button.${score}`);
       if (btn) btn.classList.add("selected");
       const fixWrap = document.getElementById("fix-wrap-" + c.id);
-      if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass");
+      if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass"); updateMixedChips(c.id);
     }
     const pr = currentScores[c.id]?.priority || "med";
     const pbtn = document.querySelector(`.eval-row[data-id="${CSS.escape(c.id)}"] .priority-btns button[data-priority="${pr}"]`);
@@ -1678,7 +1767,7 @@ function restoreScoreButtons() {
     const btn = document.querySelector(`.eval-row[data-id="${CSS.escape(c.id)}"] button.${score}`);
     if (btn) btn.classList.add("selected");
     const fixWrap = document.getElementById("fix-wrap-" + c.id);
-    if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass");
+    if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass"); updateMixedChips(c.id);
   });
 }
 function updateScoreProgress() {
@@ -1705,6 +1794,22 @@ function setPriority(id, priority, btn) {
   saveDraftSoon();
   refreshAgendaSoon();
 }
+function updateMixedChips(id) {
+  const wrap = document.getElementById("mixed-decision-" + id); if (!wrap) return;
+  const isMixed = currentScores[id]?.score === "mixed";
+  wrap.classList.toggle("hidden", !isMixed);
+  if (!isMixed) return;
+  const fix = document.getElementById("fix-" + id)?.value || "";
+  const comment = document.getElementById("comment-" + id)?.value || "";
+  wrap.querySelector('[data-md="fix"]')?.classList.toggle("on", hasText(fix));
+  wrap.querySelector('[data-md="accept"]')?.classList.toggle("on", !hasText(fix) && hasText(comment));
+}
+function mixedDecision(id, kind) {
+  const fixWrap = document.getElementById("fix-wrap-" + id);
+  if (kind === "fix") { if (fixWrap) fixWrap.classList.remove("hidden"); document.getElementById("fix-" + id)?.focus(); }
+  else { document.getElementById("comment-" + id)?.focus(); }
+  updateMixedChips(id);
+}
 function setScore(id, score, btn) {
   currentScores[id] = { ...(currentScores[id] || {}), score };
   btn.parentElement.querySelectorAll("button").forEach(b => {
@@ -1713,6 +1818,7 @@ function setScore(id, score, btn) {
   btn.classList.add("selected", score);
   const fixWrap = document.getElementById("fix-wrap-" + id);
   if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass");
+  updateMixedChips(id);
   updateScoreProgress();
   saveDraftSoon();
   refreshAgendaSoon();
@@ -1750,11 +1856,11 @@ function generateAgenda(scroll = true) {
     researchNote: document.getElementById("research-" + c.id)?.value || "",
     recommendedFix: document.getElementById("fix-" + c.id)?.value || ""
   }));
-  const unscored = results.filter(r => r.score === "unscored");
-  const missingFix = results.filter(r => (r.score === "fail" || r.score === "mixed") && !(r.recommendedFix || "").trim());
+  const unscored = results.filter(r => resultBucket(r) === "unscored");
+  const missingFix = results.filter(r => (r.score === "fail" && !hasText(r.recommendedFix)) || resultBucket(r) === "decision");
   window._incomplete = { unscored: unscored.length, missingFix: missingFix.length };
   const prRank = { high: 0, med: 1, low: 2 };
-  const agenda = results.filter(r => r.score === "fail" || r.score === "mixed")
+  const agenda = results.filter(r => ["action", "decision"].includes(resultBucket(r)))
     .sort((a, b) => (prRank[a.priority] - prRank[b.priority]) || ((a.score === "fail" ? 0 : 1) - (b.score === "fail" ? 0 : 1)));
 
   const area = document.getElementById("agenda-area");
@@ -1769,7 +1875,7 @@ function generateAgenda(scroll = true) {
       ${proposedScreenshots.map((src, i) => `<figure onclick="openLightbox('proposed', ${i})"><img src="${escapeHTML(src)}" alt="${escapeHTML(proposedNames[i] || "Proposed design")}">${proposedNames[i] ? `<figcaption>${escapeHTML(proposedNames[i])}</figcaption>` : ""}</figure>`).join("")}
     </div>` : ""}
     ${suggestions.length ? `<div class="agenda-suggestions">${suggestions.map(s => escapeHTML(s)).join(" ")}</div>` : ""}
-    ${(unscored.length || missingFix.length) ? `<div class="agenda-suggestions" style="background:#FFFBEB;border-color:#F59E0B;color:#92400E;"><b>Not finished yet:</b> ${[unscored.length ? unscored.length + " unscored" : "", missingFix.length ? missingFix.length + " Fail/Mixed without a recommended fix" : ""].filter(Boolean).join(" · ")}. You can save as incomplete, but this is not a completed evaluation.</div>` : ""}
+    ${(unscored.length || missingFix.length) ? `<div class="agenda-suggestions" style="background:#FFFBEB;border-color:#F59E0B;color:#92400E;"><b>Not finished yet:</b> ${[unscored.length ? unscored.length + " unscored" : "", missingFix.length ? missingFix.length + " need a fix or reviewer decision" : ""].filter(Boolean).join(" · ")}. You can save as incomplete, but this is not a completed evaluation.</div>` : ""}
     ${agenda.length ? agenda.map(item => `
       <div class="agenda-item ${escapeHTML(item.score)}">
         <div class="agenda-item-title">${escapeHTML(item.title)}</div>
@@ -1785,6 +1891,15 @@ function generateAgenda(scroll = true) {
       <h4>${unscored.length ? "Not finished scoring yet" : "All criteria pass"}</h4>
       <p>${unscored.length ? unscored.length + " criteria still need a score. They will not appear in the agenda until you score them." : "No fails or mixed scores to discuss."}</p>
     </div>`}
+    ${results.filter(r => resultBucket(r) === "accepted").length ? `
+    <h3 style="margin-top:20px;">Accepted (Mixed)</h3>
+    <p class="muted">Mixed, accepted by the reviewer — no action required.</p>
+    ${results.filter(r => resultBucket(r) === "accepted").map(item => `
+      <div class="agenda-item mixed">
+        <div class="agenda-item-title">${escapeHTML(item.title)}</div>
+        <div class="agenda-pills"><span class="score-badge mixed">mixed · accepted</span></div>
+        <div class="agenda-fixbox"><div class="agenda-fixbox-label">Accepted because</div>${escapeHTML(item.comment)}</div>
+      </div>`).join("")}` : ""}
     ${results.filter(r => r.score === "pass" && (r.comment || "").trim()).length ? `
     <h3 style="margin-top:20px;">For consideration</h3>
     <p class="muted">Passed, with a comment worth discussing.</p>
@@ -1801,9 +1916,11 @@ function generateAgenda(scroll = true) {
     </div>
   `;
   if (scroll) area.scrollIntoView({ behavior: "smooth", block: "start" });
-  window._pendingEval = { 
-    project, 
-    notes, 
+  window._pendingEval = {
+    project,
+    reviewer: document.getElementById("reviewer")?.value.trim() || "",
+    designVersion: document.getElementById("design-version")?.value.trim() || "",
+    notes,
     recommendation,
     nextReview,
     results, 
@@ -1829,21 +1946,24 @@ async function saveEvaluationInternal() {
   if (!window._pendingEval) return -1;
   const inc = window._incomplete || { unscored: 0, missingFix: 0 };
   if (inc.unscored || inc.missingFix) {
-    const parts = [inc.unscored ? inc.unscored + " unscored" : "", inc.missingFix ? inc.missingFix + " Fail/Mixed without a fix" : ""].filter(Boolean).join(", ");
+    const parts = [inc.unscored ? inc.unscored + " unscored" : "", inc.missingFix ? inc.missingFix + " need a fix or reviewer decision" : ""].filter(Boolean).join(", ");
     if (!await confirmDialog("Save as incomplete? " + parts + ".", "Save incomplete")) return -1;
   }
-  const wasEditing = window._editingIndex !== undefined;
+  const wasEditing = window._editingId !== undefined;
+  let editIndex = -1;
   if (wasEditing) {
+    editIndex = evaluations.findIndex(e => e.id === window._editingId);
+    if (editIndex < 0) { showToast("That evaluation no longer exists — nothing was overwritten."); return -1; }
     if (!await confirmDialog("Update this existing evaluation?", "Update")) return -1;
-    window._pendingEval.id = evaluations[window._editingIndex].id;
+    window._pendingEval.id = window._editingId;
   }
   ensureEvaluationId(window._pendingEval);
-  const savedIndex = wasEditing ? window._editingIndex : 0;
+  const savedIndex = wasEditing ? editIndex : 0;
   const before = evaluations.slice();
-  if (wasEditing) evaluations[window._editingIndex] = window._pendingEval;
+  if (wasEditing) evaluations[editIndex] = window._pendingEval;
   else evaluations.unshift(window._pendingEval);
   if (!persistEvaluations()) { evaluations = before; return -1; }
-  delete window._editingIndex;
+  window._editingId = undefined;
   if (!wasEditing) clearDraft();
   updateEvalState();
   showToast(wasEditing ? "Evaluation updated" : "Evaluation saved");
@@ -1861,7 +1981,7 @@ async function saveEvaluationInternal() {
   document.getElementById("project-name").value = "";
   document.getElementById("project-notes").value = "";
   document.getElementById("recommendation").value = "";
-  document.getElementById("next-review").value = "";
+  document.getElementById("next-review").value = ""; document.getElementById("reviewer").value = ""; document.getElementById("design-version").value = "";
   document.getElementById("screenshot").value = "";
   renderScreenshotPreviews();
   document.getElementById("scoring-area").classList.add("hidden");
@@ -1891,7 +2011,7 @@ function duplicateEvaluation(idx) {
   const copy = JSON.parse(JSON.stringify(evaluations[idx]));
   copy.date = new Date().toISOString();
   copy.annotations = []; copy.results = (copy.results || []).map(r => ({ ...r, score: "", comment: "", researchNote: "", recommendedFix: "" }));
-  copy.agenda = [];
+  copy.agenda = []; delete copy.id; ensureEvaluationId(copy);
   evaluations.unshift(copy);
   persistEvaluations();
   updateHistoryBadge(); renderHistory();
@@ -1900,14 +2020,14 @@ function duplicateEvaluation(idx) {
 
 async function editEvaluation(idx) {
   const e = evaluations[idx];
-  if (draftHasContent(storedDraft()) && window._editingIndex === undefined) {
+  if (draftHasContent(storedDraft()) && window._editingId === undefined) {
     const ok = await confirmDialog("Edit this saved evaluation? Your current draft is kept separate and will not be overwritten.", "Edit evaluation");
     if (!ok) return;
   }
   document.getElementById("project-name").value = (e.project && e.project !== "Untitled") ? e.project : "";
   document.getElementById("project-notes").value = e.notes || "";
   document.getElementById("recommendation").value = e.recommendation || "";
-  document.getElementById("next-review").value = e.nextReview || "";
+  document.getElementById("next-review").value = e.nextReview || ""; document.getElementById("reviewer").value = e.reviewer || ""; document.getElementById("design-version").value = e.designVersion || "";
   currentScreenshots = e.screenshots || (Array.isArray(e.screenshot) ? e.screenshot : (e.screenshot ? [e.screenshot] : []));
   proposedScreenshots = e.proposed || [];
   currentNames = e.currentNames || [];
@@ -1922,7 +2042,7 @@ async function editEvaluation(idx) {
   e.results.forEach(r => {
     currentScores[r.id] = { ...(r.score && r.score !== "unscored" ? { score: r.score } : {}), priority: r.priority || "med" };
   });
-  window._editingIndex = idx;
+  ensureEvaluationId(e); window._editingId = e.id;
   showView("eval");
   updateEvalState();
   renderSelected();
@@ -2137,13 +2257,13 @@ function generateReport() {
     return parts.join("<br>");
   }
 
-  function verdictText(failCount, mixedCount) {
-    const total = failCount + mixedCount;
-    if (!total) return "No issues to fix. All criteria pass.";
+  function verdictText(failCount, mixedAction, mixedDecision) {
     const parts = [];
     if (failCount) parts.push(failCount === 1 ? "1 fail" : failCount + " fails");
-    if (mixedCount) parts.push(mixedCount === 1 ? "1 mixed" : mixedCount + " mixed");
-    return parts.join(" and ") + " to fix before the next review.";
+    if (mixedAction) parts.push(mixedAction + " mixed to fix");
+    if (mixedDecision) parts.push(mixedDecision + " mixed need reviewer decision");
+    if (!parts.length) return accepted.length ? "No issues to fix. Mixed items were accepted by the reviewer." : "No issues to fix. All criteria pass.";
+    return parts.join(" and ") + " before the next review.";
   }
 
   const fails = results.filter(r => r.score === "fail").sort(byImpact);
@@ -2151,7 +2271,10 @@ function generateReport() {
   const passes = results.filter(r => r.score === "pass");
   const prRank = { high: 0, med: 1, low: 2 };
   const consideration = passes.filter(r => String(r.comment || "").trim());
-  const priority = fails.concat(mixed).sort((a, b) => (prRank[a.priority || "med"] - prRank[b.priority || "med"]) || (rank[a.score] - rank[b.score]) || (a._i - b._i));
+  const accepted = mixed.filter(r => resultBucket(r) === "accepted");
+  const mixedAction = mixed.filter(r => resultBucket(r) === "action");
+  const mixedDecision = mixed.filter(r => resultBucket(r) === "decision");
+  const priority = fails.concat(mixedAction, mixedDecision).sort((a, b) => (prRank[a.priority || "med"] - prRank[b.priority || "med"]) || (rank[a.score] - rank[b.score]) || (a._i - b._i));
   const usedIds = {};
   priority.forEach((item, index) => {
     const base = "issue-" + (String(item.id || "item").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "item");
@@ -2240,6 +2363,19 @@ function generateReport() {
   const currentShots = e.screenshots && e.screenshots.length ? e.screenshots : [];
   const proposedShots = e.proposed && e.proposed.length ? e.proposed : [];
   const docs = e.supportingDocs && e.supportingDocs.length ? e.supportingDocs : [];
+  const evidence = (() => {
+    const rankPin = { fail: 0, mixed: 1, pass: 2 };
+    const pins = (e.annotations || []).filter(a => {
+      const list = a.kind === "proposed" ? proposedShots : currentShots;
+      return list[a.index];
+    }).sort((a, b) => (rankPin[a.score] ?? 3) - (rankPin[b.score] ?? 3));
+    if (!pins.length) return "";
+    const first = pins[0];
+    const list = first.kind === "proposed" ? proposedShots : currentShots;
+    const names = first.kind === "proposed" ? (e.proposedNames || []) : (e.currentNames || []);
+    const shotPins = (e.annotations || []).filter(a => a.kind === first.kind && a.index === first.index);
+    return `<div class="verdict-evidence"><h2>Pinned evidence</h2><figure><span style="position:relative;display:inline-block;"><img src="${escapeHTML(list[first.index])}" alt="${escapeHTML(names[first.index] || "Pinned screenshot")}">${shotPins.map((a, n) => `<span style="position:absolute;left:${pinPos(a.x)}%;top:${pinPos(a.y)}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${a.score === "fail" ? "#DC2626" : a.score === "mixed" ? "#F59E0B" : a.score === "pass" ? "#059669" : "#64748B"};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`).join("")}</span><figcaption>${shotPins.map((a, n) => `<b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}`).join("<br>")}</figcaption></figure></div>`;
+  })();
 
   const emailProject = e.project || "Untitled";
   const emailTop = priority.slice(0, 5).map((item, i) =>
@@ -2252,7 +2388,7 @@ function generateReport() {
     "",
     "Sharing the UX design review for " + emailProject + (stamp ? " (" + stamp + ")" : "") + ". The full report is attached as a PDF.",
     "",
-    "Summary: " + fails.length + " fail · " + mixed.length + " mixed · " + passes.length + " pass" +
+    "Summary: " + fails.length + " fail · " + mixed.length + " mixed" + (accepted.length ? " (" + accepted.length + " accepted)" : "") + " · " + passes.length + " pass" +
       (results.some(r => r.score === "unscored") ? " · " + results.filter(r => r.score === "unscored").length + " unscored (saved as incomplete)" : ""),
     priority.length ? "\nTop issues to fix:\n" + emailTop : "\nNo issues to fix — all criteria pass.",
     reviewDate ? "\nNext review: " + reviewDate + ". Please update the design or add your comments before then, so we can re-check the same criteria." : "\nPlease add your comments or suggested owners for each issue, and let us know when a revised design is ready for re-review.",
@@ -2312,6 +2448,12 @@ function generateReport() {
   .verdict-box.ok { background: #ECFDF5; border-left-color: #059669; }
   .top-issue { display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid #F1F5F9; font-size: 14px; }
   .top-issue .pill { justify-content: center; width: 72px; }
+  .verdict-evidence { margin: 18px 0; }
+  .verdict-evidence figure { margin: 0; }
+  .verdict-evidence img { max-width: 100%; max-height: 340px; width: auto; border: 1px solid var(--border); border-radius: 8px; display: block; }
+  .verdict-evidence figcaption { font-size: 13px; color: var(--text-2); margin-top: 6px; }
+  .btn-pdf { min-height: 44px; }
+  .view-seg button { min-height: 44px; }
   .verdict { margin: 16px 0 0; font-size: 18px; font-weight: 600; color: var(--text); }
   h2 { margin: 32px 0 16px; font-size: 24px; line-height: 1.3; font-weight: 700; color: var(--text); }
   .issues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -2368,8 +2510,21 @@ function generateReport() {
   @media (max-width: 359px) {
     .scorecard { grid-template-columns: 1fr; }
   }
+  @page { size: A4; margin: 12mm; }
   @media print {
-    body { background: #FFFFFF; }
+    body { background: #FFFFFF; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .scorecard { grid-template-columns: repeat(3, 1fr) !important; }
+    body[data-view="verdict"] .page { padding: 0; }
+    body[data-view="verdict"] h1 { font-size: 22px; }
+    body[data-view="verdict"] .header { padding-bottom: 10px; }
+    body[data-view="verdict"] h2 { margin: 14px 0 6px; font-size: 17px; }
+    body[data-view="verdict"] .verdict-box { margin: 10px 0; padding: 10px 12px; font-size: 15px; }
+    body[data-view="verdict"] .tile { padding: 8px 4px; }
+    body[data-view="verdict"] .tile .num { font-size: 24px; }
+    body[data-view="verdict"] .top-issue { padding: 7px 0; }
+    body[data-view="verdict"] .verdict-evidence { margin: 10px 0; break-inside: avoid; }
+    body[data-view="verdict"] .verdict-evidence img { max-height: 62mm; }
+    body[data-view="verdict"] #verdict-view { break-inside: avoid; }
     .btn-pdf, .view-seg { display: none !important; }
     .page { max-width: none; padding: 0; }
     .issue, .tile, .crit-card, tr { break-inside: avoid; page-break-inside: avoid; }
@@ -2379,13 +2534,14 @@ function generateReport() {
   }
 </style>
 </head>
-<body>
+<body data-view="verdict">
 <div class="page">
   <header class="header">
     <div>
       <p class="eyebrow">UX design review</p>
       <h1>${escapeHTML(e.project || "Untitled")}</h1>
       ${stamp ? `<p class="subtitle">${escapeHTML(stamp)}</p>` : ""}
+      ${(e.reviewer || e.designVersion) ? `<p class="subtitle">${e.reviewer ? "Reviewer: " + escapeHTML(e.reviewer) : ""}${e.reviewer && e.designVersion ? " · " : ""}${e.designVersion ? "Design: " + linkifyText(e.designVersion) : ""}</p>` : ""}
     </div>
     <div class="header-actions">
       <button type="button" class="btn-pdf primary" onclick="saveAsPDF()">PDF</button>
@@ -2395,13 +2551,14 @@ function generateReport() {
     <div class="view-seg"><button type="button" id="seg-verdict" class="on" onclick="showReportView('verdict')">Verdict</button><button type="button" id="seg-full" onclick="showReportView('full')">Full report</button></div>
   </header>
   <section id="verdict-view">
-    <div class="verdict-box ${fails.length ? "" : "ok"}">${escapeHTML(verdictText(fails.length, mixed.length))}</div>
+    <div class="verdict-box ${priority.length ? "" : "ok"}">${escapeHTML(verdictText(fails.length, mixedAction.length, mixedDecision.length))}</div>
     <div class="scorecard" style="margin-top:0;">
       <div class="tile"><span class="num c-fail">${fails.length}</span><span class="lbl">Fail</span></div>
       <div class="tile"><span class="num c-mixed">${mixed.length}</span><span class="lbl">Mixed</span></div>
       <div class="tile"><span class="num c-pass">${passes.length}</span><span class="lbl">Pass</span></div>
     </div>
     ${priority.length ? `<h2>Top issues</h2>${priority.slice(0, 3).map(item => `<div class="top-issue">${pillHTML(item.score)}<div><b>${escapeHTML(item.title)}</b>${item.recommendedFix ? `<br><span style="color:var(--text-2);">Fix: ${escapeHTML(item.recommendedFix)}</span>` : ""}</div></div>`).join("")}` : ""}
+    ${evidence}
     ${recommendation ? `<h2>Recommendation</h2><p>${escapeHTML(recommendation)}</p>` : ""}
     ${reviewDate ? `<p style="color:var(--text-2);font-size:14px;">Next review: ${escapeHTML(reviewDate)}</p>` : ""}
   </section>
@@ -2431,13 +2588,24 @@ function generateReport() {
           <span class="lbl">Pass</span>
         </a>
       </div>
-      <p class="verdict">${verdictText(fails.length, mixed.length)}</p>
+      <p class="verdict">${verdictText(fails.length, mixedAction.length, mixedDecision.length)}</p>
     </section>
     ${recommendation ? `<section><h2>Recommendation</h2><p>${escapeHTML(recommendation)}</p></section>` : ""}
     ${priority.length ? `<section aria-labelledby="issues-h">
       <h2 id="issues-h">Issues to fix</h2>
       <ol class="issues">
         ${priority.map(issueCard).join("")}
+      </ol>
+    </section>` : ""}
+    ${accepted.length ? `<section aria-labelledby="accepted-h">
+      <h2 id="accepted-h">Accepted (Mixed)</h2>
+      <p>Mixed, accepted by the reviewer — no action required.</p>
+      <ol class="issues">
+        ${accepted.map(item => `<li class="issue mixed">
+          <div class="issue-head">${pillHTML(item.score)}</div>
+          <h3 class="issue-name">${criterionNameHTML(item)}</h3>
+          <dl class="rows"><div class="row"><dt>Accepted because</dt><dd>${escapeHTML(item.comment)}</dd></div></dl>
+        </li>`).join("")}
       </ol>
     </section>` : ""}
     ${consideration.length ? `<section aria-labelledby="consider-h">
@@ -2508,6 +2676,7 @@ function emailReport() {
   }, 600);
 }
 function showReportView(v) {
+  document.body.dataset.view = v;
   document.getElementById("verdict-view").style.display = v === "verdict" ? "" : "none";
   document.getElementById("full-view").style.display = v === "full" ? "" : "none";
   document.getElementById("seg-verdict").classList.toggle("on", v === "verdict");
@@ -2526,14 +2695,19 @@ function saveAsPDF() {
 </html>`);
 }
 
-function statusPill(e) {
+function statusLabel(e) {
   const r = e.results || [];
-  const has = v => String(v || "").trim().length > 0;
-  if (!r.length || r.some(x => !x.score || x.score === "unscored")) return `<span class="status-pill progress">● In progress</span>`;
-  if (r.some(x => x.score === "fail" || (x.score === "mixed" && has(x.recommendedFix)))) return `<span class="status-pill action">● Action required</span>`;
-  if (r.some(x => x.score === "mixed" && !has(x.comment))) return `<span class="status-pill action">● Need reviewer decision</span>`;
-  if (r.some(x => x.score === "pass" && has(x.comment))) return `<span class="status-pill progress">● For consideration</span>`;
-  return `<span class="status-pill ready">● Ready</span>`;
+  const buckets = r.map(resultBucket);
+  if (!r.length || buckets.includes("unscored")) return "In progress";
+  if (buckets.includes("action")) return "Action required";
+  if (buckets.includes("decision")) return "Need reviewer decision";
+  if (buckets.includes("consideration")) return "For consideration";
+  return "Ready";
+}
+function statusPill(e) {
+  const label = statusLabel(e);
+  const cls = label === "Ready" ? "ready" : (label === "Action required" || label === "Need reviewer decision") ? "action" : "progress";
+  return `<span class="status-pill ${cls}">● ${label}</span>`;
 }
 function scoreCounts(e) {
   const count = score => e.results.filter(r => r.score === score).length;
@@ -2550,6 +2724,36 @@ function groupEvaluations() {
   list.forEach(g => g.items.sort((a, b) => new Date(b.e.date) - new Date(a.e.date)));
   list.sort((a, b) => new Date(b.items[0].e.date) - new Date(a.items[0].e.date));
   return list;
+}
+function loadExampleReviews() {
+  if (evaluations.some(e => String(e.id || "").startsWith("example-"))) { showToast("Example already loaded — find it in History"); showView("history"); return; }
+  const shot = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="360" height="560"><rect width="360" height="560" fill="#F8FAFC"/><rect width="360" height="64" fill="#0F766E"/><text x="20" y="40" font-family="sans-serif" font-size="20" fill="#fff" font-weight="bold">Service sign up</text><rect x="20" y="96" width="320" height="52" rx="10" fill="#fff" stroke="#CBD5E1"/><text x="36" y="128" font-family="sans-serif" font-size="16" fill="#334155">Full name</text><rect x="20" y="168" width="320" height="52" rx="10" fill="#fff" stroke="#CBD5E1"/><text x="36" y="200" font-family="sans-serif" font-size="16" fill="#334155">Email</text><text x="20" y="470" font-family="sans-serif" font-size="13" fill="#94A3B8">Fee applies after trial</text><rect x="20" y="492" width="320" height="52" rx="10" fill="#0F766E"/><text x="150" y="525" font-family="sans-serif" font-size="17" fill="#fff" font-weight="bold">Continue</text></svg>`);
+  const base = [
+    { id: "nextstep", title: "Next-step clarity", cat: "Research Alignment", priority: "high" },
+    { id: "trust", title: "Trust signals are present", cat: "Clarity & Trust", priority: "high" },
+    { id: "error", title: "Error and empty states are helpful", cat: "Clarity & Trust", priority: "med" },
+    { id: "handoff", title: "Handoff is clear", cat: "Service Design", priority: "med" }
+  ];
+  const older = { id: "example-review-1", project: "Example · Service sign up", reviewer: "Example reviewer", designVersion: "Sign-up v2",
+    notes: "Sample data — delete anytime.", recommendation: "Show the fee before Continue and confirm what happens next.",
+    nextReview: "", date: new Date(Date.now() - 7 * 86400000).toISOString(),
+    screenshots: [shot], proposed: [], currentNames: ["Sign-up v2"], proposedNames: [], supportingDocs: [], agenda: [],
+    annotations: [
+      { kind: "current", index: 0, x: 82, y: 84, criterionId: "trust", criterionIds: ["trust"], title: "Trust signals are present", note: "Fee hidden below the fold", score: "fail" },
+      { kind: "current", index: 0, x: 50, y: 93, criterionId: "handoff", criterionIds: ["handoff"], title: "Handoff is clear", note: "Continue does not say what happens next", score: "mixed" }
+    ],
+    results: base.map((c, i) => ({ ...c, desc: "", researchNote: "",
+      score: ["fail", "fail", "mixed", "mixed"][i],
+      comment: ["Primary action competes with secondary links.", "Fee only appears in small print.", "Accepted — error copy approved by Legal.", ""][i],
+      recommendedFix: ["Make Continue the only primary action.", "Show fee above Continue.", "", "Label it Continue to payment."][i] })) };
+  const newer = { id: "example-review-2", project: "Example · Service sign up", reviewer: "Example reviewer", designVersion: "Sign-up v3",
+    notes: "Re-review after fixes. Sample data — delete anytime.", recommendation: "", nextReview: "",
+    date: new Date().toISOString(), screenshots: [shot], proposed: [], currentNames: ["Sign-up v3"], proposedNames: [], supportingDocs: [], agenda: [], annotations: [],
+    results: base.map(c => ({ ...c, desc: "", researchNote: "", score: "pass", comment: "", recommendedFix: "" })) };
+  evaluations = normalizeEvaluations([newer, older].concat(evaluations));
+  if (!persistEvaluations()) return;
+  updateHistoryBadge(); renderHome();
+  showToast("Example loaded — Action required → Ready");
 }
 function renderHome() {
   const resumeEl = document.getElementById("home-resume");
@@ -2594,6 +2798,9 @@ function renderHome() {
       <h3>No evaluations yet</h3>
       <p>Score a flow against the criteria library, flag what fails, and turn it into a report.</p>
       <button class="primary" onclick="startBlankEvaluation()">+ Start blank evaluation</button>
+      <div style="height:10px;"></div>
+      <button class="secondary" onclick="loadExampleReviews()">Load example review</button>
+      <p class="muted" style="margin-top:10px;">Two sample reviews: Action required → Ready. Delete them anytime.</p>
     </div>`;
     return;
   }
@@ -2606,6 +2813,13 @@ function renderHome() {
     const e = group.items[0].e;
     const c = scoreCounts(e);
     const reviews = group.items.length;
+    const prev = group.items[1]?.e;
+    const sinceLast = prev ? (() => {
+      const pf = scoreCounts(prev).fail, cf = c.fail;
+      const cls = cf < pf ? "" : cf > pf ? " worse" : " same";
+      const arrow = cf < pf ? " · improving ↓" : cf > pf ? " · worse ↑" : " · unchanged";
+      return `<div class="since-last${cls}">Since last review: Fails ${pf} → ${cf}${arrow} · ${statusLabel(prev)} → ${statusLabel(e)}</div>`;
+    })() : "";
     return `<div class="card home-card" onclick="showView('history')" role="button" tabindex="0" aria-label="Open ${escapeHTML(e.project)} in History">
       <div class="home-card-head">
         <div style="min-width:0;">
@@ -2620,6 +2834,7 @@ function renderHome() {
         ${c.pass ? `<span class="score-badge pass">${c.pass} Pass</span>` : ""}
         ${!c.fail && !c.mixed && !c.pass ? `<span class="score-badge unscored">Unscored</span>` : ""}
       </div>
+      ${sinceLast}
       <div class="home-tap-hint">Tap card to open in History</div>
     </div>`;
   }).join("");
@@ -2706,7 +2921,7 @@ function renderHistory() {
       <div class="history-head">
         <div class="history-title">${escapeHTML(e.project)}</div>${statusPill(e)}
         <div class="history-meta">
-          <span class="muted">${formatDateTime(e.date)}${e.nextReview ? ` · Next review ${escapeHTML(formatCalendarDate(e.nextReview) || e.nextReview)}` : ""}</span>
+          <span class="muted">${formatDateTime(e.date)}${e.nextReview ? ` · Next review ${escapeHTML(formatCalendarDate(e.nextReview) || e.nextReview)}` : ""}${e.reviewer ? ` · Reviewer: ${escapeHTML(e.reviewer)}` : ""}${e.designVersion ? ` · Design: ${linkifyText(e.designVersion)}` : ""}</span>
           <span style="display:inline-flex; gap:14px; white-space:nowrap;">
           ${fails ? `<span class="stat-fail">${fails} Fail</span>` : ""}
           ${mixed ? `<span class="stat-mixed">${mixed} Mixed</span>` : ""}
@@ -2785,7 +3000,7 @@ function importData(event) {
     try { imported = JSON.parse(e.target.result); }
     catch { showToast("That file is not a Design Eval backup. Choose the JSON file you exported earlier."); return; }
     if (!Array.isArray(imported)) { showToast("That file is not a Design Eval backup. Choose the JSON file you exported earlier."); return; }
-    const valid = imported.filter(x => x && typeof x === "object" && Array.isArray(x.results));
+    const valid = normalizeEvaluations(imported.filter(x => x && typeof x === "object" && Array.isArray(x.results)));
     const invalid = imported.length - valid.length;
     if (!valid.length) { showToast("No evaluations found in that file. Nothing was changed."); return; }
     valid.forEach(ensureEvaluationId);
@@ -2820,6 +3035,7 @@ renderScreenshotPreviews();
 renderProposedPreviews();
 renderDocsList();
 showView("home");
+if (window._dataRecovered) showToast("Saved data was damaged — backup kept, app recovered.");
 // Prefill from URL: ?project=Checkout&preset=quick|service
 // A prefill link starts a fresh evaluation, so skip draft restore —
 // otherwise showView("eval") restores/clears the form and wipes the prefill.

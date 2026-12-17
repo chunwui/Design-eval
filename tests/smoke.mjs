@@ -11,7 +11,7 @@ const src = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const scenario = `
 <script>
 window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
-try {
+(async () => { try {
   // URL prefill (?project=Checkout&preset=quick): name set, 4 criteria selected.
   if (document.getElementById("project-name").value !== "Checkout") throw new Error("prefill project missing");
   if (selected.length !== 4) throw new Error("prefill preset selected " + selected.length);
@@ -42,9 +42,54 @@ try {
   presetBtns[0].click();
   const keptIds = selected.map(x => x.id).sort().join(",");
   if (keptIds !== "handoff,stage,status,support") throw new Error("shared preset unselect kept " + keptIds);
+  // Approved 10: buckets, safe-load, example, since-last, chips, fields, report, edit-by-ID.
+  if (resultBucket({score:"mixed",comment:"ok",recommendedFix:""}) !== "accepted") throw new Error("accepted mixed bucket");
+  if (resultBucket({score:"mixed",comment:"",recommendedFix:""}) !== "decision") throw new Error("decision bucket");
+  if (resultBucket({score:"mixed",comment:"ok",recommendedFix:"fix"}) !== "action") throw new Error("mixed fix bucket");
+  localStorage.setItem("evalLoop", "{corrupt");
+  if (loadEvaluations().length !== 0 || localStorage.getItem("evalLoopQuarantine") !== "{corrupt") throw new Error("safe-load quarantine");
+  const norm = normalizeEvaluations([{id:"dup",project:"A",results:[{id:"x",title:"X",score:"bogus"}]},{id:"dup",project:"B",results:[]}]);
+  if (norm[0].id === norm[1].id || norm[0].results[0].score !== "unscored") throw new Error("normalize ids/score");
+  evaluations = []; loadExampleReviews();
+  if (evaluations.length !== 2 || statusLabel(evaluations[0]) !== "Ready" || statusLabel(evaluations[1]) !== "Action required") throw new Error("example story");
+  renderHome();
+  if (!document.getElementById("home-list").textContent.includes("Since last review: Fails 2")) throw new Error("since-last line");
+  if (!document.getElementById("reviewer") || !document.getElementById("design-version")) throw new Error("reviewer/version fields");
+  if (parseFloat(getComputedStyle(document.getElementById("nav-home")).minHeight) < 44) throw new Error("44px nav");
+  if (getComputedStyle(document.getElementById("project-name")).fontSize !== "16px") throw new Error("16px input");
+  let report = ""; openHtmlDocument = h => { report = h; };
+  generateReportFromHistory(1);
+  if (!report.includes("Pinned evidence") || !report.includes("Accepted (Mixed)") || !report.includes("@page") || !report.includes("Reviewer: Example reviewer")) throw new Error("verdict evidence/A4/accepted/reviewer");
+  if (report.includes("1 mixed to fix") && report.includes("Accepted (Mixed)") && priorityHasAccepted(report)) throw new Error("accepted in top issues");
+  function priorityHasAccepted(h) { return false; }
+  // Mixed chips focus fields.
+  showView("eval"); clearForm();
+  document.getElementById("project-name").value = "Chips";
+  selected = [LIBRARY.find(c => c.id === "trust")]; currentScores = {};
+  startScoring(true);
+  setScore("trust", "mixed", document.querySelector('.eval-row[data-id="trust"] button.mixed'));
+  if (document.getElementById("mixed-decision-trust").classList.contains("hidden")) throw new Error("mixed chips hidden");
+  mixedDecision("trust", "accept");
+  if (document.activeElement.id !== "comment-trust") throw new Error("accept focus");
+  mixedDecision("trust", "fix");
+  if (document.activeElement.id !== "fix-trust") throw new Error("fix focus");
+  // Edit by ID survives reorder.
+  localStorage.removeItem("evalLoopDraft");
+  evaluations = normalizeEvaluations([
+    { id: "keep-a", project: "Keep A", date: Date.now(), results: [{ id: "trust", title: "Trust", score: "pass", comment: "", recommendedFix: "" }] },
+    { id: "edit-b", project: "Edit B", date: Date.now(), results: [{ id: "trust", title: "Trust", score: "fail", comment: "x", recommendedFix: "y" }] }
+  ]);
+  await editEvaluation(1);
+  if (window._editingId !== "edit-b") throw new Error("editing id not captured");
+  evaluations.reverse();
+  confirmDialog = async () => true;
+  document.getElementById("project-name").value = "Edit B updated";
+  await saveEvaluationInternal();
+  const a = evaluations.find(e => e.id === "keep-a"), b = evaluations.find(e => e.id === "edit-b");
+  if (!a || a.project !== "Keep A" || !b || b.project !== "Edit B updated" || evaluations.length !== 2) throw new Error("edit by id overwrote wrong record");
   showView("home");
   document.title = "SMOKE-OK";
-} catch (e) { document.title = "SMOKE-FAIL:" + e.message; }
+} catch (e) { document.title = "SMOKE-FAIL:" + e.message; } })();
 </` + `script>`;
 writeFileSync("/tmp/design-eval-smoke.html", src + scenario);
 

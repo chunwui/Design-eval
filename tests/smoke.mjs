@@ -70,7 +70,52 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   const norm = normalizeEvaluations([{id:"dup",project:"A",results:[{id:"x",title:"X",score:"bogus"}]},{id:"dup",project:"B",results:[]}]);
   if (norm[0].id === norm[1].id || norm[0].results[0].score !== "unscored") throw new Error("normalize ids/score");
   evaluations = []; loadExampleReviews();
-  if (evaluations.length !== 2 || statusLabel(evaluations[0]) !== "Ready" || statusLabel(evaluations[1]) !== "Action required") throw new Error("example story");
+  if (evaluations.length !== 3 || statusLabel(evaluations[0]) !== "Ready" || statusLabel(evaluations[1]) !== "Action required") throw new Error("example story");
+  const journeyExample = evaluations.find(e => e.id === "example-journey-1");
+  if (!journeyExample || journeyExample.evalType !== "journey" || journeyExample.screenshots.length !== 4 ||
+      journeyExample.journeySteps.map(step => step.name).join("|") !== "Start|Details|Verify|Done" ||
+      journeyExample.journeySteps.map(step => step.emotion).join("|") !== "Calm|Confused|Anxious|Delighted" ||
+      journeyExample.journeySteps.some(step => !step.eventStart || !step.eventComplete) ||
+      !journeyExample.results.some(r => r.stepId === "example-step-verify" && r.score === "fail") ||
+      journeyExample.results.filter(r => r.stepId === "journey").length !== 3 ||
+      !journeyExample.results.some(r => r.id === "journey-emotion@journey" && r.stepName === "Overall journey")) {
+    throw new Error("journey example seed");
+  }
+  showView("history");
+  const journeyExampleCard = [...document.querySelectorAll(".history-card")]
+    .find(c => c.textContent.includes("Example · Sign-up journey"));
+  journeyExampleCard.querySelector(".history-expand-btn").click();
+  const journeyExampleStrip = journeyExampleCard.querySelector(".history-findings [data-journey-strip]");
+  if (!journeyExampleCard.textContent.includes("Journey") || !journeyExampleStrip ||
+      !journeyExampleStrip.classList.contains("grid4") ||
+      getComputedStyle(journeyExampleStrip).display !== "grid" ||
+      journeyExampleStrip.querySelectorAll("[data-journey-step]").length !== 4 ||
+      [...journeyExampleStrip.querySelectorAll(".journey-step-name")].map(el => el.textContent).join("|") !== "Start|Details|Verify|Done" ||
+      [...journeyExampleStrip.querySelectorAll(".journey-step-emotion")].map(el => el.textContent).join("|") !== "😌 Calm|😕 Confused|😰 Anxious|😊 Delighted" ||
+      !journeyExampleCard.querySelector(".history-findings").textContent.includes("Overall journey")) {
+    throw new Error("journey example History");
+  }
+  let journeyExampleReport = ""; openHtmlDocument = h => { journeyExampleReport = h; };
+  generateReportFromHistory(evaluations.findIndex(e => e.id === "example-journey-1"));
+  const journeyExampleDoc = new DOMParser().parseFromString(journeyExampleReport, "text/html");
+  if (!journeyExampleReport.includes("4 steps · pain points + emotion") ||
+      !journeyExampleReport.includes("journey-strip grid4") ||
+      !journeyExampleReport.includes("@media (min-width: 641px) { .journey-strip.grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 16px; } }") ||
+      !journeyExampleReport.includes("😰 Anxious") ||
+      !journeyExampleReport.includes("Triggers: verify_start · on code sent → verify_complete · on code accepted") ||
+      !journeyExampleReport.includes("Overall journey") || journeyExampleReport.includes("Whole journey") ||
+      journeyExampleDoc.querySelectorAll(".present-slide").length !== 6 ||
+      !journeyExampleReport.includes("Step 3 / 4 · 😰 Anxious") ||
+      !journeyExampleReport.includes("Pain points + emotional arc")) {
+    throw new Error("journey example report/Present");
+  }
+  evaluations = evaluations.filter(e => e.id !== "example-journey-1");
+  loadExampleReviews();
+  if (evaluations.length !== 3 || evaluations.filter(e => e.id === "example-journey-1").length !== 1) {
+    throw new Error("journey example adds to existing Screen example");
+  }
+  loadExampleReviews();
+  if (evaluations.length !== 3) throw new Error("journey example duplicate guard");
   renderHome(); showView("home");
   const exampleCard = document.querySelector("#home-list .home-card");
   const exampleSummary = exampleCard.querySelector(".home-card-summary");
@@ -1037,9 +1082,82 @@ if (!(() => {
     getComputedStyle(card).backgroundImage.includes("94, 234, 212");
 })()) throw new Error("journey many steps: scroll strip, Step n of total, dots, true gradient");
 if (!(() => {
-  const fit = journeyStripHTML(journeySteps.slice(0, 4), currentScreenshots.slice(0, 4), journeySteps[0].id, {});
-  return fit.includes("journey-strip fit");
-})()) throw new Error("journey layout: 4 or fewer fit strip");
+  // A grid for exactly 4: phone 2x2, desktop 4 across; under 4 fit, 5+ scroll.
+  const three = journeyStripHTML(journeySteps.slice(0, 3), currentScreenshots.slice(0, 3), journeySteps[0].id, {});
+  const four = journeyStripHTML(journeySteps.slice(0, 4), currentScreenshots.slice(0, 4), journeySteps[0].id, {});
+  const five = journeyStripHTML(journeySteps.slice(0, 5), currentScreenshots.slice(0, 5), journeySteps[0].id, {});
+  if (!three.includes("journey-strip fit") || !four.includes("journey-strip grid4") ||
+      !five.includes("journey-strip scroll")) return false;
+  const styleText = [...document.querySelectorAll("style")].map(el => el.textContent).join(" ");
+  // Phone geometry in a 390px frame (media query follows frame viewport).
+  const frame = document.createElement("iframe");
+  frame.style.cssText = "width:390px;height:700px;border:0;";
+  document.body.appendChild(frame);
+  const fdoc = frame.contentDocument;
+  fdoc.open();
+  fdoc.write("<style>" + styleText + "</style>" + four);
+  fdoc.close();
+  const pStepEls = [...fdoc.querySelectorAll("[data-journey-step]")];
+  const pSteps = pStepEls.map(el => el.getBoundingClientRect());
+  const pShots = pStepEls.map(el => el.querySelector(".journey-step-shot").getBoundingClientRect());
+  const pSelects = pStepEls.map(el => el.querySelector(".journey-step-select").getBoundingClientRect());
+  const pNames = pStepEls.map(el => el.querySelector(".journey-step-name").getBoundingClientRect());
+  const pEmotions = pStepEls.map(el => el.querySelector(".journey-step-emotion").getBoundingClientRect());
+  const pStrip = fdoc.querySelector("[data-journey-strip]");
+  const pCard = fdoc.querySelector(".journey-card");
+  const pTitle = fdoc.querySelector(".journey-card-title").getBoundingClientRect();
+  const pProgress = fdoc.querySelector(".journey-progress").getBoundingClientRect();
+  const phoneAuditParts = {
+    gaps: getComputedStyle(pStrip).columnGap === "12px" && getComputedStyle(pStrip).rowGap === "16px",
+    colGap: Math.abs(pSteps[1].left - pSteps[0].right - 12) < 1,
+    rowGap: Math.abs(pSteps[2].top - pSteps[0].bottom - 16) < 1,
+    shotSelect: pShots.every((r, i) => Math.abs(r.width - pSelects[i].width) < 1 && Math.abs(r.left - pSelects[i].left) < 1 && Math.abs(pSelects[i].top - r.bottom - 6) < 1 && Math.abs(pSelects[i].height - 48) < 1),
+    names: Math.abs(pNames[0].top - pNames[1].top) < 1 && Math.abs(pNames[2].top - pNames[3].top) < 1,
+    emotions: Math.abs(pEmotions[0].top - pEmotions[1].top) < 1 && Math.abs(pEmotions[2].top - pEmotions[3].top) < 1,
+    title: Math.abs(pTitle.left - pStrip.getBoundingClientRect().left) < 1,
+    progressLeft: Math.abs(pProgress.left - pStrip.getBoundingClientRect().left) < 1,
+    progressTop: Math.abs(pProgress.top - pStrip.getBoundingClientRect().bottom - 16) < 1,
+    cardRight: pCard.getBoundingClientRect().right <= 390
+  };
+  const phoneAudit = Object.values(phoneAuditParts).every(Boolean);
+  const phone2x2 = pSteps.length === 4 && phoneAudit &&
+    Math.abs(pSteps[0].top - pSteps[1].top) < 1 && Math.abs(pSteps[2].top - pSteps[3].top) < 1 &&
+    pSteps[2].top > pSteps[0].bottom - 1 &&
+    Math.abs(pSteps[0].left - pSteps[2].left) < 1 && Math.abs(pSteps[1].left - pSteps[3].left) < 1 &&
+    getComputedStyle(pStrip).overflowX === "visible";
+  frame.remove();
+  // Desktop geometry in main viewport when wide enough for the breakpoint.
+  let desktop4 = true;
+  if (innerWidth > 640) {
+    const host = document.createElement("div");
+    host.style.cssText = "width:1000px;";
+    host.innerHTML = four;
+    document.body.appendChild(host);
+    const dStepEls = [...host.querySelectorAll("[data-journey-step]")];
+    const dSteps = dStepEls.map(el => el.getBoundingClientRect());
+    const dShots = dStepEls.map(el => el.querySelector(".journey-step-shot").getBoundingClientRect());
+    const dSelects = dStepEls.map(el => el.querySelector(".journey-step-select").getBoundingClientRect());
+    const dNames = dStepEls.map(el => el.querySelector(".journey-step-name").getBoundingClientRect());
+    const dEmotions = dStepEls.map(el => el.querySelector(".journey-step-emotion").getBoundingClientRect());
+    const dStrip = host.querySelector("[data-journey-strip]").getBoundingClientRect();
+    const dTitle = host.querySelector(".journey-card-title").getBoundingClientRect();
+    const dProgress = host.querySelector(".journey-progress").getBoundingClientRect();
+    desktop4 = dSteps.length === 4 && dSteps.every(r => Math.abs(r.top - dSteps[0].top) < 1) &&
+      dSteps[1].left > dSteps[0].left && dSteps[3].left > dSteps[2].left &&
+      Math.abs(dStrip.width - 688) < 1 && Math.abs(dTitle.left - dStrip.left) < 1 &&
+      Math.abs(dProgress.left - dStrip.left) < 1 &&
+      dSteps.every(r => Math.abs(r.width - 160) < 1) &&
+      dShots.every((r, i) => Math.abs(r.width - 160) < 1 && Math.abs(r.width - dSelects[i].width) < 1 &&
+        Math.abs(r.left - dSelects[i].left) < 1 && Math.abs(dSelects[i].top - r.bottom - 6) < 1) &&
+      dNames.every(r => Math.abs(r.top - dNames[0].top) < 1) &&
+      dEmotions.every(r => Math.abs(r.top - dEmotions[0].top) < 1) &&
+      Math.abs(dSteps[1].left - dSteps[0].right - 16) < 1;
+    host.remove();
+  }
+  window.__gridAudit = { phoneAuditParts, phone2x2, desktop4 };
+  return phone2x2 && desktop4 &&
+    styleText.includes("@media (min-width: 641px) { .journey-strip.grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 16px; } }");
+})()) throw new Error("journey layout: 4-step A grid phone 2x2 desktop 4 across, 5+ scroll " + JSON.stringify(window.__gridAudit));
 if (!(() => {
   document.querySelectorAll("#scoring-area [data-journey-select]")[2].click();
   const emotionEls = [...document.querySelectorAll("[data-emotion]")];

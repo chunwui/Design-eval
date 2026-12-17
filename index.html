@@ -403,7 +403,8 @@
   .history-gradient-caption { color: #475569; font-size: 13px; line-height: 1.55; margin-top: var(--space-2); overflow-wrap: anywhere; }
   @media (prefers-reduced-motion: reduce) { .history-findings, .history-card.paper-open .history-findings, .history-expand-chev { transition: none; } }
   /* Journey evaluation: Screen/Journey choice cards + gradient journey strip.
-     4 or fewer steps fit; 5+ scroll horizontally, selected centres. */
+     Under 4 fit; exactly 4 use A grid (phone 2x2, desktop 4 across);
+     5+ scroll horizontally, selected centres. */
   .eval-type-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin: 0 0 var(--space-4); }
   .eval-type-card { min-width: 0; min-height: 116px; padding: var(--space-3); border: 2px solid var(--border); border-radius: 18px; background: #FFFFFF; font: inherit; color: var(--navy); text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .eval-type-card.on { border-color: var(--teal); background: #F0FDF9; }
@@ -420,6 +421,19 @@
   .journey-strip { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 6px; scrollbar-width: none; padding: 2px 6px 4px; }
   .journey-strip::-webkit-scrollbar { display: none; }
   .journey-strip.fit { overflow-x: visible; }
+  .journey-card:has(> .journey-strip.grid4) > .journey-card-title,
+  .journey-card:has(> .journey-strip.grid4) > .journey-card-sub,
+  .journey-card:has(> .journey-strip.grid4) > .journey-progress,
+  .journey-card:has(> .journey-strip.grid4) > .journey-card-hint { max-width: 688px; margin-inline: auto; }
+  .journey-strip.grid4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; row-gap: 16px; justify-items: center; max-width: 688px; margin-inline: auto; overflow-x: visible; padding: 0; }
+  @media (min-width: 641px) { .journey-strip.grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 16px; } }
+  .journey-strip.grid4 .journey-step { width: 100%; max-width: 176px; align-items: center; }
+  .journey-strip.grid4 .journey-step-shot { width: min(100%, 176px); }
+  .journey-strip.grid4 .journey-step-select { width: min(100%, 176px); height: 48px; min-height: 48px; margin-top: 6px; padding: 4px; }
+  .journey-strip.grid4 .journey-step-name { display: block; height: 18px; min-height: 18px; font-size: 13px; line-height: 18px; text-align: center; white-space: nowrap; text-overflow: ellipsis; }
+  .journey-strip.grid4 .journey-step-emotion { font-size: 11px; }
+  .journey-card:has(> .journey-strip.grid4) > .journey-progress { margin-top: 16px; }
+  .journey-card:has(> .journey-strip.grid4) > .journey-card-hint { margin-top: 4px; }
   .journey-strip { touch-action: pan-x pan-y; }
   .journey-step { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: stretch; scroll-snap-align: center; text-align: center; -webkit-tap-highlight-color: transparent; }
   .journey-strip.scroll .journey-step { flex: 0 0 min(76px, calc((100% - 24px) / 4)); }
@@ -841,11 +855,12 @@ function journeyStripHTML(steps, shots, activeId, opts = {}) {
   const list = Array.isArray(steps) ? steps : [];
   if (!list.length) return "";
   const scroll = list.length > 4;
+  const layout = scroll ? "scroll" : list.length === 4 ? "grid4" : "fit";
   const activeIndex = Math.max(0, list.findIndex(step => step.id === activeId));
   return `<div class="journey-card" ${opts.label ? `aria-label="${escapeHTML(opts.label)}"` : ""}>
     <div class="journey-card-title">${escapeHTML(opts.title || "Journey")}</div>
     <div class="journey-card-sub">${list.length} steps${scroll ? " · scroll" : ""}${opts.sub ? " · " + escapeHTML(opts.sub) : ""}</div>
-    <div class="journey-strip ${scroll ? "scroll" : "fit"}" data-journey-strip>
+    <div class="journey-strip ${layout}" data-journey-strip>
       ${list.map((step, i) => { const label = journeyStepLabel(step, i); const ariaStep = label === "Step " + (i + 1) ? label : "Step " + (i + 1) + ": " + label; return `<div class="journey-step${step.id === activeId ? " on" : ""}" data-journey-step="${escapeHTML(step.id)}" data-journey-index="${i}">
         <button type="button" class="journey-step-shot" data-journey-shot="${escapeHTML(step.id)}" aria-label="Open ${escapeHTML(ariaStep)} screenshot full screen" title="Tap image to enlarge"${shots && shots[i] ? "" : " disabled"}>${shots && shots[i] ? `<img src="${escapeHTML(shots[i])}" alt="" draggable="false"><span class="journey-step-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></span>` : escapeHTML(label)}</button>
         <button type="button" class="journey-step-select" data-journey-select="${escapeHTML(step.id)}" aria-pressed="${step.id === activeId ? "true" : "false"}" aria-label="Select ${escapeHTML(ariaStep)}${step.emotion ? ", " + escapeHTML(step.emotion) : ""}" title="Tap label to select step">
@@ -3233,6 +3248,19 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
   .journey-strip { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 6px; scrollbar-width: none; padding: 2px 6px 4px; }
   .journey-strip::-webkit-scrollbar { display: none; }
   .journey-strip.fit { overflow-x: visible; }
+  .journey-card:has(> .journey-strip.grid4) > .journey-card-title,
+  .journey-card:has(> .journey-strip.grid4) > .journey-card-sub,
+  .journey-card:has(> .journey-strip.grid4) > .journey-progress,
+  .journey-card:has(> .journey-strip.grid4) > .journey-card-hint { max-width: 688px; margin-inline: auto; }
+  .journey-strip.grid4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; row-gap: 16px; justify-items: center; max-width: 688px; margin-inline: auto; overflow-x: visible; padding: 0; }
+  @media (min-width: 641px) { .journey-strip.grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 16px; } }
+  .journey-strip.grid4 .journey-step { width: 100%; max-width: 176px; align-items: center; }
+  .journey-strip.grid4 .journey-step-shot { width: min(100%, 176px); }
+  .journey-strip.grid4 .journey-step-select { width: min(100%, 176px); height: 48px; min-height: 48px; margin-top: 6px; padding: 4px; }
+  .journey-strip.grid4 .journey-step-name { display: block; height: 18px; min-height: 18px; font-size: 13px; line-height: 18px; text-align: center; white-space: nowrap; text-overflow: ellipsis; }
+  .journey-strip.grid4 .journey-step-emotion { font-size: 11px; }
+  .journey-card:has(> .journey-strip.grid4) > .journey-progress { margin-top: 16px; }
+  .journey-card:has(> .journey-strip.grid4) > .journey-card-hint { margin-top: 4px; }
   .journey-strip { touch-action: pan-x pan-y; }
   .journey-step { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: stretch; scroll-snap-align: center; text-align: center; -webkit-tap-highlight-color: transparent; }
   .journey-strip.scroll .journey-step { flex: 0 0 min(76px, calc((100% - 24px) / 4)); }
@@ -3391,6 +3419,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
     .top-issue.pin-focus, .issue.pin-focus { background: #FFFFFF; box-shadow: none; }
     .page { max-width: none; margin: 0; padding: 0; border-radius: 0; box-shadow: none; }
     .journey-lightbox, .journey-step-zoom, .journey-card-hint { display: none !important; }
+    .journey-strip.grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .issue, .tile, .crit-card, tr { break-inside: avoid; page-break-inside: avoid; }
     h2 { break-after: avoid; page-break-after: avoid; }
     a.dss-link::after { content: " (" attr(href) ")"; color: var(--text-2); font-weight: 400; font-size: 12px; text-decoration: none; overflow-wrap: anywhere; }
@@ -4235,7 +4264,9 @@ function groupEvaluations(input = evaluations) {
   return list;
 }
 function loadExampleReviews() {
-  if (evaluations.some(e => String(e.id || "").startsWith("example-"))) { showToast("Example already loaded — find it in History"); showView("history"); return; }
+  const hasScreenExample = evaluations.some(e => ["example-review-1", "example-review-2"].includes(e.id));
+  const hasJourneyExample = evaluations.some(e => e.id === "example-journey-1");
+  if (hasScreenExample && hasJourneyExample) { showToast("Examples already loaded — find them in History"); showView("history"); return; }
   const shot = "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="360" height="560"><rect width="360" height="560" fill="#F8FAFC"/><rect width="360" height="64" fill="#0F766E"/><text x="20" y="40" font-family="sans-serif" font-size="20" fill="#fff" font-weight="bold">Service sign up</text><rect x="20" y="96" width="320" height="52" rx="10" fill="#fff" stroke="#CBD5E1"/><text x="36" y="128" font-family="sans-serif" font-size="16" fill="#334155">Full name</text><rect x="20" y="168" width="320" height="52" rx="10" fill="#fff" stroke="#CBD5E1"/><text x="36" y="200" font-family="sans-serif" font-size="16" fill="#334155">Email</text><text x="20" y="470" font-family="sans-serif" font-size="13" fill="#94A3B8">Fee applies after trial</text><rect x="20" y="492" width="320" height="52" rx="10" fill="#0F766E"/><text x="150" y="525" font-family="sans-serif" font-size="17" fill="#fff" font-weight="bold">Continue</text></svg>`);
   const base = [
     { id: "nextstep", title: "Next-step clarity", cat: "Research Alignment", priority: "high" },
@@ -4259,10 +4290,74 @@ function loadExampleReviews() {
     notes: "Re-review after fixes. Sample data — delete anytime.", recommendation: "", nextReview: "",
     date: new Date().toISOString(), screenshots: [shot], proposed: [], currentNames: ["Sign-up v3"], proposedNames: [], supportingDocs: [], agenda: [], annotations: [],
     results: base.map(c => ({ ...c, desc: "", researchNote: "", score: "pass", comment: "", recommendedFix: "" })) };
-  evaluations = normalizeEvaluations([newer, older].concat(evaluations));
+  const journeyShot = (title, lines, action, accent) => "data:image/svg+xml;utf8," + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="560"><rect width="360" height="560" fill="#F8FAFC"/><rect width="360" height="64" fill="${accent}"/><text x="20" y="40" font-family="sans-serif" font-size="20" fill="#fff" font-weight="bold">${title}</text>${lines.map((line, i) => `<rect x="20" y="${96 + i * 72}" width="320" height="52" rx="10" fill="#fff" stroke="#CBD5E1"/><text x="36" y="${128 + i * 72}" font-family="sans-serif" font-size="16" fill="#334155">${line}</text>`).join("")}<rect x="20" y="492" width="320" height="52" rx="10" fill="${accent}"/><text x="180" y="525" text-anchor="middle" font-family="sans-serif" font-size="17" fill="#fff" font-weight="bold">${action}</text></svg>`);
+  const journeySteps = [
+    { id: "example-step-start", name: "Start", emotion: "Calm", eventStart: "signup_start · on tap Get started", eventComplete: "signup_started · on Start shown" },
+    { id: "example-step-details", name: "Details", emotion: "Confused", eventStart: "details_start · on Details shown", eventComplete: "details_complete · on tap Continue" },
+    { id: "example-step-verify", name: "Verify", emotion: "Anxious", eventStart: "verify_start · on code sent", eventComplete: "verify_complete · on code accepted" },
+    { id: "example-step-done", name: "Done", emotion: "Delighted", eventStart: "signup_complete · on success shown", eventComplete: "signup_done · on tap Go to dashboard" }
+  ];
+  const journeyCriteria = [
+    { ...base[0], desc: "The primary next action is obvious, uses plain language, and has strong hierarchy." },
+    { ...base[1], desc: "Cues reduce uncertainty (confirmation, transparency)." }
+  ];
+  const stepFindings = [
+    [["pass", "", ""], ["pass", "", ""]],
+    [["mixed", "Continue does not say verification is next.", "Label it Continue to verification."],
+     ["fail", "Fee only appears in small print at Details.", "Show the fee before Continue."]],
+    [["fail", "Code expiry and resend timing are unclear.", "Show expiry countdown and when resend unlocks."],
+     ["mixed", "Accepted — sender name matches the service.", ""]],
+    [["pass", "", ""], ["pass", "Confirmation repeats the plan and fee.", ""]]
+  ];
+  const journeyResults = journeySteps.flatMap((step, stepIndex) =>
+    journeyCriteria.map((c, i) => ({ ...c, id: c.id + "@" + step.id, criterionId: c.id,
+      stepId: step.id, stepName: step.name, researchNote: "",
+      score: stepFindings[stepIndex][i][0], comment: stepFindings[stepIndex][i][1],
+      recommendedFix: stepFindings[stepIndex][i][2] })));
+  const overallFindings = [
+    ["mixed", "Details to Verify feels like a surprise jump.", "Preview verification before Details."],
+    ["fail", "Verify is the pain point: expiry, resend, and support are unclear.", "Add countdown, resend state, and support link at Verify."],
+    ["mixed", "Calm start dips to anxious at Verify before recovering at Done.", "Ease Verify so emotion recovers earlier."]
+  ];
+  JOURNEY_CRITERIA.forEach((c, i) => journeyResults.push({ ...c, id: c.id + "@journey",
+    criterionId: c.id, stepId: "journey", stepName: OVERALL_JOURNEY_LABEL, priority: i === 1 ? "high" : "med",
+    researchNote: "", score: overallFindings[i][0], comment: overallFindings[i][1],
+    recommendedFix: overallFindings[i][2] }));
+  const journey = { id: "example-journey-1", evalType: "journey", journeySteps,
+    project: "Example · Sign-up journey", reviewer: "Example reviewer", designVersion: "Journey v1",
+    notes: "Journey sample — pain points and emotion across 4 screens. Delete anytime.",
+    recommendation: "Ease Verify first: expiry countdown, resend state, and support where anxiety peaks.",
+    nextReview: "", date: new Date(Date.now() - 3 * 86400000).toISOString(),
+    screenshots: [
+      journeyShot("Start", ["Create your account", "Free trial · no card yet"], "Get started", "#0F766E"),
+      journeyShot("Details", ["Full name", "Email", "Fee applies after trial"], "Continue", "#0F766E"),
+      journeyShot("Verify", ["Enter 6-digit code", "Code expires soon"], "Verify", "#B45309"),
+      journeyShot("Done", ["You are in", "Plan and fee confirmed"], "Go to dashboard", "#059669")
+    ],
+    proposed: [], currentNames: journeySteps.map(step => step.name), proposedNames: [], supportingDocs: [],
+    annotations: [
+      { kind: "current", index: 1, x: 82, y: 58, criterionId: "trust@example-step-details", criterionIds: ["trust@example-step-details"], title: "Trust signals are present", note: "Fee hidden in small print", score: "fail" },
+      { kind: "current", index: 2, x: 50, y: 42, criterionId: "nextstep@example-step-verify", criterionIds: ["nextstep@example-step-verify"], title: "Next-step clarity", note: "Expiry and resend unclear", score: "fail" }
+    ],
+    results: journeyResults,
+    agenda: journeyResults.filter(r => ["action", "decision"].includes(resultBucket(r)))
+      .map(r => ({ title: r.title, score: r.score, priority: r.priority, comment: r.comment, stepId: r.stepId, stepName: r.stepName })) };
+  const examplesToAdd = (hasScreenExample || hasJourneyExample)
+    ? (hasJourneyExample ? [] : [journey]) : [newer, older, journey];
+  if (examplesToAdd.length === 1 && examplesToAdd[0] === journey && hasScreenExample) {
+    const lastScreenExample = evaluations.reduce((last, e, i) =>
+      ["example-review-1", "example-review-2"].includes(e.id) ? i : last, -1);
+    evaluations.splice(lastScreenExample + 1, 0, journey);
+    evaluations = normalizeEvaluations(evaluations);
+  } else {
+    evaluations = normalizeEvaluations(examplesToAdd.concat(evaluations));
+  }
   if (!persistEvaluations()) return;
   updateHistoryBadge(); renderHome();
-  showToast("Example loaded — Action required → Ready");
+  showToast(examplesToAdd.length === 1 && examplesToAdd[0] === journey
+    ? "Journey example loaded — 4 screens"
+    : "Examples loaded — Screen story + Journey");
 }
 let pendingHomeProgress = null;
 let homeRenderToken = 0;
@@ -4436,7 +4531,7 @@ function renderHome() {
       <button class="primary" onclick="startBlankEvaluation()">+ Start blank evaluation</button>
       <div style="height:10px;"></div>
       <button class="secondary" onclick="loadExampleReviews()">Load example review</button>
-      <p class="muted" style="margin-top:12px;">Two sample reviews: Action required → Ready. Delete them anytime.</p>
+      <p class="muted" style="margin-top:12px;">Screen story (Action required → Ready) plus a 4-screen Journey. Delete them anytime.</p>
     </div>`;
     return;
   }

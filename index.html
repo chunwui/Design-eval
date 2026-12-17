@@ -150,13 +150,13 @@
   .home-chevron { color: var(--muted); font-size: 20px; line-height: 1; flex-shrink: 0; }
   .group-head { margin: 20px 0 10px; }
   .group-head-title { font-size: 15px; font-weight: 700; color: var(--navy); }
-  .modal-backdrop { position: fixed; inset: 0; background: rgba(11,31,58,0.5); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 100; }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(11,31,58,0.5); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 300; }
   .modal { background: white; border-radius: 14px; padding: 20px; width: 100%; max-width: 420px; box-shadow: 0 18px 50px rgba(11,31,58,0.3); }
   .modal h3 { margin: 0 0 8px; color: var(--navy); font-size: 16px; }
   .modal p { margin: 0 0 16px; color: #334155; font-size: 14px; line-height: 1.5; }
   .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
   .modal .danger { background: #DC2626; color: white; border: none; }
-  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--navy); color: white; padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 60; box-shadow: 0 8px 24px rgba(11,31,58,0.3); max-width: calc(100vw - 40px); text-align: center; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--navy); color: white; padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 400; box-shadow: 0 8px 24px rgba(11,31,58,0.3); max-width: calc(100vw - 40px); text-align: center; }
   .search-input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; margin-bottom: 10px; }
   .rich-toolbar { display: flex; gap: 2px; border: 1px solid var(--border); border-bottom: 0; border-radius: 10px 10px 0 0; padding: 4px; background: #F8FAFC; margin-top: 4px; }
   .rich-toolbar button { border: 0; background: transparent; width: 38px; height: 34px; border-radius: 8px; cursor: pointer; display: grid; place-items: center; color: #334155; }
@@ -512,6 +512,7 @@ let currentNames = [];
 let proposedNames = [];
 let supportingDocs = [];
 let annotations = [];
+function pinPos(v) { const n = Number(v); return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0; }
 
 function formatDate(ts) {
   return new Date(ts).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -930,7 +931,7 @@ function renderLightbox() {
   const box = document.createElement("div");
   box.className = "lightbox";
   const pins = (lightboxState.annotations || annotations).filter(a => a.kind === lightboxState.kind && a.index === i);
-  box.innerHTML = `<div class="pin-wrap"><img src="${escapeHTML(list[i])}" alt="Screenshot ${i + 1}">${pins.map((a, n) => `<span class="pin ${escapeHTML(a.score || "")}" style="left:${a.x}%;top:${a.y}%" data-pin="${n}" title="${escapeHTML(a.note || a.title || "")}">${n + 1}</span>`).join("")}</div>
+  box.innerHTML = `<div class="pin-wrap"><img src="${escapeHTML(list[i])}" alt="Screenshot ${i + 1}">${pins.map((a, n) => `<span class="pin ${escapeHTML((currentScores[a.criterionId] || {}).score || a.score || "")}" style="left:${pinPos(a.x)}%;top:${pinPos(a.y)}%" data-pin="${n}" title="${escapeHTML(a.note || a.title || "")}">${n + 1}</span>`).join("")}</div>
     ${names[i] ? `<div class="lightbox-name">${escapeHTML(names[i])}</div>` : ""}
     ${lightboxState.annotations ? "" : `<div class="lightbox-hint">Tap image to add pin · tap pin to delete</div>`}
     <div class="lightbox-bar">
@@ -2369,8 +2370,8 @@ function generateReport() {
       ${reviewDate ? `<p><strong>Next review:</strong> ${escapeHTML(reviewDate)}</p>` : ""}
       ${notes ? `<p>${escapeHTML(notes)}</p>` : ""}
       ${docs.length ? `<p><strong>Supporting documents:</strong> ${docs.map((d, i) => d.data ? `<a href="#" onclick="downloadDoc(${i}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</p>` : ""}
-      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.currentNames || [])[i] || "Current design")}">${(e.annotations || []).filter(a => a.kind === "current" && a.index === i).map((a, n) => `<span style="position:absolute;left:${a.x}%;top:${a.y}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${a.score === "fail" ? "#DC2626" : a.score === "mixed" ? "#F59E0B" : a.score === "pass" ? "#059669" : "#64748B"};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`).join("")}</span>${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}</figure>`).join("")}` : ""}
-      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.proposedNames || [])[i] || "Proposed design")}">${(e.annotations || []).filter(a => a.kind === "proposed" && a.index === i).map((a, n) => `<span style="position:absolute;left:${a.x}%;top:${a.y}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${a.score === "fail" ? "#DC2626" : a.score === "mixed" ? "#F59E0B" : a.score === "pass" ? "#059669" : "#64748B"};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`).join("")}</span>${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}</figure>`).join("")}` : ""}
+      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.currentNames || [])[i] || "Current design")}">${(e.annotations || []).filter(a => a.kind === "current" && a.index === i).map((a, n) => `<span style="position:absolute;left:${pinPos(a.x)}%;top:${pinPos(a.y)}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${a.score === "fail" ? "#DC2626" : a.score === "mixed" ? "#F59E0B" : a.score === "pass" ? "#059669" : "#64748B"};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`).join("")}</span>${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}</figure>`).join("")}` : ""}
+      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.proposedNames || [])[i] || "Proposed design")}">${(e.annotations || []).filter(a => a.kind === "proposed" && a.index === i).map((a, n) => `<span style="position:absolute;left:${pinPos(a.x)}%;top:${pinPos(a.y)}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${a.score === "fail" ? "#DC2626" : a.score === "mixed" ? "#F59E0B" : a.score === "pass" ? "#059669" : "#64748B"};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`).join("")}</span>${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}</figure>`).join("")}` : ""}
     </section>` : ""}
     <section aria-label="Scorecard">
       <div class="scorecard">

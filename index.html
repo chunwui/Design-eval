@@ -119,7 +119,7 @@
   .doc-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; min-width: 0; }
   .doc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
   .doc-remove { padding: 2px 8px; font-size: 11px; min-height: 24px; flex-shrink: 0; }
-  .history-actions { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; }
+  .history-actions { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; }
   .history-actions button { font-size: 13px; white-space: nowrap; padding: 8px 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .result-row { padding: 14px; }
   .result-head { display: flex; align-items: flex-start; gap: 10px; }
@@ -320,9 +320,11 @@
       </div>
       <div id="criteria-selector-wrap">
         <p class="muted" style="margin-top:0;">Start from a preset, or select criteria below.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <div id="preset-row" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
           <button type="button" class="secondary preset-btn" data-preset>Quick review</button>
           <button type="button" class="secondary preset-btn" data-preset>Service flow</button>
+          <span id="custom-presets" style="display:contents;"></span>
+          <button type="button" class="secondary" id="save-preset">+ Save preset</button>
         </div>
         <input type="search" class="search-input" id="criteria-search" placeholder="Search criteria…" oninput="renderCriteriaSelector()">
         <div id="criteria-selector" class="card">
@@ -1165,7 +1167,57 @@ function applyPreset(ids) {
 document.querySelectorAll("[data-preset]").forEach((btn, i) => {
   btn.addEventListener("click", () => applyPreset(PRESETS[i]));
 });
+function loadCustomPresets() { try { return JSON.parse(localStorage.getItem("evalLoopPresets") || "[]"); } catch (e) { return []; } }
+function renderCustomPresets() {
+  const wrap = document.getElementById("custom-presets"); if (!wrap) return;
+  wrap.innerHTML = "";
+  loadCustomPresets().forEach((preset, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "secondary preset-btn"; btn.textContent = preset.name;
+    const on = preset.ids.length && preset.ids.every(id => selected.some(x => x.id === id));
+    if (on) btn.classList.add("preset-on");
+    btn.addEventListener("click", () => applyPreset(preset.ids));
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "secondary"; del.textContent = "×"; del.title = "Delete preset " + preset.name;
+    del.addEventListener("click", async () => {
+      if (!await confirmDialog("Delete preset \"" + preset.name + "\"?", "Delete", true)) return;
+      const all = loadCustomPresets(); all.splice(i, 1);
+      localStorage.setItem("evalLoopPresets", JSON.stringify(all)); renderCustomPresets();
+    });
+    wrap.append(btn, del);
+  });
+}
+document.getElementById("save-preset").addEventListener("click", async () => {
+  if (!selected.length) { showToast("Select criteria first"); return; }
+  const name = await promptDialog("Preset name");
+  if (!name) return;
+  const all = loadCustomPresets();
+  all.push({ name, ids: selected.map(x => x.id) });
+  localStorage.setItem("evalLoopPresets", JSON.stringify(all));
+  renderCustomPresets(); showToast("Preset saved");
+});
+function promptDialog(label) {
+  return new Promise(resolve => {
+    const wrap = document.createElement("div");
+    wrap.className = "modal-backdrop";
+    wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
+      <p>${escapeHTML(label)}</p>
+      <input type="text" id="prompt-input" style="width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:12px;">
+      <div class="modal-actions">
+        <button class="secondary" data-act="cancel">Cancel</button>
+        <button class="primary" data-act="ok">Save</button>
+      </div></div>`;
+    document.body.appendChild(wrap);
+    const input = wrap.querySelector("#prompt-input"); input.focus();
+    wrap.addEventListener("click", e => {
+      const act = e.target.dataset && e.target.dataset.act;
+      if (act || e.target === wrap) { const v = input.value.trim(); wrap.remove(); resolve(act === "ok" && v ? v : null); }
+    });
+    input.addEventListener("keydown", e => { if (e.key === "Enter") wrap.querySelector('[data-act="ok"]').click(); });
+  });
+}
 function updatePresetStates() {
+  renderCustomPresets();
   document.querySelectorAll("[data-preset]").forEach((btn, i) => {
     const ids = PRESETS[i] || [];
     const onCount = ids.filter(id => selected.some(x => x.id === id)).length;
@@ -1452,12 +1504,32 @@ async function saveEvaluation() {
   showView("history");
 }
 
-async function deleteEvaluation(idx) {
-  if (!await confirmDialog("Delete this evaluation? This cannot be undone.", "Delete", true)) return;
-  evaluations.splice(idx, 1);
+function deleteEvaluation(idx) {
+  const removed = evaluations.splice(idx, 1)[0];
   localStorage.setItem("evalLoop", JSON.stringify(evaluations));
-  updateHistoryBadge();
-  renderHistory();
+  updateHistoryBadge(); renderHistory();
+  document.querySelectorAll(".toast").forEach(t => t.remove());
+  const t = document.createElement("div"); t.className = "toast";
+  t.innerHTML = "Deleted. ";
+  const undo = document.createElement("button");
+  undo.textContent = "Undo"; undo.style.cssText = "background:none;border:none;color:#5EEAD4;font-weight:700;cursor:pointer;font-size:14px;";
+  undo.addEventListener("click", () => {
+    evaluations.splice(idx, 0, removed);
+    localStorage.setItem("evalLoop", JSON.stringify(evaluations));
+    updateHistoryBadge(); renderHistory(); t.remove();
+  });
+  t.appendChild(undo); document.body.appendChild(t);
+  setTimeout(() => t.remove(), 6000);
+}
+function duplicateEvaluation(idx) {
+  const copy = JSON.parse(JSON.stringify(evaluations[idx]));
+  copy.date = new Date().toISOString();
+  copy.results = (copy.results || []).map(r => ({ ...r, score: "", comment: "", researchNote: "", recommendedFix: "" }));
+  copy.agenda = [];
+  evaluations.unshift(copy);
+  localStorage.setItem("evalLoop", JSON.stringify(evaluations));
+  updateHistoryBadge(); renderHistory();
+  showToast("Duplicated — scores cleared for repeat review");
 }
 
 function editEvaluation(idx) {
@@ -2221,11 +2293,11 @@ function renderHistory() {
       </details>
       <div class="history-actions">
         <button class="secondary" data-history-action="edit" data-idx="${idx}">Edit</button>
-        <button class="primary" data-history-action="report" data-idx="${idx}">Report</button>
+        <button class="secondary" data-history-action="duplicate" data-idx="${idx}">Copy</button><button class="primary" data-history-action="report" data-idx="${idx}">Report</button>
         <button class="secondary" style="font-size:13px; color:var(--red);" data-history-action="delete" data-idx="${idx}">Delete</button>
       </div>
     </div>`;
-    } catch (err) { return `<div class="card"><div class="history-title">${escapeHTML(e.project || "Untitled")}</div><p class="muted">Could not display: ${escapeHTML(err.message)}</p><div class="history-actions"><button class="secondary" data-history-action="edit" data-idx="${idx}">Edit</button><button class="primary" data-history-action="report" data-idx="${idx}">Report</button><button class="secondary" style="font-size:13px; color:var(--red);" data-history-action="delete" data-idx="${idx}">Delete</button></div></div>`; }
+    } catch (err) { return `<div class="card"><div class="history-title">${escapeHTML(e.project || "Untitled")}</div><p class="muted">Could not display: ${escapeHTML(err.message)}</p><div class="history-actions"><button class="secondary" data-history-action="edit" data-idx="${idx}">Edit</button><button class="secondary" data-history-action="duplicate" data-idx="${idx}">Copy</button><button class="primary" data-history-action="report" data-idx="${idx}">Report</button><button class="secondary" style="font-size:13px; color:var(--red);" data-history-action="delete" data-idx="${idx}">Delete</button></div></div>`; }
   }).join("");
   el.querySelectorAll("[data-history-action]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -2233,6 +2305,7 @@ function renderHistory() {
       if (btn.dataset.historyAction === "edit") editEvaluation(i);
       if (btn.dataset.historyAction === "report") generateReportFromHistory(i);
       if (btn.dataset.historyAction === "delete") deleteEvaluation(i);
+      if (btn.dataset.historyAction === "duplicate") duplicateEvaluation(i);
     });
   });
 }

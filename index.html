@@ -512,6 +512,7 @@ let currentNames = [];
 let proposedNames = [];
 let supportingDocs = [];
 let annotations = [];
+function pinScore(a) { const ids = a.criterionIds || [a.criterionId]; const sc = ids.map(id => (currentScores[id] || {}).score || ""); return sc.includes("fail") ? "fail" : sc.includes("mixed") ? "mixed" : sc.includes("pass") ? "pass" : (a.score || ""); }
 function pinPos(v) { const n = Number(v); return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0; }
 
 function formatDate(ts) {
@@ -850,6 +851,14 @@ function addScreenshot(kind, dataUrl) {
     saveDraftSoon();
   });
 }
+function remapPins(kind, from, to) {
+  annotations.forEach(a => {
+    if (a.kind !== kind) return;
+    if (a.index === from) a.index = to;
+    else if (from < to && a.index > from && a.index <= to) a.index--;
+    else if (to < from && a.index >= to && a.index < from) a.index++;
+  });
+}
 function moveScreenshot(kind, i, dir) {
   const list = kind === "proposed" ? proposedScreenshots : currentScreenshots;
   const names = kind === "proposed" ? proposedNames : currentNames;
@@ -857,6 +866,7 @@ function moveScreenshot(kind, i, dir) {
   if (to < 0 || to >= list.length) return;
   [list[i], list[to]] = [list[to], list[i]];
   [names[i], names[to]] = [names[to] || "", names[i] || ""];
+  remapPins(kind, i, to);
   if (kind === "proposed") renderProposedPreviews(); else renderScreenshotPreviews();
   saveDraftSoon();
 }
@@ -869,6 +879,8 @@ function thumbHTML(kind, src, i) {
   </div>`;
 }
 function removeScreenshot(kind, i) {
+  annotations = annotations.filter(a => !(a.kind === kind && a.index === i));
+  annotations.forEach(a => { if (a.kind === kind && a.index > i) a.index--; });
   if (kind === "proposed") { proposedScreenshots.splice(i, 1); proposedNames.splice(i, 1); renderProposedPreviews(); }
   else { currentScreenshots.splice(i, 1); currentNames.splice(i, 1); renderScreenshotPreviews(); }
   saveDraftSoon();
@@ -933,7 +945,7 @@ function renderLightbox() {
   const box = document.createElement("div");
   box.className = "lightbox";
   const pins = (lightboxState.annotations || annotations).filter(a => a.kind === lightboxState.kind && a.index === i);
-  box.innerHTML = `<div class="pin-wrap"><img src="${escapeHTML(list[i])}" alt="Screenshot ${i + 1}">${pins.map((a, n) => `<span class="pin ${escapeHTML((currentScores[a.criterionId] || {}).score || a.score || "")}" style="left:${pinPos(a.x)}%;top:${pinPos(a.y)}%" data-pin="${n}" title="${escapeHTML(a.note || a.title || "")}">${n + 1}</span>`).join("")}</div>
+  box.innerHTML = `<div class="pin-wrap"><img src="${escapeHTML(list[i])}" alt="Screenshot ${i + 1}">${pins.map((a, n) => `<span class="pin ${escapeHTML(pinScore(a))}" style="left:${pinPos(a.x)}%;top:${pinPos(a.y)}%" data-pin="${n}" title="${escapeHTML(a.note || a.title || "")}">${n + 1}</span>`).join("")}</div>
     ${names[i] ? `<div class="lightbox-name">${escapeHTML(names[i])}</div>` : ""}
     ${lightboxState.annotations ? "" : `<div class="lightbox-hint">Tap image to add pin · tap pin to delete</div>`}
     ${pins.length ? `<div style="color:white;font-size:13px;margin-top:10px;max-width:92vw;">${pins.map((a, n) => `<div style="margin:4px 0;"><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</div>`).join("")}</div>` : ""}
@@ -1017,6 +1029,7 @@ function attachThumbDrag(el, kind) {
           const to = Number(over.dataset.index);
           const [item] = list.splice(from, 1); list.splice(to, 0, item);
           const [nm] = names.splice(from, 1); names.splice(to, 0, nm || "");
+          remapPins(kind, from, to);
           if (to > from) over.after(thumb); else over.before(thumb);
           from = to;
           [...el.querySelectorAll(".thumb:not(.drag-ghost)")].forEach((t, i) => { t.dataset.index = i; });
@@ -1793,7 +1806,7 @@ function generateAgenda(scroll = true) {
     date: new Date().toISOString(), 
     screenshots: currentScreenshots.length ? currentScreenshots.slice() : null,
     proposed: proposedScreenshots.length ? proposedScreenshots.slice() : null,
-    currentNames: currentNames.slice(), proposedNames: proposedNames.slice(), annotations: annotations.slice(),
+    currentNames: currentNames.slice(), proposedNames: proposedNames.slice(), annotations: annotations.map(a => ({ ...a, score: pinScore(a) })),
     supportingDocs: supportingDocs.length ? supportingDocs.slice() : null 
   };
 }

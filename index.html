@@ -2466,7 +2466,7 @@ function generateReport() {
       ${fix ? `<div class="row"><dt>Fix</dt><dd>${escapeHTML(item.recommendedFix)}</dd></div>` : ""}
     </dl>` : "";
     const hasPin = linkedPinIds.has(String(item.id));
-    return `<li class="issue ${escapeHTML(item.score)}${hasPin ? " has-pin" : ""}" id="${item._issueId}" data-criterion-id="${escapeHTML(item.id)}"${hasPin ? ` tabindex="0" title="Tap to show pinned evidence" onclick="pulseFullIssue(event,this)" onkeydown="pulseFullIssueKey(event,this)"` : ""}>
+    return `<li class="issue ${escapeHTML(item.score)}${hasPin ? " has-pin" : ""}" id="${item._issueId}" data-criterion-id="${escapeHTML(item.id)}" tabindex="0" title="${hasPin ? "Tap to show pinned evidence" : "Tap for pin hint"}" onclick="pulseFullIssue(event,this)" onkeydown="pulseFullIssueKey(event,this)">
       <div class="issue-head">
         <span class="issue-num">${item._issueNum}</span>
         ${pillHTML(item.score)}
@@ -2644,14 +2644,14 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
   .top-issue.has-pin, .issue.has-pin { cursor: pointer; }
   .report-pin { z-index: 2; }
   @keyframes pinPulse {
-    0%, 100% { box-shadow: 0 0 0 0 var(--pin-ring); transform: scale(1); }
-    50% { box-shadow: 0 0 0 12px var(--pin-ring); transform: scale(1.18); }
+    0%, 100% { box-shadow: 0 0 0 4px var(--pin-ring), 0 0 0 10px var(--pin-ring); transform: scale(1.12); }
+    50% { box-shadow: 0 0 0 18px var(--pin-ring), 0 0 0 36px var(--pin-ring); transform: scale(1.38); }
   }
-  .report-pin.pin-pulse { animation: pinPulse .65s ease-in-out 2; z-index: 3; }
-  .report-pin.pin-highlight { box-shadow: 0 0 0 6px var(--pin-ring), 0 0 0 12px var(--pin-ring); transform: scale(1.12); z-index: 3; }
+  .report-pin.pin-pulse { animation: pinPulse .7s ease-in-out 3; z-index: 3; }
+  .report-pin.pin-highlight { box-shadow: 0 0 0 8px var(--pin-ring), 0 0 0 20px var(--pin-ring); transform: scale(1.28); z-index: 3; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .report-pin.pin-pulse { animation: none; box-shadow: 0 0 0 6px var(--pin-ring), 0 0 0 12px var(--pin-ring); transform: scale(1.12); }
+    .report-pin.pin-pulse { animation: none; box-shadow: 0 0 0 8px var(--pin-ring), 0 0 0 20px var(--pin-ring); transform: scale(1.28); }
   }
   .next-card { background: #0B1F3A; color: #FFFFFF; border-radius: 16px; padding: 16px; margin-top: 16px; }
   .next-card .next-title { margin: 0; font-size: 16px; font-weight: 800; color: #FFFFFF; }
@@ -2730,7 +2730,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
     body[data-view="verdict"] .verdict-evidence img { max-height: 52mm; }
     body[data-view="verdict"] .next-card { margin-top: 10px; padding: 10px 12px; break-inside: avoid; }
     body[data-view="verdict"] #verdict-view { break-inside: avoid; }
-    .btn-pdf, .view-seg { display: none !important; }
+    .btn-pdf, .view-seg, #copy-toast { display: none !important; }
     .issue.jump-highlight { box-shadow: none; background: #FFFFFF; border-color: var(--border); }
     .report-pin.pin-pulse, .report-pin.pin-highlight { animation: none; box-shadow: none; transform: none; }
     .page { max-width: none; margin: 0; padding: 0; border-radius: 0; box-shadow: none; }
@@ -2875,6 +2875,8 @@ function downloadReport() {
   var hl = root.querySelector(".jump-highlight");
   if (hl) hl.classList.remove("jump-highlight");
   root.querySelectorAll(".pin-pulse,.pin-highlight").forEach(function (pin) { pin.classList.remove("pin-pulse", "pin-highlight"); });
+  var toast = root.querySelector("#copy-toast");
+  if (toast) toast.remove();
   var html = "<!DOCTYPE html>\\n" + root.outerHTML;
   var url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
   var a = document.createElement("a");
@@ -2964,12 +2966,32 @@ function pulseReportPins(pins) {
   pins[0].scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center", inline: "center" });
   pins.forEach(function (pin) {
     clearTimeout(pin._pulseTimer);
+    clearTimeout(pin._pulseStartTimer);
+    clearTimeout(pin._pulseEndTimer);
     pin.classList.remove("pin-pulse", "pin-highlight");
     void pin.offsetWidth;
-    pin.classList.add(reduced ? "pin-highlight" : "pin-pulse");
-    pin._pulseTimer = setTimeout(function () { pin.classList.remove("pin-pulse", "pin-highlight"); }, reduced ? 2400 : 1500);
+    // Highlight ring shows immediately while scrolling; the pulse itself
+    // starts after the scroll settles so it is not missed mid-scroll.
+    pin.classList.add("pin-highlight");
+    if (reduced) {
+      pin._pulseTimer = setTimeout(function () { pin.classList.remove("pin-highlight"); }, 2500);
+      return;
+    }
+    pin._pulseStartTimer = setTimeout(function () {
+      pin.classList.remove("pin-highlight");
+      void pin.offsetWidth;
+      pin.classList.add("pin-pulse");
+      pin._pulseEndTimer = setTimeout(function () {
+        pin.classList.remove("pin-pulse");
+        pin.classList.add("pin-highlight");
+        pin._pulseTimer = setTimeout(function () { pin.classList.remove("pin-highlight"); }, 2500);
+      }, 2100);
+    }, 450);
   });
   return true;
+}
+function showNoPinHint() {
+  showCopyToast("No pin yet — add pin on screenshot first");
 }
 function pulseVerdictIssue(event, row) {
   var link = event.target.closest ? event.target.closest("a") : null;
@@ -2988,6 +3010,7 @@ function pulseVerdictIssue(event, row) {
   if (fullPins.length) {
     requestAnimationFrame(function () { pulseReportPins(fullPins); });
   } else {
+    showNoPinHint();
     var issue = document.getElementById(row.dataset.issueId);
     if (issue) issue.scrollIntoView({ behavior: reportReducedMotion() ? "auto" : "instant", block: "start" });
   }
@@ -2996,12 +3019,12 @@ function pulseVerdictIssue(event, row) {
 }
 function pulseFullIssue(event, card) {
   if (event.target.closest && event.target.closest("a,button")) return;
-  pulseReportPins(linkedReportPins(card.dataset.criterionId, document.getElementById("full-view")));
+  if (!pulseReportPins(linkedReportPins(card.dataset.criterionId, document.getElementById("full-view")))) showNoPinHint();
 }
 function pulseFullIssueKey(event, card) {
   if (event.key !== "Enter" && event.key !== " ") return;
   event.preventDefault();
-  pulseReportPins(linkedReportPins(card.dataset.criterionId, document.getElementById("full-view")));
+  if (!pulseReportPins(linkedReportPins(card.dataset.criterionId, document.getElementById("full-view")))) showNoPinHint();
 }
 function showReportView(v) {
   document.body.dataset.view = v;

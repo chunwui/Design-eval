@@ -32,7 +32,8 @@
   .badge { position: absolute; top: -5px; right: -5px; background: var(--red); color: white; font-size: 10px; font-weight: 700; min-width: 16px; height: 16px; border-radius: 8px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
   button.primary { background: var(--teal); color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 700; }
   button.primary:hover { background: #115E59; }
-  button.secondary { background: white; border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+  button.preset-on { background: var(--teal) !important; color: white !important; border-color: var(--teal) !important; }
+  .secondary { background: white; border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
   .card { background: white; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 1px 3px rgba(11,31,58,0.06); padding: 20px; margin-bottom: 18px; }
   .criteria-item, .eval-row { padding: 12px 0; border-bottom: 1px solid var(--border); }
   .criteria-item:last-child, .eval-row:last-child { border-bottom: none; }
@@ -317,9 +318,9 @@
       <div id="criteria-selector-wrap">
         <p class="muted" style="margin-top:0;">Start from a preset, or select criteria below.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-          <button type="button" class="secondary" onclick="applyPreset(['nextstep','trust','handoff','error'])">Quick review</button>
-          <button type="button" class="secondary" onclick="applyPreset(['stage','handoff','status','support'])">Service flow</button>
-          <button type="button" class="secondary" onclick="applyPreset(['dss-wp-2','wp1','wp11','wo1'])">Accessibility</button>
+          <button type="button" class="secondary preset-btn" data-preset onclick="applyPreset(['nextstep','trust','handoff','error'])">Quick review</button>
+          <button type="button" class="secondary preset-btn" data-preset onclick="applyPreset(['stage','handoff','status','support'])">Service flow</button>
+          <button type="button" class="secondary preset-btn" data-preset onclick="applyPreset(['dss-wp-2','wp1','wp11','wo1'])">Accessibility</button>
         </div>
         <input type="search" class="search-input" id="criteria-search" placeholder="Search criteria…" oninput="renderCriteriaSelector()">
         <div id="criteria-selector" class="card">
@@ -1107,6 +1108,7 @@ function toggleCriterion(id) {
 }
 
 function renderSelected() {
+  updatePresetStates();
   const el = document.getElementById("selected-criteria");
   if (!el) return;
   const count = document.getElementById("criteria-count");
@@ -1143,12 +1145,23 @@ function renderSelected() {
   `).join("");
 }
 
+const PRESETS = [["nextstep","trust","handoff","error"],["stage","handoff","status","support"],["dss-wp-2","wp1","wp11","wo1"]];
 function applyPreset(ids) {
-  ids.forEach(id => {
+  const allOn = ids.every(id => selected.some(x => x.id === id));
+  if (allOn) selected = selected.filter(x => !ids.includes(x.id));
+  else ids.forEach(id => {
     const c = LIBRARY.find(x => x.id === id);
     if (c && !selected.some(x => x.id === id)) selected.push({ ...c });
   });
   renderSelected(); renderCriteriaSelector(); syncAfterCriteriaChange();
+}
+function updatePresetStates() {
+  document.querySelectorAll("[data-preset]").forEach((btn, i) => {
+    const ids = PRESETS[i] || [];
+    const on = ids.length && ids.every(id => selected.some(x => x.id === id));
+    btn.classList.toggle("preset-on", !!on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  });
 }
 function quickAddCriterion(input) {
   const title = input.value.trim();

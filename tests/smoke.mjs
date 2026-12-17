@@ -104,7 +104,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (menu.classList.contains("hidden") || menuBtn.getAttribute("aria-expanded") !== "true") throw new Error("history menu did not open");
   const menuLabels = [...menu.querySelectorAll("button")].map(b => b.textContent.trim()).join("|");
   if (menuLabels !== "Duplicate review|Export review|Import AI updates|Delete review") throw new Error("history menu labels " + menuLabels);
-  if (getComputedStyle(menu).width !== "196px" || getComputedStyle(menu.querySelector("button")).fontWeight !== "300") throw new Error("history menu style");
+  if (getComputedStyle(menu).width !== "196px" || getComputedStyle(menu.querySelector("button")).fontWeight !== "400") throw new Error("history menu style");
   if (!menu.querySelector(".history-menu-divider") || getComputedStyle(menu.querySelector(".menu-danger")).color !== "rgb(220, 38, 38)") throw new Error("history menu divider/delete");
   document.body.click();
   if (!menu.classList.contains("hidden")) throw new Error("history menu outside tap");

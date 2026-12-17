@@ -139,6 +139,45 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   noPinToast.style.opacity = "0";
   rdoc.querySelector('.issue[data-criterion-id="nextstep"]').click();
   if (noPinToast.textContent !== "No pin yet — add pin on screenshot first" || noPinToast.style.opacity !== "1") throw new Error("no-pin full report hint toast");
+  // Presentation mode: Present trigger (44px, labelled) opens full-screen
+  // verdict slide, Next/arrows/swipe step findings with evidence + pins,
+  // progress updates, Esc/close exits and returns focus.
+  const presentTrigger = rdoc.getElementById("present-trigger");
+  if (!presentTrigger || !presentTrigger.textContent.includes("Present") || !presentTrigger.querySelector("svg")) throw new Error("present trigger missing");
+  const triggerRect = presentTrigger.getBoundingClientRect();
+  if (triggerRect.height < 44) throw new Error("present trigger height " + triggerRect.height);
+  if (!report.includes(".present-track, .present-progress span { transition: none; }")) throw new Error("present reduced motion css");
+  rwin.showReportView("verdict");
+  presentTrigger.focus();
+  presentTrigger.click();
+  const overlay = rdoc.getElementById("presentation");
+  if (!overlay || overlay.hasAttribute("hidden") || !rdoc.body.classList.contains("present-open")) throw new Error("presentation did not open");
+  const slides = [...rdoc.querySelectorAll(".present-slide")];
+  if (slides.length !== 4) throw new Error("present slides " + slides.length);
+  if (!slides[0].textContent.includes("Action required") || !slides[0].textContent.includes("2") || !slides[0].textContent.includes("Fail")) throw new Error("present verdict slide " + slides[0].textContent);
+  if (rdoc.getElementById("present-count").textContent !== "1 / 4") throw new Error("present count start");
+  if (!rdoc.getElementById("present-prev").disabled) throw new Error("present prev disabled at start");
+  rdoc.getElementById("present-next").click();
+  if (rdoc.getElementById("present-count").textContent !== "2 / 4" || !slides[1].textContent.includes("Next-step clarity") || !slides[1].textContent.includes("Problem") || !slides[1].textContent.includes("Fix")) throw new Error("present next finding " + slides[1].textContent);
+  if (rdoc.getElementById("present-track").style.transform !== "translateX(-100%)") throw new Error("present track transform");
+  const fillWidth = parseFloat(rdoc.getElementById("present-progress-fill").style.width);
+  if (!(fillWidth > 49 && fillWidth < 51)) throw new Error("present progress fill " + fillWidth);
+  rdoc.dispatchEvent(new rwin.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+  if (rdoc.getElementById("present-count").textContent !== "3 / 4" || !slides[2].textContent.includes("Trust signals are present")) throw new Error("present arrow next");
+  if (!slides[2].querySelector(".present-shot img") || !slides[2].querySelector(".present-shot .report-pin")) throw new Error("present evidence screenshot+pins");
+  if (!slides[2].textContent.includes("Fee only appears in small print.") || !slides[2].textContent.includes("Show fee above Continue.")) throw new Error("present problem/fix");
+  const swipe = (type, x) => slides[2].dispatchEvent(new rwin.PointerEvent(type, { bubbles: true, pointerId: 9, pointerType: "touch", clientX: x, clientY: 300 }));
+  swipe("pointerdown", 300); swipe("pointerup", 180);
+  if (rdoc.getElementById("present-count").textContent !== "4 / 4") throw new Error("present swipe next");
+  if (!rdoc.getElementById("present-next").disabled) throw new Error("present next disabled at end");
+  rdoc.dispatchEvent(new rwin.KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+  if (rdoc.getElementById("present-count").textContent !== "3 / 4") throw new Error("present arrow prev");
+  rdoc.dispatchEvent(new rwin.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  if (!overlay.hasAttribute("hidden") || rdoc.body.classList.contains("present-open")) throw new Error("present Esc close");
+  if (rdoc.activeElement !== presentTrigger) throw new Error("present close focus return");
+  presentTrigger.click();
+  rdoc.getElementById("present-close").click();
+  if (!overlay.hasAttribute("hidden")) throw new Error("present close button");
   reportFrame.remove();
   // Pin pulse audit: real annotation shapes from older/imported data must
   // still link and pulse in BOTH views (legacy criterionId only, string

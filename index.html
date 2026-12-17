@@ -2560,6 +2560,55 @@ function generateReport() {
     return `<div class="verdict-evidence" id="verdict-evidence" tabindex="-1" aria-label="Pinned evidence"><h2>Evidence</h2><p class="evidence-sub">Pinned screenshot · Hold or Magnify to zoom</p><figure>${reportShotHTML(list[pinIndex(first)], names[pinIndex(first)] || "Pinned screenshot", shotPins.map(reportPinHTML).join(""))}<figcaption>${shotPins.map(reportPinCaptionHTML).join("")}</figcaption></figure></div>`;
   })();
 
+  // Presentation mode: verdict slide, then one finding per slide with its
+  // linked evidence screenshot + pins, Problem and Fix.
+  function presentShotHTML(item) {
+    const linked = (e.annotations || []).filter(a => pinShotList(a)[pinIndex(a)] && annotationIds(a).includes(String(item.id)));
+    if (!linked.length) return "";
+    const first = linked[0];
+    const list = pinShotList(first);
+    const names = pinKind(first) === "proposed" ? (e.proposedNames || []) : (e.currentNames || []);
+    const shotPins = linked.filter(a => pinKind(a) === pinKind(first) && pinIndex(a) === pinIndex(first));
+    return `<figure class="present-figure"><span class="present-shot"><img src="${escapeHTML(list[pinIndex(first)])}" alt="${escapeHTML(names[pinIndex(first)] || "Evidence screenshot")}" draggable="false">${shotPins.map(reportPinHTML).join("")}</span>${shotPins.map((a, n) => `<figcaption><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</figcaption>`).join("")}</figure>`;
+  }
+  const presentTotal = priority.length + 1;
+  const presentSlides = `
+    <section class="present-slide present-verdict" aria-label="Verdict slide">
+      <p class="present-eyebrow">Verdict · ${escapeHTML(e.project || "Untitled")}</p>
+      <h2 class="present-status">${escapeHTML(status)}</h2>
+      ${metaHTML ? `<p class="present-meta">${metaHTML}</p>` : ""}
+      <div class="present-counts">
+        <div><span class="present-num c-fail">${fails.length}</span><span>Fail</span></div>
+        <div><span class="present-num c-mixed">${mixed.length}</span><span>Mixed</span></div>
+        <div><span class="present-num c-pass">${passes.length}</span><span>Pass</span></div>
+      </div>
+      ${recommendation ? `<p class="present-recommendation"><strong>Recommendation</strong><br>${escapeHTML(recommendation)}</p>` : ""}
+      <p class="present-next">Next review · ${reviewDate ? escapeHTML(reviewDate) : "not set"}<br><span>${nextBody}</span></p>
+    </section>
+    ${priority.map(item => {
+      const problem = problemHTML(item);
+      const fix = String(item.recommendedFix || "").trim();
+      const problemLine = problem || (resultBucket(item) === "decision" ? "Needs reviewer decision." : "No problem recorded.");
+      return `<section class="present-slide" aria-label="Finding: ${escapeHTML(item.title)}">
+        <div class="present-finding-head">${pillHTML(item.score)}<span class="priority-tag ${escapeHTML(item.priority || "med")}">${escapeHTML((item.priority || "med").toUpperCase())} priority</span></div>
+        <h2 class="present-title">${criterionNameHTML(item)}</h2>
+        ${presentShotHTML(item)}
+        <div class="present-rows">
+          <p><strong>Problem</strong><br>${problemLine}</p>
+          ${fix ? `<p><strong>Fix</strong><br>${escapeHTML(item.recommendedFix)}</p>` : ""}
+        </div>
+      </section>`;
+    }).join("")}`;
+  const presentationHTML = `
+<div id="presentation" class="presentation" role="dialog" aria-modal="true" aria-label="Presentation" hidden>
+  <div class="present-top"><span class="present-count" id="present-count" aria-live="polite">1 / ${presentTotal}</span><button type="button" class="present-close" id="present-close" aria-label="Close presentation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="present-viewport"><div class="present-track" id="present-track">${presentSlides}</div></div>
+  <div class="present-bottom">
+    <div class="present-progress" aria-hidden="true"><span id="present-progress-fill"></span></div>
+    <div class="present-nav"><button type="button" class="present-btn" id="present-prev">← Prev</button><button type="button" class="present-btn primary" id="present-next">Next →</button></div>
+  </div>
+</div>`;
+
   const emailProject = e.project || "Untitled";
   const emailTop = priority.slice(0, 5).map((item, i) =>
     (i + 1) + ". " + item.title + " (" + item.score + ", " + (item.priority || "med") + " priority)" +
@@ -2723,6 +2772,52 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
   .next-card p { margin: 4px 0 0; font-size: 14px; color: #CBD5E1; }
   .btn-pdf { min-height: 44px; padding-top: 0; padding-bottom: 0; }
   .view-seg button { min-height: 44px; padding-top: 0; padding-bottom: 0; }
+  .report-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .report-head-row .eyebrow { padding-top: 13px; min-width: 0; }
+  .present-trigger { flex: 0 0 auto; min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid #CBD5E1; border-radius: 999px; background: #FFFFFF; color: #0B1F3A; font: inherit; font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer; }
+  .present-trigger:hover { border-color: #0F766E; color: #0F766E; }
+  .present-trigger svg { width: 20px; height: 20px; display: block; }
+  body.present-open { overflow: hidden; }
+  .presentation { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; background: #0B1F3A; color: #FFFFFF; }
+  .presentation[hidden] { display: none; }
+  .present-top { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 6px; }
+  .present-count { font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #5EEAD4; }
+  .present-close { width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.35); border-radius: 50%; background: transparent; color: #FFFFFF; cursor: pointer; }
+  .present-close svg { width: 20px; height: 20px; display: block; }
+  .present-viewport { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  .present-track { display: flex; height: 100%; transition: transform .35s ease; }
+  .present-slide { flex: 0 0 100%; min-width: 100%; height: 100%; overflow-y: auto; padding: 10px 22px 22px; }
+  .present-eyebrow { margin: 8px 0 6px; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #5EEAD4; }
+  .present-status { margin: 0; font-size: 44px; line-height: 1.05; font-weight: 800; color: #FFFFFF; }
+  .present-meta { color: #CBD5E1; font-size: 14px; }
+  .present-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 22px 0; }
+  .present-counts > div { background: rgba(255,255,255,.08); border-radius: 16px; padding: 16px 6px; text-align: center; color: #CBD5E1; font-size: 13px; }
+  .present-num { display: block; font-size: 30px; font-weight: 800; line-height: 1.1; }
+  .present-counts .c-fail { color: #FCA5A5; } .present-counts .c-mixed { color: #FCD34D; } .present-counts .c-pass { color: #6EE7B7; }
+  .present-recommendation, .present-next { color: #E2E8F0; line-height: 1.65; }
+  .present-next span { color: #CBD5E1; }
+  .present-finding-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+  .present-finding-head .pill svg { display: none; }
+  .present-finding-head .pill.fail { background: #DC2626; color: #FFFFFF; }
+  .present-finding-head .pill.mixed { background: #F59E0B; color: #451A03; }
+  .present-title { margin: 12px 0 16px; font-size: 34px; line-height: 1.12; font-weight: 800; color: #FFFFFF; }
+  .present-title a { color: #5EEAD4; }
+  .present-figure { margin: 0 0 16px; text-align: center; }
+  .present-shot { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+  .present-shot img { display: block; max-width: 100%; max-height: 44vh; width: auto; height: auto; margin: 0 auto; border-radius: 16px; }
+  .present-figure figcaption { margin-top: 10px; color: #CBD5E1; font-size: 13px; line-height: 1.55; text-align: left; overflow-wrap: anywhere; }
+  .present-rows p { margin: 0 0 14px; color: #E2E8F0; font-size: 17px; line-height: 1.65; }
+  .present-rows strong { color: #5EEAD4; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
+  .present-bottom { flex: 0 0 auto; padding: 8px 18px 18px; }
+  .present-progress { height: 4px; border-radius: 999px; background: rgba(255,255,255,.18); overflow: hidden; margin-bottom: 14px; }
+  .present-progress span { display: block; height: 100%; width: 0; border-radius: 999px; background: #14B8A6; transition: width .35s ease; }
+  .present-nav { display: flex; justify-content: space-between; gap: 12px; }
+  .present-btn { min-height: 48px; padding: 0 22px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; background: transparent; color: #FFFFFF; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .present-btn.primary { background: #0F766E; border-color: #0F766E; }
+  .present-btn:disabled { opacity: .35; cursor: default; }
+  @media (prefers-reduced-motion: reduce) {
+    .present-track, .present-progress span { transition: none; }
+  }
   .verdict { margin: 16px 0 0; font-size: 18px; font-weight: 600; color: var(--text); }
   h2 { margin: 32px 0 16px; font-size: 24px; line-height: 1.3; font-weight: 700; color: var(--text); }
   .issues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -2795,7 +2890,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
     body[data-view="verdict"] .verdict-evidence img { max-height: 52mm; }
     body[data-view="verdict"] .next-card { margin-top: 10px; padding: 10px 12px; break-inside: avoid; }
     body[data-view="verdict"] #verdict-view { break-inside: avoid; }
-    .btn-pdf, .view-seg, #copy-toast, .loupe-toggle, .evidence-loupe { display: none !important; }
+    .btn-pdf, .view-seg, #copy-toast, .loupe-toggle, .evidence-loupe, .present-trigger, .presentation { display: none !important; }
     .report-shot.loupe-on { outline: none; }
     .issue.jump-highlight { box-shadow: none; background: #FFFFFF; border-color: var(--border); }
     .report-pin.pin-pulse, .report-pin.pin-highlight { animation: none; box-shadow: none; transform: none; }
@@ -2815,7 +2910,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
 <div class="page">
   <header class="header">
     <div class="view-seg"><button type="button" id="seg-verdict" class="on" onclick="showReportView('verdict')">Verdict</button><button type="button" id="seg-full" onclick="showReportView('full')">Full report</button></div>
-    <p class="eyebrow">Verdict · ${escapeHTML(e.project || "Untitled")}</p>
+    <div class="report-head-row"><p class="eyebrow">Verdict · ${escapeHTML(e.project || "Untitled")}</p><button type="button" class="present-trigger" id="present-trigger" aria-label="Present" title="Present"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="m10.2 8.2 4.6 2.55-4.6 2.55z"/><path d="M12 17v3"/><path d="M8.5 20.5h7"/></svg>Present</button></div>
     <h1>${escapeHTML(status)}</h1>
     ${metaHTML ? `<p class="subtitle">${metaHTML}</p>` : ""}
   </header>
@@ -2913,6 +3008,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
     </section>` : ""}
   </main>
 </div>
+${presentationHTML}
 <script>
 var DOCS = ${JSON.stringify(docs.map(d => ({ name: d.name, type: d.type || "", data: d.data || "" }))).replace(/</g, "\\u003c")};
 var FOCUS_ISSUE_ID = document.body.dataset.focusIssue || "";
@@ -2950,6 +3046,12 @@ function downloadReport() {
   root.querySelectorAll(".evidence-loupe").forEach(function (el) { el.remove(); });
   root.querySelectorAll(".loupe-on,.loupe-hold").forEach(function (el) { el.classList.remove("loupe-on", "loupe-hold"); });
   root.querySelectorAll(".loupe-toggle").forEach(function (el) { el.setAttribute("aria-pressed", "false"); });
+  var presentRoot = root.querySelector("#presentation");
+  if (presentRoot) presentRoot.setAttribute("hidden", "");
+  var presentTrack = root.querySelector("#present-track");
+  if (presentTrack) presentTrack.style.transform = "";
+  var presentBody = root.querySelector("body");
+  if (presentBody) presentBody.classList.remove("present-open");
   var toast = root.querySelector("#copy-toast");
   if (toast) toast.remove();
   var html = "<!DOCTYPE html>\\n" + root.outerHTML;
@@ -3362,6 +3464,7 @@ document.addEventListener("contextmenu", function (event) {
   if (loupeShotOf(event.target) && (loupeState.holdStart || loupeState.mode)) event.preventDefault();
 });
 document.addEventListener("keydown", function (event) {
+  if (typeof presentState !== "undefined" && presentState.open) return;
   if (event.key === "Escape" && loupeState.mode) { exitLoupe(); return; }
   if (loupeState.mode !== "toggle" || !loupeState.shot || !loupeState.point) return;
   var step = event.shiftKey ? 40 : 16;
@@ -3429,6 +3532,90 @@ if (FOCUS_ISSUE_ID) {
     setTimeout(function () { focusEl.classList.remove("jump-highlight"); }, 4000);
   }
 }
+// Presentation mode: verdict slide, then one finding per slide.
+// Prev/Next, swipe, arrow keys; progress at the bottom; close returns
+// focus to the Present trigger. Reduced motion removes slide transition.
+var presentState = { open: false, index: 0, returnFocus: null, touchStart: null };
+function presentSlides() { return [...document.querySelectorAll(".present-slide")]; }
+function renderPresent() {
+  var slides = presentSlides();
+  var total = slides.length;
+  presentState.index = Math.max(0, Math.min(total - 1, presentState.index));
+  var track = document.getElementById("present-track");
+  if (track) track.style.transform = "translateX(" + (-100 * presentState.index) + "%)";
+  var count = document.getElementById("present-count");
+  if (count) count.textContent = (presentState.index + 1) + " / " + total;
+  var fill = document.getElementById("present-progress-fill");
+  if (fill) fill.style.width = (total ? ((presentState.index + 1) / total) * 100 : 0) + "%";
+  var prev = document.getElementById("present-prev");
+  var next = document.getElementById("present-next");
+  if (prev) prev.disabled = presentState.index <= 0;
+  if (next) next.disabled = presentState.index >= total - 1;
+  slides.forEach(function (slide, i) { slide.setAttribute("aria-hidden", i === presentState.index ? "false" : "true"); });
+}
+function openPresentation() {
+  var overlay = document.getElementById("presentation");
+  if (!overlay) return;
+  exitLoupe();
+  clearPinFocus();
+  presentState.returnFocus = document.activeElement;
+  presentState.open = true;
+  presentState.index = 0;
+  overlay.removeAttribute("hidden");
+  document.body.classList.add("present-open");
+  renderPresent();
+  var close = document.getElementById("present-close");
+  if (close) close.focus({ preventScroll: true });
+}
+function closePresentation() {
+  var overlay = document.getElementById("presentation");
+  if (!overlay || !presentState.open) return;
+  presentState.open = false;
+  overlay.setAttribute("hidden", "");
+  document.body.classList.remove("present-open");
+  var back = presentState.returnFocus || document.getElementById("present-trigger");
+  presentState.returnFocus = null;
+  if (back && back.focus) back.focus({ preventScroll: true });
+}
+function presentGo(delta) {
+  if (!presentState.open) return;
+  presentState.index += delta;
+  renderPresent();
+  var slide = presentSlides()[presentState.index];
+  if (slide) slide.scrollTop = 0;
+}
+document.addEventListener("click", function (event) {
+  var target = event.target.closest ? event.target : null;
+  if (!target) return;
+  if (target.closest("#present-trigger")) { openPresentation(); return; }
+  if (target.closest("#present-close")) { closePresentation(); return; }
+  if (target.closest("#present-prev")) { presentGo(-1); return; }
+  if (target.closest("#present-next")) presentGo(1);
+});
+document.addEventListener("keydown", function (event) {
+  if (!presentState.open) return;
+  if (event.key === "Escape") { event.preventDefault(); closePresentation(); }
+  else if (event.key === "ArrowRight" || event.key === "PageDown") { event.preventDefault(); presentGo(1); }
+  else if (event.key === "ArrowLeft" || event.key === "PageUp") { event.preventDefault(); presentGo(-1); }
+  else if (event.key === "Home") { event.preventDefault(); presentState.index = 0; renderPresent(); }
+  else if (event.key === "End") { event.preventDefault(); presentState.index = presentSlides().length - 1; renderPresent(); }
+});
+document.addEventListener("pointerdown", function (event) {
+  if (!presentState.open) return;
+  if (event.target.closest && event.target.closest("button, a")) return;
+  if (!event.target.closest || !event.target.closest("#presentation")) return;
+  presentState.touchStart = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+});
+document.addEventListener("pointerup", function (event) {
+  if (!presentState.open || !presentState.touchStart) return;
+  if (event.pointerId !== presentState.touchStart.pointerId) return;
+  var dx = event.clientX - presentState.touchStart.x;
+  var dy = event.clientY - presentState.touchStart.y;
+  presentState.touchStart = null;
+  if (Math.abs(dx) < 48 || Math.abs(dx) <= Math.abs(dy)) return;
+  presentGo(dx < 0 ? 1 : -1);
+});
+document.addEventListener("pointercancel", function () { presentState.touchStart = null; });
 function saveAsPDF() {
   try {
     window.focus();

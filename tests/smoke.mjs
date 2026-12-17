@@ -87,6 +87,45 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   await saveEvaluationInternal();
   const a = evaluations.find(e => e.id === "keep-a"), b = evaluations.find(e => e.id === "edit-b");
   if (!a || a.project !== "Keep A" || !b || b.project !== "Edit B updated" || evaluations.length !== 2) throw new Error("edit by id overwrote wrong record");
+
+  // History menu + single export + AI patch import.
+  evaluations = normalizeEvaluations([{
+    id: "ai-review", project: "Service sign up", date: new Date("2026-12-17T12:00:00").getTime(),
+    screenshots: ["data:image/svg+xml,shot"], annotations: [{ kind: "current", index: 0, x: 50, y: 40, criterionId: "trust", criterionIds: ["trust"], title: "Trust", note: "pin", score: "fail" }],
+    results: [{ id: "trust", title: "Trust signals are present", score: "fail", priority: "high", comment: "old", recommendedFix: "old fix" }]
+  }]);
+  showView("history"); renderHistory();
+  const visibleActions = [...document.querySelectorAll(".history-actions button")].map(b => b.textContent.trim()).join(",");
+  if (visibleActions !== "Edit,Report") throw new Error("history visible actions " + visibleActions);
+  const menuBtn = document.querySelector("[data-history-menu]");
+  const menu = document.querySelector(".history-menu");
+  if (!menuBtn || menuBtn.textContent.trim() !== "⋯") throw new Error("history menu button");
+  menuBtn.click();
+  if (menu.classList.contains("hidden") || menuBtn.getAttribute("aria-expanded") !== "true") throw new Error("history menu did not open");
+  const menuLabels = [...menu.querySelectorAll("button")].map(b => b.textContent.trim()).join("|");
+  if (menuLabels !== "Duplicate review|Export review|Import AI updates|Delete review") throw new Error("history menu labels " + menuLabels);
+  if (getComputedStyle(menu).width !== "164px" || getComputedStyle(menu.querySelector("button")).fontWeight !== "300") throw new Error("history menu style");
+  if (!menu.querySelector(".history-menu-divider") || getComputedStyle(menu.querySelector(".menu-danger")).color !== "rgb(220, 38, 38)") throw new Error("history menu divider/delete");
+  document.body.click();
+  if (!menu.classList.contains("hidden")) throw new Error("history menu outside tap");
+  if (reviewExportFilename(evaluations[0]) !== "service-sign-up-2026-12-17.json") throw new Error("single export filename");
+  const patch = [
+    { evaluationId: "ai-review", resultId: "trust", score: "pass", comment: "Verified fixed", recommendedFix: "" },
+    { evaluationId: "missing", resultId: "trust", score: "pass", comment: "skip", recommendedFix: "" },
+    { evaluationId: "ai-review", resultId: "trust", score: "bogus", comment: "skip" }
+  ];
+  const preview = aiPatchChanges(patch);
+  if (preview.changes.length !== 1 || preview.unmatched !== 2) throw new Error("ai patch matching");
+  const previewPromise = aiPreviewDialog(preview.changes, preview.unmatched);
+  const previewText = document.querySelector(".modal").textContent;
+  if (!previewText.includes("1 AI update found") || !previewText.includes("fail → pass") || !previewText.includes("Screenshots and pins stay untouched")) throw new Error("ai preview dialog");
+  document.querySelector('.modal [data-act="cancel"]').click();
+  if (await previewPromise !== false) throw new Error("ai preview cancel");
+  const shotsBefore = JSON.stringify(evaluations[0].screenshots), pinsBefore = JSON.stringify(evaluations[0].annotations);
+  const applied = applyAiPatch(patch);
+  if (applied.applied !== 1 || applied.unmatched !== 2) throw new Error("ai patch apply count");
+  if (evaluations[0].results[0].score !== "pass" || evaluations[0].results[0].comment !== "Verified fixed" || statusLabel(evaluations[0]) !== "For consideration") throw new Error("ai patch status recalculation");
+  if (JSON.stringify(evaluations[0].screenshots) !== shotsBefore || JSON.stringify(evaluations[0].annotations) !== pinsBefore) throw new Error("ai patch touched screenshots/pins");
   showView("home");
   document.title = "SMOKE-OK";
 } catch (e) { document.title = "SMOKE-FAIL:" + e.message; } })();

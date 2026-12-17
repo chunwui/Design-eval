@@ -119,7 +119,19 @@
   .doc-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; min-width: 0; }
   .doc-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
   .doc-remove { padding: 2px 8px; font-size: 11px; min-height: 24px; flex-shrink: 0; }
-  .history-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+  .history-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .history-card { position: relative; }
+  .history-card .history-title { padding-right: 52px; }
+  .history-menu-wrap { position: absolute; top: 12px; right: 12px; z-index: 20; }
+  .history-menu-btn { width: 44px; height: 44px; min-height: 44px; border: 1px solid var(--border); background: #F8FAFC; border-radius: 10px; font-size: 20px; line-height: 1; color: var(--navy); cursor: pointer; }
+  .history-menu { position: absolute; right: 0; top: 48px; width: 164px; background: white; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 16px 40px rgba(11,31,58,0.18); padding: 4px; }
+  .history-menu button { display: block; width: 100%; min-height: 32px; padding: 5px 10px; border: none; background: none; border-radius: 8px; text-align: left; font-size: 14px; font-weight: 300; color: var(--navy); cursor: pointer; }
+  .history-menu button:hover { background: #F1F5F9; }
+  .history-menu .menu-danger { color: #DC2626; }
+  .history-menu-divider { border-top: 1px solid var(--border); margin: 4px 8px; }
+  .ai-preview-list { max-height: 320px; overflow-y: auto; margin: 0 0 16px; }
+  .ai-preview-item { border-top: 1px solid #F1F5F9; padding: 10px 0; font-size: 14px; line-height: 1.45; }
+  .ai-preview-item:first-child { border-top: none; padding-top: 0; }
   .history-actions button { font-size: 13px; white-space: nowrap; padding: 8px 4px; min-width: 0; }
   .result-row { padding: 14px 16px; background: white; border-left: 4px solid #E2E8F0; margin-bottom: 2px; }
   .result-row.fail { border-left-color: #DC2626; } .result-row.mixed { border-left-color: #F59E0B; } .result-row.pass { border-left-color: #059669; }
@@ -2864,6 +2876,37 @@ function historyShotsHTML(e, idx, kind) {
     ${list.map((src, i) => `<figure onclick="openHistoryLightbox(${idx}, '${kind}', ${i})"><img src="${escapeHTML(src)}" alt="${escapeHTML(names[i] || label)}">${names[i] ? `<figcaption>${escapeHTML(names[i])}</figcaption>` : ""}</figure>`).join("")}
   </div>`;
 }
+
+function historyMenuHTML(idx) {
+  return `<div class="history-menu-wrap">
+    <button type="button" class="history-menu-btn" data-history-menu="${idx}" aria-label="More actions" aria-haspopup="menu" aria-expanded="false">⋯</button>
+    <div class="history-menu hidden" role="menu">
+      <button type="button" role="menuitem" data-history-action="duplicate" data-idx="${idx}">Duplicate review</button>
+      <button type="button" role="menuitem" data-history-action="export" data-idx="${idx}">Export review</button>
+      <button type="button" role="menuitem" data-history-action="ai-import" data-idx="${idx}">Import AI updates</button>
+      <div class="history-menu-divider"></div>
+      <button type="button" role="menuitem" class="menu-danger" data-history-action="delete" data-idx="${idx}">Delete review</button>
+    </div>
+  </div>`;
+}
+function historyActionsHTML(idx) {
+  return `<div class="history-actions">
+    <button class="secondary" data-history-action="edit" data-idx="${idx}">Edit</button>
+    <button class="primary" data-history-action="report" data-idx="${idx}">Report</button>
+  </div>`;
+}
+function closeHistoryMenus(except) {
+  document.querySelectorAll(".history-menu").forEach(menu => {
+    if (menu !== except) {
+      menu.classList.add("hidden");
+      menu.closest(".history-menu-wrap")?.querySelector(".history-menu-btn")?.setAttribute("aria-expanded", "false");
+    }
+  });
+}
+document.addEventListener("click", e => {
+  if (!e.target.closest(".history-menu-wrap")) closeHistoryMenus();
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeHistoryMenus(); });
 function renderHistory() {
   const el = document.getElementById("history-list");
   if (!evaluations.length) {
@@ -2917,7 +2960,7 @@ function renderHistory() {
     const mixed = results.filter(r => r.score === "mixed").length;
     const passes = results.filter(r => r.score === "pass").length;
     const scoreBadge = (score) => `<span class="score-badge ${["pass","fail","mixed"].includes(score) ? score : "unscored"}">${["pass","fail","mixed"].includes(score) ? escapeHTML(score) : "Unscored"}</span>`;
-    return groupHead + `<div class="card">
+    return groupHead + `<div class="card history-card">${historyMenuHTML(idx)}
       <div class="history-head">
         <div class="history-title">${escapeHTML(e.project)}</div>${statusPill(e)}
         <div class="history-meta">
@@ -2946,21 +2989,30 @@ function renderHistory() {
           `).join("")}
         </div>
       </details>
-      <div class="history-actions">
-        <button class="secondary" data-history-action="edit" data-idx="${idx}">Edit</button>
-        <button class="secondary" data-history-action="duplicate" data-idx="${idx}">Copy</button><button class="primary" data-history-action="report" data-idx="${idx}">Report</button>
-        <button class="secondary" style="font-size:13px; color:var(--red);" data-history-action="delete" data-idx="${idx}">Delete</button>
-      </div>
+      ${historyActionsHTML(idx)}
     </div>`;
-    } catch (err) { return `<div class="card"><div class="history-title">${escapeHTML(e.project || "Untitled")}</div><p class="muted">Could not display: ${escapeHTML(err.message)}</p><div class="history-actions"><button class="secondary" data-history-action="edit" data-idx="${idx}">Edit</button><button class="secondary" data-history-action="duplicate" data-idx="${idx}">Copy</button><button class="primary" data-history-action="report" data-idx="${idx}">Report</button><button class="secondary" style="font-size:13px; color:var(--red);" data-history-action="delete" data-idx="${idx}">Delete</button></div></div>`; }
+    } catch (err) { return `<div class="card history-card">${historyMenuHTML(idx)}<div class="history-title">${escapeHTML(e.project || "Untitled")}</div><p class="muted">Could not display: ${escapeHTML(err.message)}</p>${historyActionsHTML(idx)}</div>`; }
   }).join("");
+  el.querySelectorAll("[data-history-menu]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const menu = btn.closest(".history-menu-wrap").querySelector(".history-menu");
+      const opening = menu.classList.contains("hidden");
+      closeHistoryMenus(opening ? menu : null);
+      menu.classList.toggle("hidden", !opening);
+      btn.setAttribute("aria-expanded", String(opening));
+    });
+  });
   el.querySelectorAll("[data-history-action]").forEach(btn => {
     btn.addEventListener("click", () => {
       const i = Number(btn.dataset.idx);
+      closeHistoryMenus();
       if (btn.dataset.historyAction === "edit") editEvaluation(i);
       if (btn.dataset.historyAction === "report") generateReportFromHistory(i);
       if (btn.dataset.historyAction === "delete") deleteEvaluation(i);
       if (btn.dataset.historyAction === "duplicate") duplicateEvaluation(i);
+      if (btn.dataset.historyAction === "export") exportReview(i);
+      if (btn.dataset.historyAction === "ai-import") pickAiUpdates();
     });
   });
 }
@@ -2989,6 +3041,115 @@ function exportData() {
   const d = new Date(); const pad = n => String(n).padStart(2, "0");
   a.download = `design-eval-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
   a.click();
+}
+
+
+function slugifyProject(name) {
+  return String(name || "review").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "review";
+}
+function reviewExportFilename(e) {
+  const d = new Date(e.date || Date.now()); const pad = n => String(n).padStart(2, "0");
+  const date = isNaN(d) ? new Date() : d;
+  return `${slugifyProject(e.project)}-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.json`;
+}
+function downloadJSON(data, filename) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+function exportReview(idx) {
+  const e = evaluations[idx];
+  if (!e) return;
+  ensureEvaluationId(e);
+  downloadJSON([e], reviewExportFilename(e));
+}
+function aiPatchChanges(patch) {
+  const changes = []; let unmatched = 0;
+  for (const item of patch) {
+    if (!item || typeof item !== "object") { unmatched++; continue; }
+    const e = evaluations.find(x => x.id && x.id === item.evaluationId);
+    const r = e && (e.results || []).find(x => x.id === item.resultId);
+    const scoreOk = item.score === undefined || ["pass", "fail", "mixed"].includes(item.score);
+    const textOk = ["comment", "recommendedFix"].every(k => item[k] === undefined || typeof item[k] === "string");
+    if (!e || !r || !scoreOk || !textOk || (item.score === undefined && item.comment === undefined && item.recommendedFix === undefined)) { unmatched++; continue; }
+    changes.push({ evaluation: e, result: r, item });
+  }
+  return { changes, unmatched };
+}
+function aiPreviewDialog(changes, unmatched) {
+  return new Promise(resolve => {
+    const wrap = document.createElement("div");
+    wrap.className = "modal-backdrop";
+    const rows = changes.map(({ evaluation, result, item }) => {
+      const score = item.score && item.score !== result.score
+        ? `<div><b>Score:</b> ${escapeHTML(result.score || "unscored")} → ${escapeHTML(item.score)}</div>` : "";
+      const comment = item.comment !== undefined && item.comment !== (result.comment || "")
+        ? `<div><b>Comment:</b> ${escapeHTML(item.comment || "(cleared)")}</div>` : "";
+      const fix = item.recommendedFix !== undefined && item.recommendedFix !== (result.recommendedFix || "")
+        ? `<div><b>Fix:</b> ${escapeHTML(item.recommendedFix || "(cleared)")}</div>` : "";
+      return `<div class="ai-preview-item"><b>${escapeHTML(evaluation.project)}</b> — ${escapeHTML(result.title || result.id)}${score}${comment}${fix}${!score && !comment && !fix ? "<div>No change</div>" : ""}</div>`;
+    }).join("");
+    wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="Preview AI updates">
+      <h3>${changes.length} AI update${changes.length === 1 ? "" : "s"} found</h3>
+      <p>Screenshots and pins stay untouched. A backup downloads before applying.${unmatched ? ` ${unmatched} unmatched or invalid ${unmatched === 1 ? "entry" : "entries"} will be skipped.` : ""}</p>
+      <div class="ai-preview-list">${rows}</div>
+      <div class="modal-actions">
+        <button class="secondary" data-act="cancel">Cancel</button>
+        <button class="primary" data-act="ok">Apply updates</button>
+      </div></div>`;
+    document.body.appendChild(wrap);
+    wrap.addEventListener("click", e => {
+      const act = e.target.dataset && e.target.dataset.act;
+      if (act || e.target === wrap) { wrap.remove(); resolve(act === "ok"); }
+    });
+    wrap.querySelector('[data-act="ok"]').focus();
+  });
+}
+function applyAiPatch(patch) {
+  const { changes, unmatched } = aiPatchChanges(patch);
+  if (!changes.length) return { applied: 0, unmatched };
+  const before = evaluations;
+  const next = JSON.parse(JSON.stringify(evaluations));
+  for (const { evaluation, result, item } of changes) {
+    const target = next.find(x => x.id === evaluation.id)?.results?.find(x => x.id === result.id);
+    if (!target) continue;
+    if (item.score !== undefined) target.score = item.score;
+    if (item.comment !== undefined) target.comment = item.comment;
+    if (item.recommendedFix !== undefined) target.recommendedFix = item.recommendedFix;
+  }
+  evaluations = next;
+  if (!persistEvaluations()) { evaluations = before; return { applied: 0, unmatched, failed: true }; }
+  updateHistoryBadge(); renderHistory(); renderHome();
+  return { applied: changes.length, unmatched };
+}
+function pickAiUpdates() {
+  const input = document.createElement("input");
+  input.type = "file"; input.accept = ".json,application/json"; input.style.display = "none";
+  document.body.appendChild(input);
+  input.addEventListener("change", () => { importAiUpdates(input.files[0]); input.remove(); });
+  input.click();
+}
+function importAiUpdates(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async e => {
+    let patch;
+    try { patch = JSON.parse(e.target.result); }
+    catch { showToast("That file is not valid JSON. Choose the AI updates patch."); return; }
+    if (!Array.isArray(patch)) { showToast("AI updates must be a JSON array of patches."); return; }
+    const { changes, unmatched } = aiPatchChanges(patch);
+    if (!changes.length) { showToast("No matching AI updates found. Nothing was changed."); return; }
+    if (!await aiPreviewDialog(changes, unmatched)) { showToast("AI updates cancelled — nothing changed"); return; }
+    if (evaluations.length) exportData();
+    const result = applyAiPatch(patch);
+    showToast(result.failed ? "Could not save AI updates — nothing changed"
+      : `${result.applied} AI update${result.applied === 1 ? "" : "s"} applied${result.unmatched ? `, ${result.unmatched} skipped` : ""}`);
+  };
+  reader.readAsText(file);
 }
 
 function importData(event) {

@@ -2000,6 +2000,7 @@ function generateReport() {
         Save as PDF
       </button>
       <button type="button" class="btn-pdf" onclick="downloadReport()">Download report (.html)</button>
+      <button type="button" class="btn-pdf" onclick="emailReport()">Email report</button>
     </div>
   </header>
   <main>
@@ -2095,6 +2096,13 @@ function downloadReport() {
   a.click();
   a.remove();
   setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+}
+function emailReport() {
+  var title = document.querySelector(".subtitle") ? document.querySelector(".subtitle").textContent : "UX design review";
+  var subject = encodeURIComponent("UX design review — " + title);
+  var body = encodeURIComponent("Hi,\n\nAttached is the UX design review report (PDF) for " + title + ".\n\nIf the PDF is not attached, use Save as PDF in the report and attach it before sending.\n");
+  saveAsPDF();
+  setTimeout(function () { window.location.href = "mailto:?subject=" + subject + "&body=" + body; }, 600);
 }
 function saveAsPDF() {
   try {

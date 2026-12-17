@@ -1107,7 +1107,9 @@ function getCategoryClass(cat) {
   return "tag-custom";
 }
 
+let currentView = "home";
 function showView(name) {
+  currentView = name;
   document.querySelectorAll("[id^=view-]").forEach(el => el.classList.add("hidden"));
   document.getElementById("view-" + name).classList.remove("hidden");
   document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
@@ -2641,6 +2643,24 @@ showView("home");
   updateStartBar();
 })();
 updateHistoryBadge();
+// Swipe left/right to navigate segments
+(function () {
+  const order = ["home", "eval", "history", "library"];
+  let startX = 0, startY = 0;
+  document.addEventListener("touchstart", e => {
+    const t = e.changedTouches[0]; startX = t.clientX; startY = t.clientY;
+  }, { passive: true });
+  document.addEventListener("touchend", e => {
+    if (document.getElementById("lock-screen")) return;
+    if (e.target.closest("input, textarea, select, .agenda-shots, .modal-backdrop")) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - startX, dy = t.clientY - startY;
+    if (Math.abs(dx) < 70 || Math.abs(dy) > 60) return;
+    const i = order.indexOf(currentView);
+    const next = dx < 0 ? order[i + 1] : order[i - 1];
+    if (next) showView(next);
+  }, { passive: true });
+})();
 // Passcode gate (deterrent; website hash in localStorage, downloaded-file
 // hash in sessionStorage so each new offline session sets a fresh passcode)
 (async function () {

@@ -161,6 +161,7 @@
   .rich-toolbar { display: flex; gap: 2px; border: 1px solid var(--border); border-bottom: 0; border-radius: 10px 10px 0 0; padding: 4px; background: #F8FAFC; margin-top: 4px; }
   .rich-toolbar button { border: 0; background: transparent; width: 38px; height: 34px; border-radius: 8px; cursor: pointer; display: grid; place-items: center; color: #334155; }
   .rich-toolbar button:active { background: #E2E8F0; }
+  .rich-toolbar button.on { background: var(--teal); color: white; }
   .rich-editor { border: 1px solid var(--border); border-radius: 0 0 10px 10px; padding: 10px 12px; min-height: 64px; font-size: 14px; line-height: 1.5; outline: none; background: white; }
   .rich-editor:focus { border-color: var(--teal); }
   .rich-editor:empty::before { content: attr(data-placeholder); color: #94A3B8; }
@@ -1393,7 +1394,7 @@ const RICH_ICONS = {
 };
 function richToolbarHTML(id) {
   return ["bold","italic","underline","insertUnorderedList","insertOrderedList","link"].map(cmd =>
-    `<button type="button" aria-label="${cmd}" onmousedown="event.preventDefault()" onclick="richCmd('${escapeHTML(id)}','${cmd}')">${RICH_ICONS[cmd]}</button>`).join("");
+    `<button type="button" data-rich-cmd="${cmd}" aria-label="${cmd}" onmousedown="event.preventDefault()" onclick="richCmd('${escapeHTML(id)}','${cmd}')">${RICH_ICONS[cmd]}</button>`).join("");
 }
 function sanitizeRich(html) {
   const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
@@ -1422,15 +1423,37 @@ async function richCmd(id, cmd) {
   const ed = document.getElementById("rich-" + id); if (!ed) return;
   ed.focus();
   if (cmd === "link") {
+    const sel0 = window.getSelection();
+    const range = sel0 && sel0.rangeCount ? sel0.getRangeAt(0).cloneRange() : null;
     const url = await promptDialog("Link URL");
     if (!url) return;
+    ed.focus();
+    if (range) { const sel1 = window.getSelection(); sel1.removeAllRanges(); sel1.addRange(range); }
     const href = /^https?:\/\//i.test(url.trim()) ? url.trim() : "https://" + url.trim();
     const sel = window.getSelection();
-    if (sel && !sel.isCollapsed) document.execCommand("createLink", false, href);
-    else document.execCommand("insertHTML", false, `<a href="${escapeHTML(href)}" target="_blank" rel="noopener">${escapeHTML(href)}</a> `);
+    const a = document.createElement("a");
+    a.href = href; a.target = "_blank"; a.rel = "noopener";
+    if (sel && !sel.isCollapsed && range) {
+      a.appendChild(range.extractContents());
+      range.insertNode(a);
+    } else {
+      a.textContent = href;
+      if (range && ed.contains(range.startContainer)) { range.insertNode(a); range.setStartAfter(a); }
+      else ed.appendChild(a);
+      ed.appendChild(document.createTextNode(" "));
+    }
   } else document.execCommand(cmd, false, null);
-  syncRich(id);
+  syncRich(id); updateRichToolbar();
 }
+function updateRichToolbar() {
+  document.querySelectorAll(".rich-toolbar button[data-rich-cmd]").forEach(b => {
+    const cmd = b.dataset.richCmd;
+    let on = false;
+    try { on = cmd !== "link" && document.queryCommandState(cmd); } catch (e) {}
+    b.classList.toggle("on", !!on);
+  });
+}
+document.addEventListener("selectionchange", updateRichToolbar);
 function loadRichEditors() {
   document.querySelectorAll(".rich-editor").forEach(ed => {
     const id = ed.id.replace("rich-", "");

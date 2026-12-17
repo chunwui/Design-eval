@@ -274,7 +274,7 @@
     <section class="eval-section">
       <div class="eval-section-head"><span class="step-num">1</span><h3>Details</h3></div>
       <label class="field-label-main" for="project-name">Project / Flow</label>
-      <input type="text" id="project-name" list="project-names" placeholder="e.g. Transit App – Disruption Flow" oninput="updateStartBar(); saveDraftSoon()">
+      <input type="text" id="project-name" list="project-names" placeholder="e.g. Transit App – Disruption Flow" oninput="updateStartBar(); saveDraftSoon(); document.getElementById('recommendation').placeholder = this.value.trim() ? 'What should be done next for ' + this.value.trim() + '?' : 'What should be done next?';">
         <datalist id="project-names"></datalist>
       <label class="field-label-main" for="project-notes">Notes</label>
       <textarea id="project-notes" rows="2" placeholder="What are we reviewing?"></textarea>
@@ -1354,7 +1354,7 @@ function generateAgenda(scroll = true) {
   area.classList.remove("hidden");
   const suggestions = generateSimpleSuggestions().filter(t => t !== "No screenshots uploaded.");
   area.innerHTML = `
-    <h3>Critique Agenda</h3>
+    <h3>Critique Agenda — ${escapeHTML(document.getElementById("project-name").value.trim() || "Untitled")}</h3>
     ${currentScreenshots.length ? `<div class="agenda-shots-label">Current design</div><div class="agenda-shots">
       ${currentScreenshots.map((src, i) => `<figure onclick="openLightbox('current', ${i})"><img src="${escapeHTML(src)}" alt="${escapeHTML(currentNames[i] || "Current design")}">${currentNames[i] ? `<figcaption>${escapeHTML(currentNames[i])}</figcaption>` : ""}</figure>`).join("")}
     </div>` : ""}
@@ -2276,6 +2276,16 @@ renderScreenshotPreviews();
 renderProposedPreviews();
 renderDocsList();
 showView("home");
+// Prefill from URL: ?project=Checkout&preset=quick|service
+(function () {
+  const q = new URLSearchParams(location.search);
+  const project = q.get("project");
+  const preset = q.get("preset");
+  if (project) document.getElementById("project-name").value = project;
+  if (preset === "quick") applyPreset(PRESETS[0]);
+  if (preset === "service") applyPreset(PRESETS[1]);
+  if (project || preset) showView("eval");
+})();
 updateHistoryBadge();
 </script>
 </body>

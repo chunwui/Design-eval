@@ -2080,9 +2080,7 @@ function generateReport() {
     (i + 1) + ". " + item.title + " (" + item.score + ", " + (item.priority || "med") + " priority)" +
     (String(item.recommendedFix || "").trim() ? "\n   Fix: " + String(item.recommendedFix).trim() : "")
   ).join("\n");
-  const emailSubject = "UX design review — " + emailProject + ": " +
-    (priority.length ? priority.length + (priority.length === 1 ? " issue" : " issues") + " to fix" : "all criteria pass") +
-    (reviewDate ? ", next review " + reviewDate : "");
+  const emailSubject = "UX design review — " + emailProject;
   const emailBody = [
     "Hi team,",
     "",
@@ -2091,7 +2089,6 @@ function generateReport() {
     "Summary: " + fails.length + " fail · " + mixed.length + " mixed · " + passes.length + " pass" +
       (results.some(r => r.score === "unscored") ? " · " + results.filter(r => r.score === "unscored").length + " unscored (saved as incomplete)" : ""),
     priority.length ? "\nTop issues to fix:\n" + emailTop : "\nNo issues to fix — all criteria pass.",
-    recommendation ? "\nRecommendation:\n" + recommendation : "",
     reviewDate ? "\nNext review: " + reviewDate + ". Please update the design or add your comments before then, so we can re-check the same criteria." : "\nPlease add your comments or suggested owners for each issue, and let us know when a revised design is ready for re-review.",
     "",
     "If anything is unclear, reply here and we will walk through it together — every voice matters in the review.",

@@ -156,6 +156,11 @@
   .home-report-btn:hover { border-color: var(--teal); background: #F0FDF9; }
   .home-head { display: flex; justify-content: space-between; align-items: baseline; }
   .home-head h2 { margin-bottom: 16px; }
+  /* Resume draft pins first on Home, sticky under the nav (nav: top 10px + 52px tall). */
+  #home-resume { position: sticky; top: 70px; z-index: 55; background: var(--bg); padding: 14px 0; }
+  #home-resume:empty { display: none; }
+  #home-resume .card { margin-bottom: 0; box-shadow: 0 6px 18px rgba(11,31,58,0.10); }
+  #home-resume:not(:empty) + .home-head h2 { margin-top: 6px; }
   .home-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
   .home-tile { background: white; border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; text-align: left; cursor: pointer; font: inherit; color: var(--navy); min-height: 64px; }
   .home-tile b { font-size: 22px; line-height: 1.1; display: block; }
@@ -270,6 +275,8 @@
   .thumb-grid.journey-compact .thumb, .thumb-grid.journey-compact .thumb-add { scroll-snap-align: start; }
   .thumb-grid.journey-compact .drag-hint { grid-column: auto; }
   .thumb-grid.journey-compact .thumb-move button { width: 32px; }
+  .thumb-grid.journey-compact .thumb-img { background: #F8FAFC; }
+  .thumb-grid.journey-compact .thumb img { object-fit: contain; object-position: center top; background: #F8FAFC; }
   .doc-row { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
   .doc-row-text { flex: 1; min-width: 0; }
   .doc-row-text b { display: block; }
@@ -305,10 +312,8 @@
   .lightbox-bar button { width: 44px; height: 44px; }
   .research-toggle { min-height: 44px; }
   .mixed-decision.hidden { display: none; }
-  .mixed-decision { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 12px; }
-  .mixed-decision .md-label { font-size: 13px; font-weight: 700; color: #92400E; width: 100%; }
-  .mixed-decision button { flex: 1; min-height: 44px; border: 1px solid #F59E0B; background: #FFFBEB; color: #92400E; border-radius: 10px; font-weight: 700; cursor: pointer; padding: 8px; }
-  .mixed-decision button.on { background: #92400E; color: #FFFFFF; }
+  .mixed-decision { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 12px; }
+  .mixed-decision .md-label { grid-column: 1 / -1; font-size: 13px; font-weight: 700; color: #92400E; }
   .since-last { margin-top: 10px; font-size: 13px; font-weight: 700; color: #047857; background: #ECFDF5; border-radius: 8px; padding: 8px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .since-last.worse { color: #B91C1C; background: #FEF2F2; }
   .since-last.same { color: #475569; background: #F1F5F9; }
@@ -324,7 +329,7 @@
     display: inline-flex; align-items: center; justify-content: center; text-align: center;
   }
   button.danger { background: #DC2626; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 700; }
-  .nav button, .score-btns button, .priority-btns button, .mixed-decision button { min-height: 44px; padding-top: 0; padding-bottom: 0; }
+  .nav button, .score-btns button, .priority-btns button { min-height: 44px; padding-top: 0; padding-bottom: 0; }
   .project-filter-btn { min-height: 44px; padding: 0 14px; }
   .doc-remove { min-height: 44px; padding: 0 12px; font-size: 13px; }
   .history-menu button { min-height: 32px; }
@@ -387,11 +392,16 @@
   .history-gradient-evidence .history-evidence-pin { width: 28px; height: 28px; margin: -14px 0 0 -14px; font-size: 13px; }
   .history-gradient-caption { color: #475569; font-size: 13px; line-height: 1.55; margin-top: 8px; overflow-wrap: anywhere; }
   @media (prefers-reduced-motion: reduce) { .history-findings, .history-card.paper-open .history-findings, .history-expand-chev { transition: none; } }
-  /* Journey evaluation: Screen/Journey toggle + gradient journey strip.
+  /* Journey evaluation: Screen/Journey choice cards + gradient journey strip.
      4 or fewer steps fit; 5+ scroll horizontally, selected centres. */
-  .eval-type-seg { display: flex; background: #E2E8F0; border-radius: 12px; padding: 4px; margin: 0 0 6px; }
-  .eval-type-seg button { flex: 1; min-height: 44px; border: 0; background: transparent; border-radius: 9px; font: inherit; font-size: 14px; font-weight: 700; color: #475569; cursor: pointer; }
-  .eval-type-seg button.on { background: #FFFFFF; color: var(--navy); box-shadow: 0 1px 4px rgba(11,31,58,.14); }
+  .eval-type-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 14px; }
+  .eval-type-card { min-height: 112px; padding: 16px; border: 2px solid var(--border); border-radius: 18px; background: #FFFFFF; font: inherit; color: var(--navy); text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .eval-type-card.on { border-color: var(--teal); background: #F0FDF9; }
+  .eval-type-card:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+  .eval-type-icon { display: block; height: 28px; margin-bottom: 8px; color: var(--navy); }
+  .eval-type-icon svg { display: block; }
+  .eval-type-name { display: block; font-size: 16px; font-weight: 800; line-height: 1.25; }
+  .eval-type-desc { display: block; color: var(--muted); font-size: 13px; font-weight: 400; line-height: 1.45; margin-top: 2px; }
   .eval-type-hint { color: var(--muted); font-size: 13px; margin: 0 0 4px; }
   .journey-card { background: linear-gradient(135deg, #5EEAD4 0%, #99F6E4 38%, #CCFBF1 72%, #F0FDF9 100%); border-radius: 16px; padding: 14px; margin: 12px 0; }
   .journey-card-title { font-size: 16px; font-weight: 800; color: var(--navy); }
@@ -399,13 +409,21 @@
   .journey-strip { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 6px; scrollbar-width: none; padding: 2px 6px 4px; }
   .journey-strip::-webkit-scrollbar { display: none; }
   .journey-strip.fit { overflow-x: visible; }
-  .journey-step { flex: 1 1 0; min-width: 0; border: 0; background: none; padding: 0; font: inherit; cursor: pointer; scroll-snap-align: center; text-align: center; }
+  .journey-strip { touch-action: pan-x pan-y; }
+  .journey-step { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: stretch; scroll-snap-align: center; text-align: center; -webkit-tap-highlight-color: transparent; }
   .journey-strip.scroll .journey-step { flex: 0 0 min(76px, calc((100% - 24px) / 4)); }
-  .journey-step-shot { display: grid; height: 96px; border-radius: 12px; background: #FFFFFF; overflow: hidden; place-items: center; color: var(--muted); font-size: 12px; font-weight: 700; }
-  .journey-step-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .journey-step-shot { position: relative; display: grid; width: min(100%, 96px); aspect-ratio: 4 / 5; margin: 0 auto; padding: 0; border: 0; border-radius: 12px; background: #F8FAFC; overflow: hidden; place-items: center; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; cursor: zoom-in; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .journey-step-shot img { width: 100%; height: 100%; object-fit: contain; object-position: center top; background: #F8FAFC; display: block; pointer-events: none; -webkit-user-drag: none; }
+  .journey-step-zoom { position: absolute; right: 6px; bottom: 6px; width: 22px; height: 22px; border-radius: 50%; background: rgba(11,31,58,.58); color: #FFFFFF; display: grid; place-items: center; pointer-events: none; }
+  .journey-step-zoom svg { width: 13px; height: 13px; display: block; }
   .journey-step.on .journey-step-shot { outline: 3px solid var(--teal); outline-offset: -3px; }
-  .journey-step-name { display: block; font-size: 12px; line-height: 1.3; font-weight: 700; color: var(--navy); margin-top: 6px; overflow-wrap: anywhere; }
-  .journey-step-emotion { display: block; min-height: 15px; font-size: 11px; line-height: 1.35; color: #334155; }
+  .journey-step-select { width: 100%; min-height: 44px; margin-top: 4px; padding: 6px 2px 4px; border: 0; border-radius: 12px; background: transparent; font: inherit; cursor: pointer; text-align: center; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .journey-step.on .journey-step-select { background: rgba(255,255,255,.58); }
+  .journey-step-shot:focus-visible, .journey-step-select:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+  .journey-step-name { display: flex; align-items: flex-start; justify-content: center; min-height: 32px; font-size: 12px; line-height: 1.3; font-weight: 700; color: var(--navy); overflow-wrap: anywhere; pointer-events: none; }
+  .journey-step.on .journey-step-name { color: var(--teal); }
+  .journey-step-emotion { display: block; min-height: 18px; font-size: 11px; line-height: 1.5; color: #334155; pointer-events: none; }
+  .journey-card-hint { color: #334155; font-size: 11px; font-weight: 700; margin-top: 8px; }
   .journey-progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: #475569; font-size: 12px; font-weight: 700; }
   .journey-dots { display: flex; gap: 5px; align-items: center; }
   .journey-dots span { width: 6px; height: 6px; border-radius: 999px; background: rgba(15,118,110,.28); }
@@ -414,6 +432,23 @@
   .emotion-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
   .emotion-row button { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; color: var(--navy); cursor: pointer; }
   .emotion-row button.on { background: var(--teal); border-color: var(--teal); color: #FFFFFF; }
+  /* Choice cards: preset, emotion, Mixed decision (score/priority stay pills) */
+  .choice-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .choice-card { min-height: 72px; padding: 14px; border: 2px solid var(--border); border-radius: 16px; background: #FFFFFF; font: inherit; color: var(--navy); text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .choice-card.on, .choice-card.preset-on { border-color: var(--teal) !important; background: #F0FDF9 !important; color: var(--navy) !important; }
+  .choice-card:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+  .choice-card-name { display: block; font-size: 15px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+  .choice-card-desc { display: block; color: var(--muted); font-size: 13px; font-weight: 400; line-height: 1.45; margin-top: 2px; }
+  .preset-cards { margin-bottom: 12px; }
+  .custom-preset { position: relative; min-width: 0; }
+  .custom-preset .choice-card { width: 100%; height: 100%; padding-right: 44px; }
+  .custom-preset-delete { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+  .custom-preset-delete:focus-visible { outline: 3px solid var(--teal); outline-offset: 1px; }
+  .save-preset-card { border-style: dashed; color: var(--teal); }
+  .emotion-cards { margin: 8px 0 4px; }
+  .emotion-card { min-height: 56px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+  .emotion-card .choice-card-name { font-size: 15px; }
+  .mixed-decision .choice-card { width: 100%; }
   @media (prefers-reduced-motion: reduce) { .journey-strip { scroll-behavior: auto; } }
 </style>
 </head>
@@ -447,9 +482,9 @@
   </div>
 
   <div id="view-home">
+    <div id="home-resume"></div>
     <div class="home-head"><h2>Recent evaluations</h2><button type="button" class="text-link" id="home-view-all" onclick="historyProjectFilter = ''; showView('history');">View all ›</button></div><div id="home-stats"></div>
     <div id="home-attention"></div>
-    <div id="home-resume"></div>
     <div id="home-list"></div>
     <button id="home-new-btn" class="primary" onclick="startBlankEvaluation()">+ Start blank evaluation</button>
   </div>
@@ -472,11 +507,18 @@
 
     <section class="eval-section">
       <div class="eval-section-head"><span class="step-num">1</span><h3>Details</h3></div>
-      <div class="eval-type-seg" role="group" aria-label="Evaluation type">
-        <button type="button" id="eval-type-screen" class="on" aria-pressed="true">Screen</button>
-        <button type="button" id="eval-type-journey" aria-pressed="false">Journey</button>
+      <div class="eval-type-cards" role="group" aria-label="Evaluation type">
+        <button type="button" id="eval-type-screen" class="eval-type-card on" aria-pressed="true">
+          <span class="eval-type-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><rect x="2" y="2" width="22" height="22" rx="2" stroke="currentColor" stroke-width="2"/><rect x="7" y="7" width="12" height="12" fill="currentColor"/></svg></span>
+          <span class="eval-type-name">Screen</span>
+          <span class="eval-type-desc">One screen<br>Specific area</span>
+        </button>
+        <button type="button" id="eval-type-journey" class="eval-type-card" aria-pressed="false">
+          <span class="eval-type-icon" aria-hidden="true"><svg width="58" height="26" viewBox="0 0 58 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 13h11M9 8l5 5-5 5"/><path d="M23 13h11M30 8l5 5-5 5"/><path d="M44 13h11M51 8l5 5-5 5"/></svg></span>
+          <span class="eval-type-name">Journey</span>
+          <span class="eval-type-desc">Screen flow<br>Pain + emotion</span>
+        </button>
       </div>
-      <p class="eval-type-hint" id="eval-type-hint">Screen: one screen, focus on a specific area.</p>
       <label class="field-label-main" for="project-name">Project / Flow</label>
       <input type="text" id="project-name" list="project-names" placeholder="e.g. Transit App – Disruption Flow" oninput="updateStartBar(); saveDraftSoon(); document.getElementById('recommendation').placeholder = this.value.trim() ? 'What should be done next for ' + this.value.trim() + '?' : 'What should be done next?';">
         <datalist id="project-names"></datalist>
@@ -525,11 +567,20 @@
       </div>
       <div id="criteria-selector-wrap">
         <p class="muted" style="margin-top:0;">Start from a preset, or select criteria below.</p>
-        <div id="preset-row" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-          <button type="button" class="secondary preset-btn" data-preset>Quick review</button>
-          <button type="button" class="secondary preset-btn" data-preset>Service flow</button>
+        <div id="preset-row" class="choice-cards preset-cards" role="group" aria-label="Criteria preset">
+          <button type="button" class="choice-card preset-btn" data-preset aria-pressed="false">
+            <span class="choice-card-name">Quick review</span>
+            <span class="choice-card-desc">4 criteria</span>
+          </button>
+          <button type="button" class="choice-card preset-btn" data-preset aria-pressed="false">
+            <span class="choice-card-name">Service flow</span>
+            <span class="choice-card-desc">4 criteria</span>
+          </button>
           <span id="custom-presets" style="display:contents;"></span>
-          <button type="button" class="secondary" id="save-preset">+ Save preset</button>
+          <button type="button" class="choice-card save-preset-card" id="save-preset">
+            <span class="choice-card-name">+ Save preset</span>
+            <span class="choice-card-desc">Current selection</span>
+          </button>
         </div>
         <input type="search" class="search-input" id="criteria-search" placeholder="Search criteria…" oninput="renderCriteriaSelector()">
         <div id="criteria-selector" class="card">
@@ -694,6 +745,14 @@ let journeySteps = [];
 let activeJourneyStepId = "";
 let scoreFields = {};
 const JOURNEY_EMOTIONS = ["Calm", "Confused", "Anxious", "Frustrated", "Delighted"];
+const JOURNEY_EMOTION_EMOJI = { Calm: "😌", Confused: "😕", Anxious: "😰", Frustrated: "😖", Delighted: "😊" };
+function journeyEmotionLabel(emotion) {
+  return JOURNEY_EMOTIONS.includes(emotion) ? JOURNEY_EMOTION_EMOJI[emotion] + " " + emotion : "—";
+}
+function journeyStepLabel(step, index) {
+  const raw = String((step && step.name) || "").trim();
+  return !raw || raw === "Step " + (index + 1) ? "Step " + (index + 1) : raw;
+}
 const JOURNEY_CRITERIA = [
   { id: "journey-continuity", cat: "Journey", title: "Flow continuity", desc: "Steps connect clearly; the user never wonders where they are or what changed." },
   { id: "journey-dropoff", cat: "Journey", title: "Drop-off risk", desc: "No step creates avoidable friction, surprise, or reason to abandon." },
@@ -753,13 +812,16 @@ function journeyStripHTML(steps, shots, activeId, opts = {}) {
     <div class="journey-card-title">${escapeHTML(opts.title || "Journey")}</div>
     <div class="journey-card-sub">${list.length} steps${scroll ? " · scroll" : ""}${opts.sub ? " · " + escapeHTML(opts.sub) : ""}</div>
     <div class="journey-strip ${scroll ? "scroll" : "fit"}" data-journey-strip>
-      ${list.map((step, i) => `<button type="button" class="journey-step${step.id === activeId ? " on" : ""}" data-journey-step="${escapeHTML(step.id)}" aria-pressed="${step.id === activeId ? "true" : "false"}" aria-label="Step ${i + 1}: ${escapeHTML(step.name || ("Step " + (i + 1)))}${step.emotion ? ", " + escapeHTML(step.emotion) : ""}">
-        <span class="journey-step-shot">${shots && shots[i] ? `<img src="${escapeHTML(shots[i])}" alt="">` : escapeHTML(step.name || ("Step " + (i + 1)))}</span>
-        <span class="journey-step-name">${i + 1} ${escapeHTML(step.name || ("Step " + (i + 1)))}</span>
-        <span class="journey-step-emotion">${step.emotion ? escapeHTML(step.emotion) : "—"}</span>
-      </button>`).join("")}
+      ${list.map((step, i) => { const label = journeyStepLabel(step, i); const ariaStep = label === "Step " + (i + 1) ? label : "Step " + (i + 1) + ": " + label; return `<div class="journey-step${step.id === activeId ? " on" : ""}" data-journey-step="${escapeHTML(step.id)}" data-journey-index="${i}">
+        <button type="button" class="journey-step-shot" data-journey-shot="${escapeHTML(step.id)}" aria-label="Open ${escapeHTML(ariaStep)} screenshot full screen" title="Tap image to enlarge"${shots && shots[i] ? "" : " disabled"}>${shots && shots[i] ? `<img src="${escapeHTML(shots[i])}" alt="" draggable="false"><span class="journey-step-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></span>` : escapeHTML(label)}</button>
+        <button type="button" class="journey-step-select" data-journey-select="${escapeHTML(step.id)}" aria-pressed="${step.id === activeId ? "true" : "false"}" aria-label="Select ${escapeHTML(ariaStep)}${step.emotion ? ", " + escapeHTML(step.emotion) : ""}" title="Tap label to select step">
+          <span class="journey-step-name">${escapeHTML(label)}</span>
+          <span class="journey-step-emotion">${escapeHTML(journeyEmotionLabel(step.emotion))}</span>
+        </button>
+      </div>`; }).join("")}
     </div>
     <div class="journey-progress"><span>Step ${activeIndex + 1} of ${list.length}</span><span class="journey-dots" aria-hidden="true">${list.map((step, i) => `<span class="${i === activeIndex ? "on" : ""}"></span>`).join("")}</span></div>
+    <div class="journey-card-hint">Tap image to enlarge · tap label to select</div>
   </div>`;
 }
 function centreJourneyStrip(root) {
@@ -806,10 +868,6 @@ function setEvalType(type) {
   const journeyBtn = document.getElementById("eval-type-journey");
   if (screenBtn) { screenBtn.classList.toggle("on", !isJourney()); screenBtn.setAttribute("aria-pressed", String(!isJourney())); }
   if (journeyBtn) { journeyBtn.classList.toggle("on", isJourney()); journeyBtn.setAttribute("aria-pressed", String(isJourney())); }
-  const hint = document.getElementById("eval-type-hint");
-  if (hint) hint.textContent = isJourney()
-    ? "Journey: screen flow — pain points and emotion across steps."
-    : "Screen: one screen, focus on a specific area.";
   renderJourneyStrip();
   const scoring = document.getElementById("scoring-area");
   if (scoring && !scoring.classList.contains("hidden") && selected.length) startScoring(true);
@@ -1880,19 +1938,31 @@ function renderCustomPresets() {
   const wrap = document.getElementById("custom-presets"); if (!wrap) return;
   wrap.innerHTML = "";
   loadCustomPresets().forEach((preset, i) => {
+    const item = document.createElement("span");
+    item.className = "custom-preset";
     const btn = document.createElement("button");
-    btn.type = "button"; btn.className = "secondary preset-btn"; btn.textContent = preset.name;
+    btn.type = "button"; btn.className = "choice-card preset-btn custom-preset-btn";
+    const name = document.createElement("span");
+    name.className = "choice-card-name"; name.textContent = preset.name;
+    const desc = document.createElement("span");
+    desc.className = "choice-card-desc";
+    desc.textContent = preset.ids.length + (preset.ids.length === 1 ? " criterion" : " criteria");
+    btn.append(name, desc);
     const on = preset.ids.length && preset.ids.every(id => selected.some(x => x.id === id));
     if (on) btn.classList.add("preset-on");
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
     btn.addEventListener("click", () => applyPreset(preset.ids));
     const del = document.createElement("button");
-    del.type = "button"; del.className = "secondary"; del.textContent = "×"; del.title = "Delete preset " + preset.name;
+    del.type = "button"; del.className = "custom-preset-delete"; del.textContent = "×";
+    del.title = "Delete preset " + preset.name;
+    del.setAttribute("aria-label", "Delete preset " + preset.name);
     del.addEventListener("click", async () => {
       if (!await confirmDialog("Delete preset \"" + preset.name + "\"?", "Delete", true)) return;
       const all = loadCustomPresets(); all.splice(i, 1);
       localStorage.setItem("evalLoopPresets", JSON.stringify(all)); renderCustomPresets();
     });
-    wrap.append(btn, del);
+    item.append(btn, del);
+    wrap.append(item);
   });
 }
 document.getElementById("save-preset").addEventListener("click", async () => {
@@ -2052,9 +2122,9 @@ function startScoring(restoring = false) {
     <div class="emotion-row" role="group" aria-label="Journey section">
       <button type="button" id="journey-whole-btn" class="${activeJourneyStepId === "journey" ? "on" : ""}" aria-pressed="${activeJourneyStepId === "journey"}">Whole journey</button>
     </div>
-    ${step ? `<div class="muted" style="font-size:13px; font-weight:700;">Step ${journeySteps.indexOf(step) + 1} · ${escapeHTML(step.name)} — how does the user feel?</div>
-    <div class="emotion-row" role="group" aria-label="Emotion for ${escapeHTML(step.name)}">
-      ${JOURNEY_EMOTIONS.map(emotion => `<button type="button" data-emotion="${emotion}" class="${step.emotion === emotion ? "on" : ""}" aria-pressed="${step.emotion === emotion}">${emotion}</button>`).join("")}
+    ${step ? `<div class="muted" style="font-size:13px; font-weight:700;">${journeyStepLabel(step, journeySteps.indexOf(step)) === "Step " + (journeySteps.indexOf(step) + 1) ? escapeHTML(journeyStepLabel(step, journeySteps.indexOf(step))) : "Step " + (journeySteps.indexOf(step) + 1) + " · " + escapeHTML(journeyStepLabel(step, journeySteps.indexOf(step)))} — how does the user feel?</div>
+    <div class="choice-cards emotion-cards" role="group" aria-label="Emotion for ${escapeHTML(journeyStepLabel(step, journeySteps.indexOf(step)))}">
+      ${JOURNEY_EMOTIONS.map(emotion => `<button type="button" data-emotion="${emotion}" class="choice-card emotion-card ${step.emotion === emotion ? "on" : ""}" aria-pressed="${step.emotion === emotion}"><span aria-hidden="true">${JOURNEY_EMOTION_EMOJI[emotion]}</span> <span class="choice-card-name">${emotion}</span></button>`).join("")}
     </div>
     <div class="muted" style="font-size:13px; font-weight:700; margin-top:8px;">Event triggers — where should each trigger be placed on this step?</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px;">
@@ -2081,8 +2151,8 @@ function startScoring(restoring = false) {
           </div>
           <div class="mixed-decision hidden" id="mixed-decision-${escapeHTML(key)}">
             <span class="md-label">Mixed — need reviewer decision</span>
-            <button type="button" data-md="fix" onclick="mixedDecision('${escapeHTML(key)}','fix')">Fix required</button>
-            <button type="button" data-md="accept" onclick="mixedDecision('${escapeHTML(key)}','accept')">Accept with reason</button>
+            <button type="button" class="choice-card" data-md="fix" aria-pressed="false"><span class="choice-card-name">Fix required</span> <span class="choice-card-desc">Action</span></button>
+            <button type="button" class="choice-card" data-md="accept" aria-pressed="false"><span class="choice-card-name">Accept</span> <span class="choice-card-desc">With reason</span></button>
           </div>
           <div class="priority-row">
             <span class="priority-label">Priority</span>
@@ -2112,11 +2182,19 @@ function startScoring(restoring = false) {
       <button class="primary" onclick="generateAgenda()">Agenda</button>
     </div>
   `;
-  area.querySelectorAll("[data-journey-step]").forEach(btn =>
-    btn.addEventListener("click", () => setActiveJourneyStep(btn.dataset.journeyStep)));
+  area.querySelectorAll("[data-journey-select]").forEach(btn =>
+    btn.addEventListener("click", event => { event.stopPropagation(); setActiveJourneyStep(btn.dataset.journeySelect); }));
+  area.querySelectorAll("[data-journey-shot]").forEach(btn =>
+    btn.addEventListener("click", event => {
+      event.stopPropagation();
+      const wrap = btn.closest("[data-journey-step]");
+      openLightbox("current", Number(wrap && wrap.dataset.journeyIndex || 0));
+    }));
   area.querySelector("#journey-whole-btn")?.addEventListener("click", () => setActiveJourneyStep("journey"));
   area.querySelectorAll("[data-emotion]").forEach(btn =>
     btn.addEventListener("click", () => setStepEmotion(btn.dataset.emotion)));
+  area.querySelectorAll("[data-md]").forEach(btn =>
+    btn.addEventListener("click", () => mixedDecision(btn.closest(".eval-row").dataset.id, btn.dataset.md)));
   const eventStart = area.querySelector("#step-event-start");
   const eventComplete = area.querySelector("#step-event-complete");
   if (eventStart) eventStart.addEventListener("input", () => { const st = activeStep(); if (st) { st.eventStart = eventStart.value.trim(); saveDraftSoon(); } });
@@ -2203,8 +2281,10 @@ function updateMixedChips(id) {
   if (!isMixed) return;
   const fix = document.getElementById("fix-" + id)?.value || "";
   const comment = document.getElementById("comment-" + id)?.value || "";
-  wrap.querySelector('[data-md="fix"]')?.classList.toggle("on", hasText(fix));
-  wrap.querySelector('[data-md="accept"]')?.classList.toggle("on", !hasText(fix) && hasText(comment));
+  const fixOn = hasText(fix), acceptOn = !fixOn && hasText(comment);
+  const fixBtn = wrap.querySelector('[data-md="fix"]'), acceptBtn = wrap.querySelector('[data-md="accept"]');
+  fixBtn?.classList.toggle("on", fixOn); fixBtn?.setAttribute("aria-pressed", fixOn ? "true" : "false");
+  acceptBtn?.classList.toggle("on", acceptOn); acceptBtn?.setAttribute("aria-pressed", acceptOn ? "true" : "false");
 }
 function mixedDecision(id, kind) {
   const fixWrap = document.getElementById("fix-wrap-" + id);
@@ -2870,10 +2950,10 @@ function generateReport() {
       const stepItems = priority.filter(item => item.stepId === step.id);
       const shot = currentShots[stepIndex];
       const shotPins = (e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === stepIndex);
-      return `<section class="present-slide" aria-label="Step ${stepIndex + 1}: ${escapeHTML(step.name)}">
-        <p class="present-eyebrow">Step ${stepIndex + 1} / ${e.journeySteps.length}${step.emotion ? " · " + escapeHTML(step.emotion) : ""}${step.eventStart || step.eventComplete ? " · Triggers: " + escapeHTML(step.eventStart || "interaction start") + " → " + escapeHTML(step.eventComplete || "interaction complete") : ""}</p>
-        <h2 class="present-title">${escapeHTML(step.name)}</h2>
-        ${shot ? `<figure class="present-figure"><span class="present-shot"><img src="${escapeHTML(shot)}" alt="${escapeHTML(step.name)}" draggable="false">${shotPins.map(reportPinHTML).join("")}</span>${shotPins.map((a, n) => `<figcaption><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</figcaption>`).join("")}</figure>` : ""}
+      return `<section class="present-slide" aria-label="Step ${stepIndex + 1}: ${escapeHTML(journeyStepLabel(step, stepIndex))}">
+        <p class="present-eyebrow">Step ${stepIndex + 1} / ${e.journeySteps.length}${step.emotion ? " · " + escapeHTML(journeyEmotionLabel(step.emotion)) : ""}${step.eventStart || step.eventComplete ? " · Triggers: " + escapeHTML(step.eventStart || "interaction start") + " → " + escapeHTML(step.eventComplete || "interaction complete") : ""}</p>
+        <h2 class="present-title">${escapeHTML(journeyStepLabel(step, stepIndex))}</h2>
+        ${shot ? `<figure class="present-figure"><span class="present-shot"><img src="${escapeHTML(shot)}" alt="${escapeHTML(journeyStepLabel(step, stepIndex))}" draggable="false">${shotPins.map(reportPinHTML).join("")}</span>${shotPins.map((a, n) => `<figcaption><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</figcaption>`).join("")}</figure>` : ""}
         ${stepItems.length ? stepItems.map(item => {
           const problem = problemHTML(item) || (resultBucket(item) === "decision" ? "Needs reviewer decision." : "No problem recorded.");
           const fix = String(item.recommendedFix || "").trim();
@@ -3101,13 +3181,26 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
   .journey-strip { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 6px; scrollbar-width: none; padding: 2px 6px 4px; }
   .journey-strip::-webkit-scrollbar { display: none; }
   .journey-strip.fit { overflow-x: visible; }
-  .journey-step { flex: 1 1 0; min-width: 0; border: 0; background: none; padding: 0; font: inherit; cursor: default; scroll-snap-align: center; text-align: center; }
+  .journey-strip { touch-action: pan-x pan-y; }
+  .journey-step { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: stretch; scroll-snap-align: center; text-align: center; -webkit-tap-highlight-color: transparent; }
   .journey-strip.scroll .journey-step { flex: 0 0 min(76px, calc((100% - 24px) / 4)); }
-  .journey-step-shot { display: grid; height: 96px; border-radius: 12px; background: #FFFFFF; overflow: hidden; place-items: center; color: var(--text-2); font-size: 12px; font-weight: 700; }
-  .journey-step-shot img { width: 100%; height: 100%; max-height: none; object-fit: cover; display: block; margin: 0; border-radius: 0; }
+  .journey-step-shot { position: relative; display: grid; width: min(100%, 96px); aspect-ratio: 4 / 5; margin: 0 auto; padding: 0; border: 0; border-radius: 12px; background: #F8FAFC; overflow: hidden; place-items: center; color: var(--text-2); font: inherit; font-size: 12px; font-weight: 700; cursor: zoom-in; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .journey-step-shot img { width: 100%; height: 100%; max-height: none; object-fit: contain; object-position: center top; background: #F8FAFC; display: block; margin: 0; border-radius: 0; pointer-events: none; -webkit-user-drag: none; }
+  .journey-step-zoom { position: absolute; right: 6px; bottom: 6px; width: 22px; height: 22px; border-radius: 50%; background: rgba(11,31,58,.58); color: #FFFFFF; display: grid; place-items: center; pointer-events: none; }
+  .journey-step-zoom svg { width: 13px; height: 13px; display: block; }
   .journey-step.on .journey-step-shot { outline: 3px solid #0F766E; outline-offset: -3px; }
-  .journey-step-name { display: block; font-size: 12px; line-height: 1.3; font-weight: 700; color: #0B1F3A; margin-top: 6px; overflow-wrap: anywhere; }
-  .journey-step-emotion { display: block; min-height: 15px; font-size: 11px; line-height: 1.35; color: #334155; }
+  .journey-step-select { width: 100%; min-height: 44px; margin-top: 4px; padding: 6px 2px 4px; border: 0; border-radius: 12px; background: transparent; font: inherit; cursor: pointer; text-align: center; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .journey-step.on .journey-step-select { background: rgba(255,255,255,.58); }
+  .journey-step-shot:focus-visible, .journey-step-select:focus-visible { outline: 3px solid #0F766E; outline-offset: 2px; }
+  .journey-step-name { display: flex; align-items: flex-start; justify-content: center; min-height: 32px; font-size: 12px; line-height: 1.3; font-weight: 700; color: #0B1F3A; overflow-wrap: anywhere; pointer-events: none; }
+  .journey-step.on .journey-step-name { color: #0F766E; }
+  .journey-step-emotion { display: block; min-height: 18px; font-size: 11px; line-height: 1.5; color: #334155; pointer-events: none; }
+  .journey-card-hint { color: #334155; font-size: 11px; font-weight: 700; margin-top: 8px; }
+  .journey-lightbox { position: fixed; inset: 0; z-index: 500; background: rgba(11,31,58,.96); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  .journey-lightbox img { max-width: 100%; max-height: 76vh; width: auto; height: auto; object-fit: contain; border-radius: 14px; background: #FFFFFF; }
+  .journey-lightbox-name { color: #FFFFFF; font-weight: 800; margin-top: 14px; text-align: center; }
+  .journey-lightbox-bar { display: flex; align-items: center; gap: 14px; margin-top: 14px; color: #FFFFFF; }
+  .journey-lightbox-bar button { width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.16); color: #FFFFFF; font-size: 20px; cursor: pointer; }
   .journey-progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: #475569; font-size: 12px; font-weight: 700; }
   .journey-dots { display: flex; gap: 5px; align-items: center; }
   .journey-dots span { width: 6px; height: 6px; border-radius: 999px; background: rgba(15,118,110,.28); }
@@ -3245,6 +3338,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
     .report-pin-caption.pin-focus { background: transparent; border-color: transparent; color: var(--text-2); font-weight: 400; }
     .top-issue.pin-focus, .issue.pin-focus { background: #FFFFFF; box-shadow: none; }
     .page { max-width: none; margin: 0; padding: 0; border-radius: 0; box-shadow: none; }
+    .journey-lightbox, .journey-step-zoom, .journey-card-hint { display: none !important; }
     .issue, .tile, .crit-card, tr { break-inside: avoid; page-break-inside: avoid; }
     h2 { break-after: avoid; page-break-after: avoid; }
     a.dss-link::after { content: " (" attr(href) ")"; color: var(--text-2); font-weight: 400; font-size: 12px; text-decoration: none; overflow-wrap: anywhere; }
@@ -3357,7 +3451,84 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
   </main>
 </div>
 ${presentationHTML}
-<script>document.querySelectorAll("[data-journey-strip].scroll .journey-step.on").forEach(function(el){var strip=el.closest("[data-journey-strip]");if(!strip)return;var sr=strip.getBoundingClientRect(),er=el.getBoundingClientRect();var pitch=el.clientWidth+8,max=Math.max(0,strip.scrollWidth-strip.clientWidth);strip.scrollLeft=Math.min(max,Math.max(0,Math.round((strip.scrollLeft+(er.left+er.width/2)-(sr.left+strip.clientWidth/2))/pitch)*pitch));});<\/script>
+<script>
+(function () {
+  function centre(strip) {
+    if (!strip || !strip.classList.contains("scroll")) return;
+    var el = strip.querySelector(".journey-step.on");
+    if (!el) return;
+    var sr = strip.getBoundingClientRect(), er = el.getBoundingClientRect();
+    var pitch = el.clientWidth + 8, max = Math.max(0, strip.scrollWidth - strip.clientWidth);
+    strip.scrollLeft = Math.min(max, Math.max(0, Math.round((strip.scrollLeft + (er.left + er.width / 2) - (sr.left + strip.clientWidth / 2)) / pitch) * pitch));
+  }
+  document.querySelectorAll("[data-journey-strip]").forEach(centre);
+  document.querySelectorAll("[data-journey-select]").forEach(function (btn) {
+    btn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      var card = btn.closest(".journey-card");
+      var strip = btn.closest("[data-journey-strip]");
+      var step = btn.closest("[data-journey-step]");
+      if (!card || !strip || !step) return;
+      var steps = [...strip.querySelectorAll("[data-journey-step]")];
+      var index = steps.indexOf(step);
+      steps.forEach(function (el, i) {
+        el.classList.toggle("on", i === index);
+        var select = el.querySelector("[data-journey-select]");
+        if (select) select.setAttribute("aria-pressed", String(i === index));
+      });
+      var progress = card.querySelector(".journey-progress");
+      if (progress) {
+        progress.firstElementChild.textContent = "Step " + (index + 1) + " of " + steps.length;
+        progress.querySelectorAll(".journey-dots span").forEach(function (dot, i) { dot.classList.toggle("on", i === index); });
+      }
+      centre(strip);
+    });
+  });
+  function openJourneyLightbox(strip, index) {
+    var steps = [...strip.querySelectorAll("[data-journey-step]")];
+    var shots = steps.map(function (step) { var img = step.querySelector(".journey-step-shot img"); return img ? img.src : ""; });
+    if (!shots[index]) return;
+    document.querySelector(".journey-lightbox")?.remove();
+    var box = document.createElement("div");
+    box.className = "journey-lightbox";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    function render() {
+      var label = steps[index].querySelector(".journey-step-name").textContent;
+      var emotion = steps[index].querySelector(".journey-step-emotion").textContent;
+      box.innerHTML = '<div class="journey-lightbox-name"></div>' +
+        '<div class="journey-lightbox-bar"><button type="button" data-journey-prev aria-label="Previous step">‹</button><span>' + (index + 1) + " / " + steps.length + '</span><button type="button" data-journey-next aria-label="Next step">›</button><button type="button" data-journey-close aria-label="Close">×</button></div>';
+      var img = document.createElement("img");
+      img.src = shots[index];
+      img.alt = label;
+      box.insertBefore(img, box.firstChild);
+      box.querySelector(".journey-lightbox-name").textContent = label + (emotion && emotion !== "—" ? " · " + emotion : "");
+      box.querySelector("[data-journey-prev]").addEventListener("click", function () { index = Math.max(0, index - 1); render(); });
+      box.querySelector("[data-journey-next]").addEventListener("click", function () { index = Math.min(steps.length - 1, index + 1); render(); });
+      box.querySelector("[data-journey-close]").addEventListener("click", close);
+      box.querySelector("[data-journey-close]").focus();
+    }
+    function close() { box.remove(); document.removeEventListener("keydown", onKey); }
+    function onKey(event) {
+      if (event.key === "Escape") close();
+      if (event.key === "ArrowLeft") { index = Math.max(0, index - 1); render(); }
+      if (event.key === "ArrowRight") { index = Math.min(steps.length - 1, index + 1); render(); }
+    }
+    box.addEventListener("click", function (event) { if (event.target === box) close(); });
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(box);
+    render();
+  }
+  document.querySelectorAll("[data-journey-shot]").forEach(function (btn) {
+    btn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      var strip = btn.closest("[data-journey-strip]");
+      var step = btn.closest("[data-journey-step]");
+      if (strip && step) openJourneyLightbox(strip, Number(step.dataset.journeyIndex || 0));
+    });
+  });
+})();
+<\/script>
 <script>
 var DOCS = ${JSON.stringify(docs.map(d => ({ name: d.name, type: d.type || "", data: d.data || "" }))).replace(/</g, "\\u003c")};
 var FOCUS_ISSUE_ID = document.body.dataset.focusIssue || "";
@@ -3403,6 +3574,7 @@ function downloadReport() {
   if (presentBody) presentBody.classList.remove("present-open");
   var toast = root.querySelector("#copy-toast");
   if (toast) toast.remove();
+  root.querySelectorAll(".journey-lightbox").forEach(function (el) { el.remove(); });
   var html = "<!DOCTYPE html>\\n" + root.outerHTML;
   var url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
   var a = document.createElement("a");
@@ -4560,14 +4732,35 @@ function renderHistory() {
       toggleHistoryFindings(card);
     });
   });
-  el.querySelectorAll(".history-findings [data-journey-step]").forEach(btn => {
+  el.querySelectorAll(".history-findings [data-journey-select]").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const strip = btn.closest("[data-journey-strip]");
+      const step = btn.closest("[data-journey-step]");
+      const cardEl = btn.closest(".journey-card");
+      if (!strip || !step || !cardEl) return;
+      const steps = [...strip.querySelectorAll("[data-journey-step]")];
+      const index = steps.indexOf(step);
+      steps.forEach((el, i) => {
+        el.classList.toggle("on", i === index);
+        el.querySelector("[data-journey-select]")?.setAttribute("aria-pressed", String(i === index));
+      });
+      const progress = cardEl.querySelector(".journey-progress");
+      if (progress) {
+        progress.firstElementChild.textContent = "Step " + (index + 1) + " of " + steps.length;
+        progress.querySelectorAll(".journey-dots span").forEach((dot, i) => dot.classList.toggle("on", i === index));
+      }
+      centreJourneyStrip(cardEl);
+    });
+  });
+  el.querySelectorAll(".history-findings [data-journey-shot]").forEach(btn => {
     btn.addEventListener("click", e => {
       e.stopPropagation();
       const card = btn.closest(".history-card");
+      const step = btn.closest("[data-journey-step]");
       const idx = Number(card.dataset.evalIdx);
-      const steps = evaluations[idx]?.journeySteps || [];
-      const stepIndex = steps.findIndex(step => step.id === btn.dataset.journeyStep);
-      if (stepIndex >= 0) openHistoryLightbox(idx, "current", stepIndex);
+      const stepIndex = Number(step && step.dataset.journeyIndex || 0);
+      openHistoryLightbox(idx, "current", stepIndex);
     });
   });
   el.querySelectorAll("[data-history-action]").forEach(btn => {
@@ -4938,7 +5131,7 @@ updateHistoryBadge();
   }, { passive: true });
   document.addEventListener("touchend", e => {
     if (document.getElementById("lock-screen")) return;
-    if (e.target.closest("input, textarea, select, .agenda-shots, .modal-backdrop, .peek-backdrop")) return;
+    if (e.target.closest("input, textarea, select, .agenda-shots, .journey-strip, .modal-backdrop, .peek-backdrop, .lightbox")) return;
     const t = e.changedTouches[0];
     const dx = t.clientX - startX, dy = t.clientY - startY;
     if (Math.abs(dx) < 70 || Math.abs(dy) > 60) return;

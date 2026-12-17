@@ -31,10 +31,17 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   selected = []; renderSelected(); renderCriteriaSelector();
   const presetBtns = document.querySelectorAll("[data-preset]");
   if (presetBtns.length !== 2) throw new Error("preset buttons missing");
+  if (![...presetBtns].every(b => b.classList.contains("choice-card") &&
+      b.querySelector(".choice-card-desc").textContent === "4 criteria" &&
+      b.getBoundingClientRect().height >= 72)) throw new Error("preset choice cards/counts");
+  if (presetBtns[0].querySelector(".choice-card-name").textContent !== "Quick review" ||
+      presetBtns[1].querySelector(".choice-card-name").textContent !== "Service flow") throw new Error("preset card names");
   presetBtns[0].click();
   const presetIds = selected.map(x => x.id).sort().join(",");
   if (presetIds !== "error,handoff,nextstep,trust") throw new Error("quick review preset selected " + presetIds);
-  if (presetBtns[0].getAttribute("aria-pressed") !== "true") throw new Error("quick review preset not marked on");
+  if (presetBtns[0].getAttribute("aria-pressed") !== "true" ||
+      getComputedStyle(presetBtns[0]).borderColor !== "rgb(15, 118, 110)" ||
+      getComputedStyle(presetBtns[0]).backgroundColor !== "rgb(240, 253, 249)") throw new Error("quick review preset card not marked on");
   presetBtns[0].click();
   if (selected.length !== 0) throw new Error("quick review preset did not toggle off");
   // Shared criterion: both presets on, Quick review off must keep Service flow's 4.
@@ -42,6 +49,18 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   presetBtns[0].click();
   const keptIds = selected.map(x => x.id).sort().join(",");
   if (keptIds !== "handoff,stage,status,support") throw new Error("shared preset unselect kept " + keptIds);
+  localStorage.setItem("evalLoopPresets", JSON.stringify([{ name: "My preset", ids: ["nextstep"] }]));
+  renderCustomPresets();
+  const customCard = document.querySelector(".custom-preset-btn");
+  if (!customCard || !customCard.classList.contains("choice-card") ||
+      customCard.querySelector(".choice-card-name").textContent !== "My preset" ||
+      customCard.querySelector(".choice-card-desc").textContent !== "1 criterion" ||
+      !document.querySelector(".custom-preset-delete")) throw new Error("custom preset choice card");
+  customCard.click();
+  if (!selected.some(x => x.id === "nextstep") || document.querySelector(".custom-preset-btn").getAttribute("aria-pressed") !== "true") throw new Error("custom preset card tap on");
+  document.querySelector(".custom-preset-btn").click();
+  if (selected.some(x => x.id === "nextstep")) throw new Error("custom preset card tap off");
+  localStorage.removeItem("evalLoopPresets"); renderCustomPresets();
   // Approved 10: buckets, safe-load, example, since-last, chips, fields, report, edit-by-ID.
   if (resultBucket({score:"mixed",comment:"ok",recommendedFix:""}) !== "accepted") throw new Error("accepted mixed bucket");
   if (resultBucket({score:"mixed",comment:"",recommendedFix:""}) !== "decision") throw new Error("decision bucket");
@@ -354,14 +373,32 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   setScore("trust", "mixed", document.querySelector('.eval-row[data-id="trust"] button.mixed'));
   if (document.getElementById("mixed-decision-trust").classList.contains("hidden")) throw new Error("mixed chips hidden");
   if (getComputedStyle(document.getElementById("mixed-decision-trust")).display === "none") throw new Error("mixed chips not displayed");
-  mixedDecision("trust", "accept");
+  const mixedCards = [...document.querySelectorAll("#mixed-decision-trust [data-md]")];
+  if (mixedCards.length !== 2 || !mixedCards.every(b => b.classList.contains("choice-card")) ||
+      mixedCards[0].querySelector(".choice-card-name").textContent !== "Fix required" ||
+      mixedCards[0].querySelector(".choice-card-desc").textContent !== "Action" ||
+      mixedCards[1].querySelector(".choice-card-name").textContent !== "Accept" ||
+      mixedCards[1].querySelector(".choice-card-desc").textContent !== "With reason" ||
+      mixedCards.some(b => b.hasAttribute("onclick"))) throw new Error("mixed decision choice cards");
+  mixedCards[1].click();
   if (document.activeElement.id !== "comment-trust") throw new Error("accept focus");
-  mixedDecision("trust", "fix");
+  const commentTrust = document.getElementById("comment-trust");
+  commentTrust.value = "Accepted for now"; commentTrust.dispatchEvent(new Event("input", { bubbles: true }));
+  if (!mixedCards[1].classList.contains("on") || mixedCards[1].getAttribute("aria-pressed") !== "true" ||
+      getComputedStyle(mixedCards[1]).borderColor !== "rgb(15, 118, 110)" ||
+      getComputedStyle(mixedCards[1]).backgroundColor !== "rgb(240, 253, 249)") throw new Error("accept card selected state");
+  mixedCards[0].click();
   if (document.activeElement.id !== "fix-trust") throw new Error("fix focus");
+  const fixTrust = document.getElementById("fix-trust");
+  fixTrust.value = "Show the fee earlier"; fixTrust.dispatchEvent(new Event("input", { bubbles: true }));
+  if (!mixedCards[0].classList.contains("on") || mixedCards[1].classList.contains("on") ||
+      mixedCards[0].getAttribute("aria-pressed") !== "true") throw new Error("fix card selected state");
+  if ([...document.querySelectorAll('.eval-row[data-id="trust"] .score-btns button, .eval-row[data-id="trust"] .priority-btns button')]
+      .some(b => b.classList.contains("choice-card"))) throw new Error("score/priority must stay pills");
   const scoreH = [...document.querySelectorAll('.eval-row[data-id="trust"] .score-btns button')].map(b => Math.round(b.getBoundingClientRect().height));
   const priH = [...document.querySelectorAll('.eval-row[data-id="trust"] .priority-btns button')].map(b => Math.round(b.getBoundingClientRect().height));
   const mixedH = [...document.querySelectorAll("#mixed-decision-trust button")].map(b => Math.round(b.getBoundingClientRect().height));
-  if (scoreH.join(",") !== "44,44,44" || priH.join(",") !== "44,44,44" || mixedH.join(",") !== "44,44") throw new Error("score/priority/mixed heights " + scoreH + " " + priH + " " + mixedH);
+  if (scoreH.join(",") !== "44,44,44" || priH.join(",") !== "44,44,44" || mixedH.some(h => h < 72)) throw new Error("score/priority/mixed heights " + scoreH + " " + priH + " " + mixedH);
   // Edit by ID survives reorder.
   localStorage.removeItem("evalLoopDraft");
   evaluations = normalizeEvaluations([
@@ -406,7 +443,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (btnH(document.getElementById("home-new-btn")) !== 44) throw new Error("home primary height " + btnH(document.getElementById("home-new-btn")));
   showView("eval");
   const presetH = [...document.querySelectorAll("[data-preset]")].map(btnH);
-  if (presetH.join(",") !== "44,44") throw new Error("preset button heights " + presetH);
+  if (presetH.some(h => h < 72)) throw new Error("preset card heights " + presetH);
   confirmDialog = realConfirmDialog;
   const modalPromise = confirmDialog("Delete this?", "Delete", true);
   const modalH = [...document.querySelectorAll(".modal-actions button")].map(btnH);
@@ -488,7 +525,25 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
     { id: "q-dec-new", project: "DecisionNew", date: now - 2 * day, results: [res("mixed"), res("mixed")] },
     { id: "q-progress", project: "ProgressQ", date: now - 8 * day, results: [res("unscored"), res("fail", "x", "y")] }
   ]);
-  homeTileFilter = "ready"; renderHome();
+  homeTileFilter = "ready";
+  // Resume draft pins first on Home: above heading, tiles, queue and projects,
+  // sticky under the nav without covering it.
+  localStorage.setItem("evalLoopDraft", JSON.stringify({ project: "DraftProj" }));
+  renderHome();
+  const resumeEl = document.getElementById("home-resume");
+  const resumeOrder = ["home-resume", "home-stats", "home-attention", "home-list"]
+    .map(id => document.getElementById(id).getBoundingClientRect().top);
+  if (document.getElementById("view-home").firstElementChild !== resumeEl ||
+      !resumeEl.textContent.includes("Draft in progress") || !resumeEl.textContent.includes("DraftProj") ||
+      resumeOrder.some((top, i) => i && top < resumeOrder[i - 1]) ||
+      resumeEl.getBoundingClientRect().bottom > document.querySelector(".home-head").getBoundingClientRect().top)
+    throw new Error("resume draft not first on Home " + resumeOrder);
+  const resumeStyle = getComputedStyle(resumeEl);
+  if (resumeStyle.position !== "sticky" || resumeStyle.top !== "70px" || resumeStyle.zIndex !== "55" ||
+      document.querySelector(".nav").getBoundingClientRect().bottom > resumeEl.querySelector(".card").getBoundingClientRect().top)
+    throw new Error("resume draft sticky under nav " + resumeStyle.position + " " + resumeStyle.top + " " + resumeStyle.zIndex);
+  localStorage.removeItem("evalLoopDraft"); renderHome();
+  if (resumeEl.innerHTML !== "" || getComputedStyle(resumeEl).display !== "none") throw new Error("empty resume draft should hide");
   const queueTitles = () => [...document.querySelectorAll("#home-attention .attention-title")].map(t => t.textContent).join(",");
   if (queueTitles() !== "ActionOld,ActionNew,DecisionOld,DecisionNew") throw new Error("attention queue order " + queueTitles());
   if (homeTitles() !== "ReadyQ") throw new Error("queue not independent of tile filter " + homeTitles());
@@ -775,21 +830,89 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
 // Journey evaluation: actual create -> score steps -> save -> History -> report.
 // 6 steps proves many-steps layout: 5+ scroll strip, selected centred, progress.
 if (!(() => {
+  document.getElementById("lock-screen")?.remove();
   showView("eval"); clearForm(); clearDraft();
   document.getElementById("project-name").value = "Journey smoke";
-  document.getElementById("eval-type-journey").click();
+  // Screen/Journey choice cards: tap both, selected teal/mint, 44px+,
+  // icon + purpose copy, no helper sentence under the cards.
+  const screenCard = document.getElementById("eval-type-screen");
+  const journeyCard = document.getElementById("eval-type-journey");
+  const cardChecks = {
+    cards: screenCard.classList.contains("eval-type-card") && journeyCard.classList.contains("eval-type-card") &&
+      !document.querySelector(".eval-type-seg"),
+    copy: screenCard.querySelector(".eval-type-name").textContent === "Screen" &&
+      screenCard.querySelector(".eval-type-desc").textContent.includes("One screen") &&
+      screenCard.querySelector(".eval-type-desc").textContent.includes("Specific area") &&
+      journeyCard.querySelector(".eval-type-name").textContent === "Journey" &&
+      journeyCard.querySelector(".eval-type-desc").textContent.includes("Screen flow") &&
+      journeyCard.querySelector(".eval-type-desc").textContent.includes("Pain + emotion"),
+    icons: !!screenCard.querySelector(".eval-type-icon svg") && !!journeyCard.querySelector(".eval-type-icon svg"),
+    noHelper: !document.getElementById("eval-type-hint") &&
+      !document.querySelector("#view-eval .eval-section").textContent.includes("focus on a specific area."),
+    size: screenCard.getBoundingClientRect().height >= 44 && journeyCard.getBoundingClientRect().height >= 44,
+    initial: evalType === "screen" && screenCard.classList.contains("on") &&
+      screenCard.getAttribute("aria-pressed") === "true" && journeyCard.getAttribute("aria-pressed") === "false" &&
+      getComputedStyle(screenCard).borderColor === "rgb(15, 118, 110)" &&
+      getComputedStyle(screenCard).backgroundColor === "rgb(240, 253, 249)"
+  };
+  journeyCard.click();
+  cardChecks.journeyTap = evalType === "journey" && journeyCard.classList.contains("on") &&
+    !screenCard.classList.contains("on") && journeyCard.getAttribute("aria-pressed") === "true" &&
+    getComputedStyle(journeyCard).borderColor === "rgb(15, 118, 110)" &&
+    getComputedStyle(journeyCard).backgroundColor === "rgb(240, 253, 249)";
+  screenCard.click();
+  cardChecks.screenTap = evalType === "screen" && screenCard.classList.contains("on") &&
+    !journeyCard.classList.contains("on") && screenCard.getAttribute("aria-pressed") === "true";
+  if (Object.values(cardChecks).some(v => !v)) throw new Error("eval type choice cards " + JSON.stringify(cardChecks));
+  journeyCard.click();
   const svg = label => "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='200' height='360'><rect width='200' height='360' fill='#F0FDF9'/><text x='20' y='180' font-size='24'>" + label + "</text></svg>");
   const names = ["Start","Details","Verify","Review","Pay","Done"];
   names.forEach((name, i) => { currentScreenshots.push(svg(name)); currentNames.push(name); });
   ensureJourneySteps(); renderScreenshotPreviews();
   selected = []; document.querySelectorAll("[data-preset]")[0].click();
   startScoring(true);
-  return evalType === "journey" && journeySteps.length === 6 &&
-    document.querySelectorAll("#scoring-area [data-journey-step]").length === 6 &&
-    !document.querySelector("#journey-strip-wrap [data-journey-strip]") &&
-    document.querySelectorAll("#view-eval [data-journey-strip]").length === 1 &&
-    document.getElementById("screenshot-preview").classList.contains("journey-compact") &&
-    getComputedStyle(document.getElementById("screenshot-preview")).overflowX === "auto";
+  const stripSteps = [...document.querySelectorAll("#scoring-area [data-journey-step]")];
+  const labels = stripSteps.map(el => el.querySelector(".journey-step-name").textContent);
+  const firstImg = stripSteps[0].querySelector(".journey-step-shot img");
+  const firstShot = stripSteps[0].querySelector("[data-journey-shot]");
+  const firstSelect = stripSteps[0].querySelector("[data-journey-select]");
+  document.documentElement.style.scrollBehavior = "auto";
+  window.scrollTo(0, firstShot.getBoundingClientRect().top + scrollY - 200);
+  const shotRect = firstShot.getBoundingClientRect();
+  const imgRect = firstImg.getBoundingClientRect();
+  const hitShot = document.elementFromPoint(imgRect.left + imgRect.width / 2, Math.min(imgRect.top + 12, imgRect.bottom - 2));
+  const selectRect = firstSelect.getBoundingClientRect();
+  const hitSelect = document.elementFromPoint(selectRect.left + selectRect.width / 2, selectRect.top + 10);
+  const defaultStrip = journeyStripHTML(
+    [{ id: "d1", name: "Step 1", emotion: "Calm" }, { id: "d2", name: "Verify", emotion: "Anxious" }],
+    currentScreenshots.slice(0, 2), "d1", {});
+  const defaultDoc = new DOMParser().parseFromString(defaultStrip, "text/html");
+  const defaultLabels = [...defaultDoc.querySelectorAll(".journey-step-name")].map(el => el.textContent);
+  const defaultEmotions = [...defaultDoc.querySelectorAll(".journey-step-emotion")].map(el => el.textContent);
+  const checks = {
+    type: evalType === "journey" && journeySteps.length === 6 && stripSteps.length === 6,
+    labels: labels.join("|") === names.join("|"),
+    defaultLabels: defaultLabels.join("|") === "Step 1|Verify",
+    defaultEmotions: defaultEmotions.join("|") === "😌 Calm|😰 Anxious",
+    noRedundant: !defaultStrip.includes("1 Step 1") && !defaultStrip.includes("2 Verify"),
+    contain: getComputedStyle(firstImg).objectFit === "contain",
+    top: getComputedStyle(firstImg).objectPosition === "50% 0%",
+    pointer: getComputedStyle(firstImg).pointerEvents === "none",
+    aspect: Math.abs((shotRect.width / shotRect.height) - (4 / 5)) < 0.03,
+    zoom: !!firstShot.querySelector(".journey-step-zoom"),
+    hint: document.querySelector("#scoring-area .journey-card-hint").textContent.includes("Tap image to enlarge") &&
+      document.querySelector("#scoring-area .journey-card-hint").textContent.includes("tap label to select"),
+    hitShot: hitShot === firstShot,
+    hitSelect: hitSelect === firstSelect,
+    oneStrip: !document.querySelector("#journey-strip-wrap [data-journey-strip]") &&
+      document.querySelectorAll("#view-eval [data-journey-strip]").length === 1,
+    compact: document.getElementById("screenshot-preview").classList.contains("journey-compact") &&
+      getComputedStyle(document.getElementById("screenshot-preview")).overflowX === "auto"
+  };
+  if (Object.values(checks).some(v => !v)) throw new Error("journey create checks " + JSON.stringify(checks) +
+    " hitShot=" + (hitShot && hitShot.className) + " hitSelect=" + (hitSelect && hitSelect.className) +
+    " rect=" + JSON.stringify([imgRect.left, imgRect.top, imgRect.width, imgRect.height, innerWidth, innerHeight, scrollY]));
+  return true;
 })()) throw new Error("journey create: one primary strip in scoring, compact upload row");
 if (!(() => {
   // Screenshot remove × must stay circular on every upload thumb
@@ -824,7 +947,17 @@ if (!(() => {
   return fit.includes("journey-strip fit");
 })()) throw new Error("journey layout: 4 or fewer fit strip");
 if (!(() => {
-  document.querySelectorAll("#scoring-area [data-journey-step]")[2].click();
+  document.querySelectorAll("#scoring-area [data-journey-select]")[2].click();
+  const emotionEls = [...document.querySelectorAll("[data-emotion]")];
+  const emotionButtons = emotionEls.map(el => el.textContent);
+  if (emotionButtons.join("|") !== "😌 Calm|😕 Confused|😰 Anxious|😖 Frustrated|😊 Delighted") throw new Error("journey emotion selector emoji " + emotionButtons);
+  if (!emotionEls.every(el => el.classList.contains("choice-card") && el.classList.contains("emotion-card") &&
+      el.getBoundingClientRect().height >= 56)) throw new Error("emotion choice cards");
+  document.querySelector('[data-emotion="Frustrated"]').click();
+  const frustratedCard = document.querySelector('[data-emotion="Frustrated"]');
+  if (!frustratedCard.classList.contains("on") || frustratedCard.getAttribute("aria-pressed") !== "true" ||
+      getComputedStyle(frustratedCard).borderColor !== "rgb(15, 118, 110)" ||
+      getComputedStyle(frustratedCard).backgroundColor !== "rgb(240, 253, 249)") throw new Error("emotion card selected state");
   document.querySelector('[data-emotion="Anxious"]').click();
   const es = document.getElementById("step-event-start");
   es.value = "verify_start"; es.dispatchEvent(new Event("input", { bubbles: true }));
@@ -838,7 +971,9 @@ if (!(() => {
   return activeJourneyStepId === journeySteps[2].id &&
     document.querySelector("#scoring-area .journey-progress").textContent.includes("Step 3 of 6") &&
     steps.every(el => el.querySelector(".journey-step-emotion")) &&
-    steps[2].querySelector(".journey-step-emotion").textContent === "Anxious" &&
+    steps[2].querySelector(".journey-step-emotion").textContent === "😰 Anxious" &&
+    steps[2].querySelector(".journey-step-name").textContent === "Verify" &&
+    steps.every(el => el.querySelector("[data-journey-shot]") && el.querySelector("[data-journey-select]")) &&
     steps[0].querySelector(".journey-step-emotion").textContent === "—" &&
     neighbourVisible(1) && neighbourVisible(3) &&
     journeySteps[2].emotion === "Anxious" && journeySteps[2].eventStart === "verify_start" && journeySteps[2].eventComplete === "verify_complete" &&
@@ -848,6 +983,21 @@ if (!(() => {
     !document.getElementById("scoring-area").textContent.toLowerCase().includes("funnel") &&
     steps.every(el => { const r = el.getBoundingClientRect(); return (r.left >= stripRect.left - 1 && r.right <= stripRect.right + 1) || r.right <= stripRect.left + 1 || r.left >= stripRect.right - 1; });
 })()) throw new Error("journey tap step: whole steps, no clipped labels, progress, emotion");
+if (!(() => {
+  const before = activeJourneyStepId;
+  const shotBtn = document.querySelectorAll("#scoring-area [data-journey-shot]")[1];
+  document.documentElement.style.scrollBehavior = "auto";
+  window.scrollTo(0, shotBtn.getBoundingClientRect().top + scrollY - 200);
+  const img = shotBtn.querySelector("img");
+  const r = img.getBoundingClientRect();
+  const hit = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + 12, r.bottom - 2));
+  if (hit !== shotBtn) return false;
+  hit.click();
+  const opened = !!document.querySelector(".lightbox .pin-wrap img") && activeJourneyStepId === before &&
+    document.querySelector("#scoring-area .journey-progress").textContent.includes("Step 3 of 6");
+  closeLightbox();
+  return opened && !document.querySelector(".lightbox");
+})()) throw new Error("journey image tap opens lightbox without changing selected step");
 if (!(() => {
   const row = document.querySelector("#scoring-area .eval-row");
   row.querySelector("button.fail").click();
@@ -883,11 +1033,22 @@ if (!(() => {
     .find(c => c.textContent.includes("Journey smoke"));
   card.querySelector('.history-expand-btn').click();
   const strip = card.querySelector(".history-findings [data-journey-strip]");
+  const initialOn = strip.querySelector(".journey-step.on").dataset.journeyStep ===
+    evaluations.find(x => x.project === "Journey smoke").journeySteps[2].id;
+  strip.querySelectorAll("[data-journey-select]")[4].click();
+  const labelSelected = strip.querySelector(".journey-step.on").dataset.journeyStep ===
+      evaluations.find(x => x.project === "Journey smoke").journeySteps[4].id &&
+    card.querySelector(".journey-progress").textContent.includes("Step 5 of 6") &&
+    !document.querySelector(".lightbox");
+  strip.querySelectorAll("[data-journey-shot]")[1].click();
+  const imageOpened = !!document.querySelector(".lightbox .pin-wrap img") &&
+    strip.querySelector(".journey-step.on").dataset.journeyStep ===
+      evaluations.find(x => x.project === "Journey smoke").journeySteps[4].id;
+  closeLightbox();
   return card.textContent.includes("Journey") && strip &&
-    strip.classList.contains("scroll") &&
-    strip.querySelector(".journey-step.on").dataset.journeyStep === evaluations.find(x => x.project === "Journey smoke").journeySteps[2].id &&
+    strip.classList.contains("scroll") && initialOn && labelSelected && imageOpened &&
     card.querySelector(".history-findings").textContent.includes("Verify") &&
-    card.querySelector(".history-findings").textContent.includes("Anxious");
+    card.querySelector(".history-findings").textContent.includes("😰 Anxious");
 })()) throw new Error("journey History: badge + gradient scroll strip in paper expand");
 if (!(() => {
   const idx = evaluations.findIndex(x => x.project === "Journey smoke");
@@ -897,15 +1058,44 @@ if (!(() => {
   const on = doc.querySelector(".journey-strip .journey-step.on");
   const emotions = [...doc.querySelectorAll(".journey-step-emotion")].map(el => el.textContent);
   return html.includes("journey-strip scroll") && html.includes("Verify") &&
-    html.includes("Anxious") && html.includes("Triggers: verify_start → verify_complete") && html.includes("Whole journey") &&
+    html.includes("😰 Anxious") && html.includes("Triggers: verify_start → verify_complete") && html.includes("Whole journey") &&
     !html.toLowerCase().includes("funnel") &&
-    html.includes("Step 3 / 6") && html.includes("No issues on this step") &&
-    on && on.textContent.includes("3 Verify") &&
+    html.includes("Step 3 / 6 · 😰 Anxious") && html.includes("No issues on this step") &&
+    on && on.querySelector(".journey-step-name").textContent === "Verify" &&
+    !html.includes(">3 Verify<") &&
+    html.includes("object-fit: contain; object-position: center top") &&
+    html.includes("aspect-ratio: 4 / 5") &&
+    html.includes("Tap image to enlarge · tap label to select") &&
     doc.querySelector(".journey-progress").textContent.includes("Step 3 of 6") &&
-    emotions.length === 6 && emotions[2] === "Anxious" && emotions[0] === "—" &&
+    emotions.length === 6 && emotions[2] === "😰 Anxious" && emotions[0] === "—" &&
     html.includes("linear-gradient(135deg, #5EEAD4") &&
     html.includes(".top-issue .pill { justify-content: center; width: 68px; height: 28px; min-height: 28px; margin-top: -2px;");
 })()) throw new Error("journey report: Verdict strip, grouped issues, Present walks steps");
+if (!await (async () => {
+  const idx = evaluations.findIndex(x => x.project === "Journey smoke");
+  let html = ""; openHtmlDocument = h => { html = h; };
+  generateReportFromHistory(idx);
+  const frame = document.createElement("iframe");
+  frame.style.cssText = "width:390px;height:760px;border:0;";
+  document.body.appendChild(frame);
+  await new Promise(resolve => { frame.onload = resolve; frame.srcdoc = html; });
+  const rdoc = frame.contentDocument;
+  const strip = rdoc.querySelector("[data-journey-strip]");
+  const before = strip.querySelector(".journey-step.on").dataset.journeyStep;
+  strip.querySelectorAll("[data-journey-select]")[4].click();
+  const labelSelected = strip.querySelector(".journey-step.on").dataset.journeyStep !== before &&
+    rdoc.querySelector(".journey-progress").textContent.includes("Step 5 of 6") &&
+    !rdoc.querySelector(".journey-lightbox");
+  const selected = strip.querySelector(".journey-step.on").dataset.journeyStep;
+  strip.querySelectorAll("[data-journey-shot]")[1].click();
+  const lightbox = rdoc.querySelector(".journey-lightbox");
+  const imageOpened = !!lightbox && !!lightbox.querySelector("img") &&
+    strip.querySelector(".journey-step.on").dataset.journeyStep === selected;
+  if (lightbox) lightbox.querySelector("[data-journey-close]").click();
+  const closed = !rdoc.querySelector(".journey-lightbox");
+  frame.remove();
+  return labelSelected && imageOpened && closed;
+})()) throw new Error("journey report label selects, image opens lightbox");
 if (!(() => {
   const idx = evaluations.findIndex(x => x.project === "Journey smoke");
   editEvaluation(idx);

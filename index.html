@@ -236,6 +236,16 @@
 </style>
 </head>
 <body>
+<div id="lock-screen" style="position:fixed;inset:0;background:#0B1F3A;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:white;border-radius:16px;padding:28px;max-width:340px;width:100%;text-align:center;">
+    <div style="font-size:36px;">🔒</div>
+    <h2 style="margin:8px 0 4px;">Design Eval</h2>
+    <p class="muted" id="lock-msg" style="margin-top:0;">Enter passcode</p>
+    <input type="password" id="lock-input" inputmode="numeric" autocomplete="off" placeholder="Passcode" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;text-align:center;font-size:18px;letter-spacing:4px;margin-bottom:12px;">
+    <button class="primary" id="lock-btn" style="width:100%;">Unlock</button>
+    <p class="muted" id="lock-error" style="color:#DC2626;font-size:13px;min-height:18px;"></p>
+  </div>
+</div>
 <header>
   <div class="brand">
     <div class="logo">👥</div>
@@ -2379,6 +2389,32 @@ showView("home");
   updateStartBar();
 })();
 updateHistoryBadge();
+// Passcode gate (deterrent; hash in localStorage, unlock per session)
+(async function () {
+  const screen = document.getElementById("lock-screen");
+  const input = document.getElementById("lock-input");
+  const msg = document.getElementById("lock-msg");
+  const err = document.getElementById("lock-error");
+  if (sessionStorage.getItem("evalLoopUnlocked") === "1") { screen.remove(); return; }
+  const stored = localStorage.getItem("evalLoopPasscode");
+  if (!stored) msg.textContent = "Set a passcode for this device";
+  const hash = async v => {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  };
+  const unlock = async () => {
+    const v = input.value.trim();
+    if (v.length < 4) { err.textContent = "At least 4 characters"; return; }
+    const h = await hash(v);
+    if (!stored) { localStorage.setItem("evalLoopPasscode", h); }
+    else if (h !== stored) { err.textContent = "Wrong passcode"; input.value = ""; return; }
+    sessionStorage.setItem("evalLoopUnlocked", "1");
+    screen.remove();
+  };
+  document.getElementById("lock-btn").addEventListener("click", unlock);
+  input.addEventListener("keydown", e => { if (e.key === "Enter") unlock(); });
+  input.focus();
+})();
 </script>
 </body>
 </html>

@@ -266,8 +266,9 @@
 
   <div id="view-home">
     <div class="home-head"><h2>Recent evaluations</h2><button type="button" class="text-link" id="home-view-all" onclick="historyProjectFilter = ''; showView('history');">View all ›</button></div><div id="home-stats"></div>
+    <div id="home-resume"></div>
     <div id="home-list"></div>
-    <button id="home-new-btn" class="primary" onclick="showView('eval')">+ New Evaluation</button>
+    <button id="home-new-btn" class="primary" onclick="startBlankEvaluation()">+ Start blank evaluation</button>
   </div>
 
   <div id="view-library" class="hidden">
@@ -279,7 +280,8 @@
   </div>
 
   <div id="view-eval" class="hidden">
-    <h2 style="margin-bottom:2px;">New Evaluation</h2>
+    <h2 id="eval-title" style="margin-bottom:2px;">New Evaluation</h2>
+    <div id="eval-state-banner" class="hidden" style="background:#FFFBEB;border:1px solid #F59E0B;border-radius:10px;padding:10px 12px;margin:10px 0;display:flex;justify-content:space-between;gap:12px;align-items:center;"><span id="eval-state-text"></span><button type="button" class="text-link" onclick="cancelEdit()">Cancel edit</button></div>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
       <div class="muted" id="draft-status" style="font-size:12px;"></div>
       <button type="button" id="discard-draft" class="text-link" style="color:#DC2626;">Discard draft</button>
@@ -291,13 +293,13 @@
       <input type="text" id="project-name" list="project-names" placeholder="e.g. Transit App – Disruption Flow" oninput="updateStartBar(); saveDraftSoon(); document.getElementById('recommendation').placeholder = this.value.trim() ? 'What should be done next for ' + this.value.trim() + '?' : 'What should be done next?';">
         <datalist id="project-names"></datalist>
       <label class="field-label-main" for="project-notes">Notes</label>
-      <textarea id="project-notes" rows="2" placeholder="What are we reviewing?"></textarea>
+      <textarea id="project-notes" rows="2" placeholder="What are we reviewing?" oninput="saveDraftSoon()"></textarea>
       <div class="optional-group">
         <div class="optional-divider">Optional</div>
         <label class="field-label-main" for="recommendation">UX Team Recommendation</label>
-        <textarea id="recommendation" rows="3" placeholder="What should be done next?"></textarea>
+        <textarea id="recommendation" rows="3" placeholder="What should be done next?" oninput="saveDraftSoon()"></textarea>
         <label class="field-label-main" for="next-review">Next review</label>
-        <input type="date" id="next-review">
+        <input type="date" id="next-review" onchange="saveDraftSoon()">
       </div>
     </section>
 
@@ -359,8 +361,8 @@
     <div style="display:flex; justify-content:space-between; align-items:baseline;">
       <h2>History</h2>
       <div style="display:flex; gap:16px;">
-        <button class="text-link" onclick="exportData()">Export</button>
-        <button class="text-link" onclick="document.getElementById('import-file').click()">Import</button>
+        <button class="text-link" onclick="exportData()">Back up</button>
+        <button class="text-link" onclick="document.getElementById('import-file').click()">Import / restore</button>
         <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
       </div>
     </div>
@@ -523,6 +525,59 @@ function showToast(message) {
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 3200);
 }
+function persist(key, value) {
+  try { localStorage.setItem(key, value); return true; }
+  catch (e) { showToast("Storage full — export a backup or remove screenshots/documents, then try again."); return false; }
+}
+function persistEvaluations() { return persist("evalLoop", JSON.stringify(evaluations)); }
+function evaluationKey(e) {
+  return e.id || [e.date || "", e.project || "", (e.results || []).length].join("|");
+}
+function ensureEvaluationId(e) {
+  if (!e.id) e.id = "eval-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+  return e;
+}
+function storedDraft() {
+  try { return JSON.parse(localStorage.getItem("evalLoopDraft") || "null"); } catch (e) { return null; }
+}
+function draftHasContent(d) {
+  return !!(d && (d.project || d.notes || d.recommendation || d.nextReview ||
+    (d.selected || []).length || (d.screenshots || []).length ||
+    (d.proposed || []).length || (d.supportingDocs || []).length));
+}
+function updateEvalState() {
+  const banner = document.getElementById("eval-state-banner");
+  const title = document.getElementById("eval-title");
+  const editing = window._editingIndex !== undefined;
+  if (title) title.textContent = editing ? "Edit Evaluation" : "New Evaluation";
+  if (banner) {
+    banner.classList.toggle("hidden", !editing);
+    banner.style.display = editing ? "flex" : "none";
+    const text = document.getElementById("eval-state-text");
+    if (text && editing) {
+      const name = document.getElementById("project-name").value.trim() || "this evaluation";
+      text.textContent = "Editing " + name + " — your separate draft is kept safe and will not be overwritten.";
+    }
+  }
+  const discard = document.getElementById("discard-draft");
+  if (discard) discard.textContent = editing ? "Cancel edit" : "Discard draft";
+}
+function choiceDialog(message, choices) {
+  return new Promise(resolve => {
+    const wrap = document.createElement("div");
+    wrap.className = "modal-backdrop";
+    wrap.innerHTML = `<div class="modal" role="alertdialog" aria-modal="true">
+      <p>${escapeHTML(message)}</p>
+      <div class="modal-actions">
+        ${choices.map(c => `<button class="${c.danger ? "danger" : c.primary ? "primary" : "secondary"}" data-choice="${escapeHTML(c.value)}">${escapeHTML(c.label)}</button>`).join("")}
+      </div></div>`;
+    document.body.appendChild(wrap);
+    wrap.addEventListener("click", e => {
+      const v = e.target.dataset && e.target.dataset.choice;
+      if (v || e.target === wrap) { wrap.remove(); resolve(v || null); }
+    });
+  });
+}
 function confirmDialog(message, okLabel = "Confirm", danger = false) {
   return new Promise(resolve => {
     const wrap = document.createElement("div");
@@ -604,19 +659,23 @@ function collectDraft() {
   };
 }
 function saveDraftSoon() {
+  // Editing a saved evaluation must never overwrite the separate draft.
+  if (window._editingIndex !== undefined) return;
   clearTimeout(draftTimer);
   draftTimer = setTimeout(() => {
-    try {
-      const d = collectDraft();
-      if (!d.project && !d.selected.length && !d.notes) { localStorage.removeItem("evalLoopDraft"); return; }
-      localStorage.setItem("evalLoopDraft", JSON.stringify(d));
-      const ds = document.getElementById("draft-status");
+    const d = collectDraft();
+    const ds = document.getElementById("draft-status");
+    if (!draftHasContent(d)) { localStorage.removeItem("evalLoopDraft"); if (ds) ds.textContent = ""; return; }
+    if (persist("evalLoopDraft", JSON.stringify(d))) {
       if (ds) ds.textContent = "Draft saved " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    } catch (e) { /* storage full: draft simply not saved */ }
+    } else if (ds) {
+      ds.textContent = "Draft NOT saved — storage full. Export a backup or remove screenshots/documents.";
+    }
   }, 400);
 }
 function clearDraft() { localStorage.removeItem("evalLoopDraft"); }
 async function discardDraft() {
+  if (window._editingIndex !== undefined) { cancelEdit(); return; }
   if (!await confirmDialog("Discard this draft? This cannot be undone.", "Discard", true)) return;
   clearDraft(); clearForm();
   const ds = document.getElementById("draft-status"); if (ds) ds.textContent = "";
@@ -624,9 +683,8 @@ async function discardDraft() {
 }
 document.getElementById("discard-draft").addEventListener("click", discardDraft);
 function restoreDraft() {
-  let d = null;
-  try { d = JSON.parse(localStorage.getItem("evalLoopDraft") || "null"); } catch (e) {}
-  if (!d || (!d.project && !(d.selected || []).length)) return false;
+  const d = storedDraft();
+  if (!draftHasContent(d)) return false;
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
   set("project-name", d.project); set("project-notes", d.notes);
   set("recommendation", d.recommendation); set("next-review", d.nextReview);
@@ -635,7 +693,7 @@ function restoreDraft() {
   currentScreenshots = d.screenshots || []; proposedScreenshots = d.proposed || []; currentNames = d.currentNames || []; proposedNames = d.proposedNames || [];
   renderSelected(); renderCriteriaSelector(); renderDocsList();
   window._draftFields = d.fields || {};
-  if (d.scoringStarted && selected.length && d.project) {
+  if (d.scoringStarted && selected.length) {
     startScoring(true);
     Object.entries(d.fields || {}).forEach(([id, f]) => {
       set("comment-" + id, f.comment); set("fix-" + id, f.fix); set("research-" + id, f.research);
@@ -687,6 +745,33 @@ function clearForm() {
   document.getElementById("start-bar").classList.remove("hidden");
   renderSelected();
   renderCriteriaSelector();
+  updateEvalState();
+}
+async function startBlankEvaluation() {
+  const editing = window._editingIndex !== undefined;
+  if (editing || draftHasContent(storedDraft())) {
+    const ok = await confirmDialog(
+      editing ? "Start a blank evaluation? Your unsaved edits will be discarded. Your separate draft is kept."
+              : "Start a blank evaluation? Your saved draft will be discarded.",
+      "Start blank", true);
+    if (!ok) return;
+    if (!editing) clearDraft();
+  }
+  clearForm();
+  window._draftRestored = true;
+  const ds = document.getElementById("draft-status"); if (ds) ds.textContent = "";
+  showView("eval");
+  showToast("Blank evaluation started");
+}
+function resumeDraft() { showView("eval"); }
+function cancelEdit() {
+  window._editingIndex = undefined;
+  clearForm();
+  window._draftRestored = true;
+  if (!restoreDraft()) clearForm();
+  updateEvalState();
+  showView("history");
+  showToast("Edit cancelled — saved evaluation unchanged");
 }
 
 function toggleCriteriaSelector() {
@@ -1038,6 +1123,7 @@ function showView(name) {
   if (name === "eval") {
     renderSelected();
     renderCriteriaSelector();
+    updateEvalState();
   }
 }
 
@@ -1419,6 +1505,9 @@ function generateAgenda(scroll = true) {
     researchNote: document.getElementById("research-" + c.id)?.value || "",
     recommendedFix: document.getElementById("fix-" + c.id)?.value || ""
   }));
+  const unscored = results.filter(r => r.score === "unscored");
+  const missingFix = results.filter(r => (r.score === "fail" || r.score === "mixed") && !(r.recommendedFix || "").trim());
+  window._incomplete = { unscored: unscored.length, missingFix: missingFix.length };
   const prRank = { high: 0, med: 1, low: 2 };
   const agenda = results.filter(r => r.score === "fail" || r.score === "mixed")
     .sort((a, b) => (prRank[a.priority] - prRank[b.priority]) || ((a.score === "fail" ? 0 : 1) - (b.score === "fail" ? 0 : 1)));
@@ -1435,6 +1524,7 @@ function generateAgenda(scroll = true) {
       ${proposedScreenshots.map((src, i) => `<figure onclick="openLightbox('proposed', ${i})"><img src="${escapeHTML(src)}" alt="${escapeHTML(proposedNames[i] || "Proposed design")}">${proposedNames[i] ? `<figcaption>${escapeHTML(proposedNames[i])}</figcaption>` : ""}</figure>`).join("")}
     </div>` : ""}
     ${suggestions.length ? `<div class="agenda-suggestions">${suggestions.map(s => escapeHTML(s)).join(" ")}</div>` : ""}
+    ${(unscored.length || missingFix.length) ? `<div class="agenda-suggestions" style="background:#FFFBEB;border-color:#F59E0B;color:#92400E;"><b>Not finished yet:</b> ${[unscored.length ? unscored.length + " unscored" : "", missingFix.length ? missingFix.length + " Fail/Mixed without a recommended fix" : ""].filter(Boolean).join(" · ")}. You can save as incomplete, but this is not a completed evaluation.</div>` : ""}
     ${agenda.length ? agenda.map(item => `
       <div class="agenda-item ${escapeHTML(item.score)}">
         <div class="agenda-item-title">${escapeHTML(item.title)}</div>
@@ -1447,8 +1537,8 @@ function generateAgenda(scroll = true) {
       </div>
     `).join("") : `<div class="agenda-empty">
       <div class="agenda-empty-icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
-      <h4>All criteria pass</h4>
-      <p>No fails or mixed scores to discuss.</p>
+      <h4>${unscored.length ? "Not finished scoring yet" : "All criteria pass"}</h4>
+      <p>${unscored.length ? unscored.length + " criteria still need a score. They will not appear in the agenda until you score them." : "No fails or mixed scores to discuss."}</p>
     </div>`}
     ${results.filter(r => r.score === "pass" && (r.comment || "").trim()).length ? `
     <h3 style="margin-top:20px;">For consideration</h3>
@@ -1460,8 +1550,8 @@ function generateAgenda(scroll = true) {
         <div class="agenda-fixbox"><div class="agenda-fixbox-label">Comment</div>${escapeHTML(item.comment)}</div>
       </div>`).join("")}` : ""}
     <div class="agenda-actions">
-      <button class="primary" onclick="saveEvaluation()">Save</button>
-      <button class="secondary" onclick="generateReport()">Report</button>
+      <button class="primary" onclick="saveEvaluation()">Save evaluation</button>
+      <button class="secondary" onclick="generateReport()">Preview report (unsaved)</button>
     </div>
   `;
   if (scroll) area.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1484,15 +1574,25 @@ async function saveEvaluation() {
   // The agenda snapshot goes stale as soon as scores or notes change. Read the form again.
   generateAgenda(false);
   if (!window._pendingEval) return;
-  if (window._editingIndex !== undefined) {
-    if (!await confirmDialog("Update this existing evaluation?", "Update")) return;
-    evaluations[window._editingIndex] = window._pendingEval;
-    delete window._editingIndex;
-  } else {
-    evaluations.unshift(window._pendingEval);
+  const inc = window._incomplete || { unscored: 0, missingFix: 0 };
+  if (inc.unscored || inc.missingFix) {
+    const parts = [inc.unscored ? inc.unscored + " unscored" : "", inc.missingFix ? inc.missingFix + " Fail/Mixed without a fix" : ""].filter(Boolean).join(", ");
+    if (!await confirmDialog("Save as incomplete? " + parts + ".", "Save incomplete")) return;
   }
-  localStorage.setItem("evalLoop", JSON.stringify(evaluations));
-  clearDraft();
+  const wasEditing = window._editingIndex !== undefined;
+  if (wasEditing) {
+    if (!await confirmDialog("Update this existing evaluation?", "Update")) return;
+    window._pendingEval.id = evaluations[window._editingIndex].id;
+  }
+  ensureEvaluationId(window._pendingEval);
+  const before = evaluations.slice();
+  if (wasEditing) evaluations[window._editingIndex] = window._pendingEval;
+  else evaluations.unshift(window._pendingEval);
+  if (!persistEvaluations()) { evaluations = before; return; }
+  delete window._editingIndex;
+  if (!wasEditing) clearDraft();
+  updateEvalState();
+  showToast(wasEditing ? "Evaluation updated" : "Evaluation saved");
   window._draftRestored = true;
   updateHistoryBadge();
   selected = [];
@@ -1517,7 +1617,7 @@ async function saveEvaluation() {
 
 function deleteEvaluation(idx) {
   const removed = evaluations.splice(idx, 1)[0];
-  localStorage.setItem("evalLoop", JSON.stringify(evaluations));
+  persistEvaluations();
   updateHistoryBadge(); renderHistory();
   document.querySelectorAll(".toast").forEach(t => t.remove());
   const t = document.createElement("div"); t.className = "toast";
@@ -1526,7 +1626,7 @@ function deleteEvaluation(idx) {
   undo.textContent = "Undo"; undo.style.cssText = "background:none;border:none;color:#5EEAD4;font-weight:700;cursor:pointer;font-size:14px;";
   undo.addEventListener("click", () => {
     evaluations.splice(idx, 0, removed);
-    localStorage.setItem("evalLoop", JSON.stringify(evaluations));
+    persistEvaluations();
     updateHistoryBadge(); renderHistory(); t.remove();
   });
   t.appendChild(undo); document.body.appendChild(t);
@@ -1538,13 +1638,17 @@ function duplicateEvaluation(idx) {
   copy.results = (copy.results || []).map(r => ({ ...r, score: "", comment: "", researchNote: "", recommendedFix: "" }));
   copy.agenda = [];
   evaluations.unshift(copy);
-  localStorage.setItem("evalLoop", JSON.stringify(evaluations));
+  persistEvaluations();
   updateHistoryBadge(); renderHistory();
   showToast("Duplicated — scores cleared for repeat review");
 }
 
-function editEvaluation(idx) {
+async function editEvaluation(idx) {
   const e = evaluations[idx];
+  if (draftHasContent(storedDraft()) && window._editingIndex === undefined) {
+    const ok = await confirmDialog("Edit this saved evaluation? Your current draft is kept separate and will not be overwritten.", "Edit evaluation");
+    if (!ok) return;
+  }
   document.getElementById("project-name").value = (e.project && e.project !== "Untitled") ? e.project : "";
   document.getElementById("project-notes").value = e.notes || "";
   document.getElementById("recommendation").value = e.recommendation || "";
@@ -1564,6 +1668,7 @@ function editEvaluation(idx) {
   });
   window._editingIndex = idx;
   showView("eval");
+  updateEvalState();
   renderSelected();
   // Pre-fill scoring area if we already have scores
   if (Object.keys(currentScores).length) {
@@ -2132,6 +2237,13 @@ function groupEvaluations() {
   return list;
 }
 function renderHome() {
+  const resumeEl = document.getElementById("home-resume");
+  if (resumeEl) {
+    const d = storedDraft();
+    resumeEl.innerHTML = draftHasContent(d)
+      ? `<div class="card" style="border-color:#F59E0B;background:#FFFBEB;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;"><div><b>Draft in progress</b><div class="muted">${escapeHTML(d.project || "Untitled evaluation")} — saved in this browser</div></div><button class="primary" onclick="resumeDraft()">Resume draft</button></div>`
+      : "";
+  }
   const el = document.getElementById("home-list");
   const newBtn = document.getElementById("home-new-btn");
   const statsEl = document.getElementById("home-stats");
@@ -2166,7 +2278,7 @@ function renderHome() {
       </svg>
       <h3>No evaluations yet</h3>
       <p>Score a flow against the criteria library, flag what fails, and turn it into a report.</p>
-      <button class="primary" onclick="showView('eval')">+ New Evaluation</button>
+      <button class="primary" onclick="startBlankEvaluation()">+ Start blank evaluation</button>
     </div>`;
     return;
   }
@@ -2353,22 +2465,43 @@ function exportData() {
 
 function importData(event) {
   const file = event.target.files[0];
+  event.target.value = "";
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = e => {
-    try {
-      const imported = JSON.parse(e.target.result);
-      if (Array.isArray(imported)) {
-        evaluations = imported;
-        localStorage.setItem("evalLoop", JSON.stringify(evaluations));
-        updateHistoryBadge();
-        renderHistory();
-        showToast("Imported successfully");
-      }
-    } catch { showToast("Invalid file"); }
+  reader.onload = async e => {
+    let imported;
+    try { imported = JSON.parse(e.target.result); }
+    catch { showToast("That file is not a Design Eval backup. Choose the JSON file you exported earlier."); return; }
+    if (!Array.isArray(imported)) { showToast("That file is not a Design Eval backup. Choose the JSON file you exported earlier."); return; }
+    const valid = imported.filter(x => x && typeof x === "object" && Array.isArray(x.results));
+    const invalid = imported.length - valid.length;
+    if (!valid.length) { showToast("No evaluations found in that file. Nothing was changed."); return; }
+    valid.forEach(ensureEvaluationId);
+    const existingKeys = new Set(evaluations.map(evaluationKey));
+    const fresh = valid.filter(x => !existingKeys.has(evaluationKey(x)));
+    const duplicates = valid.length - fresh.length;
+    const choice = await choiceDialog(
+      "Import " + valid.length + " evaluations" + (invalid ? " (" + invalid + " invalid skipped)" : "") +
+      "? Merge adds " + fresh.length + " new and skips " + duplicates + " duplicates, keeping your " +
+      evaluations.length + " saved. Replace removes your " + evaluations.length +
+      " saved evaluations. A backup of your current evaluations downloads first either way.",
+      [
+        { label: "Cancel", value: "cancel" },
+        { label: "Replace all", value: "replace", danger: true },
+        { label: "Merge", value: "merge", primary: true }
+      ]);
+    if (!choice || choice === "cancel") { showToast("Import cancelled — nothing changed"); return; }
+    if (evaluations.length) exportData();
+    const before = evaluations;
+    evaluations = choice === "merge" ? fresh.concat(evaluations) : valid;
+    if (!persistEvaluations()) { evaluations = before; return; }
+    updateHistoryBadge();
+    renderHistory();
+    showToast(choice === "merge"
+      ? "Merged: " + fresh.length + " added, " + duplicates + " duplicates skipped"
+      : "Replaced with " + valid.length + " imported evaluations");
   };
   reader.readAsText(file);
-  event.target.value = "";
 }
 
 renderScreenshotPreviews();
@@ -2378,11 +2511,16 @@ showView("home");
 // Prefill from URL: ?project=Checkout&preset=quick|service
 // A prefill link starts a fresh evaluation, so skip draft restore —
 // otherwise showView("eval") restores/clears the form and wipes the prefill.
-(function () {
+(async function () {
   const q = new URLSearchParams(location.search);
   const project = q.get("project");
   const preset = q.get("preset");
   if (!project && !preset) return;
+  if (draftHasContent(storedDraft())) {
+    const startLinked = await confirmDialog("This link starts a new evaluation. Resume your saved draft instead, or start the linked evaluation and discard the draft?", "Start linked", true);
+    if (!startLinked) { showView("eval"); return; }
+    clearDraft();
+  }
   window._draftRestored = true;
   clearForm();
   if (project) {

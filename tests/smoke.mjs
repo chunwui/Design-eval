@@ -139,13 +139,20 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   noPinToast.style.opacity = "0";
   rdoc.querySelector('.issue[data-criterion-id="nextstep"]').click();
   if (noPinToast.textContent !== "No pin yet — add pin on screenshot first" || noPinToast.style.opacity !== "1") throw new Error("no-pin full report hint toast");
-  // Presentation mode: Present trigger (44px, labelled) opens full-screen
-  // verdict slide, Next/arrows/swipe step findings with evidence + pins,
-  // progress updates, Esc/close exits and returns focus.
+  // Presentation mode: icon-only Present trigger (44px radius-12, exact
+  // side-chat screen+play SVG, aria-label only, no visible word) opens
+  // full-screen verdict slide; eyebrow/title stays full, never trimmed.
   const presentTrigger = rdoc.getElementById("present-trigger");
-  if (!presentTrigger || !presentTrigger.textContent.includes("Present") || !presentTrigger.querySelector("svg")) throw new Error("present trigger missing");
+  const presentSvg = presentTrigger && presentTrigger.querySelector("svg");
+  const presentRectEl = presentSvg && presentSvg.querySelector("rect");
+  const presentPaths = presentSvg ? [...presentSvg.querySelectorAll("path")] : [];
+  if (!presentTrigger || presentTrigger.textContent.trim() !== "" || presentTrigger.getAttribute("aria-label") !== "Present" || !presentSvg || presentSvg.getAttribute("width") !== "22" || presentSvg.getAttribute("height") !== "22" || presentSvg.getAttribute("viewBox") !== "0 0 24 24" || presentSvg.getAttribute("stroke") !== "currentColor" || presentSvg.getAttribute("stroke-width") !== "1.8" || presentSvg.getAttribute("stroke-linecap") !== "round" || presentSvg.getAttribute("stroke-linejoin") !== "round" || !presentRectEl || presentRectEl.getAttribute("x") !== "3" || presentRectEl.getAttribute("y") !== "4" || presentRectEl.getAttribute("width") !== "18" || presentRectEl.getAttribute("height") !== "13" || presentRectEl.getAttribute("rx") !== "2" || presentPaths.length !== 2 || presentPaths[0].getAttribute("d") !== "M10 8l5 2.5-5 2.5z" || presentPaths[0].getAttribute("fill") !== "currentColor" || presentPaths[0].getAttribute("stroke") !== "none" || presentPaths[1].getAttribute("d") !== "M12 17v3M8 20h8") throw new Error("present trigger exact side-chat svg");
   const triggerRect = presentTrigger.getBoundingClientRect();
-  if (triggerRect.height < 44) throw new Error("present trigger height " + triggerRect.height);
+  const triggerStyle = rwin.getComputedStyle(presentTrigger);
+  if (Math.round(triggerRect.width) !== 44 || Math.round(triggerRect.height) !== 44 || triggerStyle.borderRadius !== "12px") throw new Error("present trigger radius12 44 " + triggerRect.width + "x" + triggerRect.height + " " + triggerStyle.borderRadius);
+  const reportEyebrow = rdoc.querySelector(".report-head-row .eyebrow");
+  const eyebrowStyle = rwin.getComputedStyle(reportEyebrow);
+  if (!reportEyebrow.textContent.includes("Example · Service sign up") || eyebrowStyle.textOverflow === "ellipsis" || eyebrowStyle.whiteSpace === "nowrap" || eyebrowStyle.overflow === "hidden") throw new Error("present eyebrow trimmed " + reportEyebrow.textContent + " " + eyebrowStyle.textOverflow + " " + eyebrowStyle.whiteSpace + " " + eyebrowStyle.overflow);
   if (!report.includes(".present-track, .present-progress span { transition: none; }")) throw new Error("present reduced motion css");
   rwin.showReportView("verdict");
   presentTrigger.focus();

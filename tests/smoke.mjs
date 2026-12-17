@@ -76,11 +76,18 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   const exampleSummary = exampleCard.querySelector(".home-card-summary");
   const exampleReportBtn = exampleCard.querySelector(".home-report-btn");
   if (!exampleSummary || exampleSummary.querySelectorAll(".status-pill").length !== 1 ||
-      exampleSummary.querySelector(".status-pill").textContent.trim() !== "● Ready · 4 Pass" ||
+      exampleSummary.querySelector(".status-pill").textContent.trim() !== "✓ Ready · 4 Pass" ||
       exampleSummary.querySelector(".home-trend.improving").textContent !== "Improving ↓" ||
       exampleCard.querySelector(".home-card-scores, .score-badge, .trend-pill, .home-tap-hint")) throw new Error("simplified home card summary");
   if (exampleCard.querySelector(".since-last").textContent !== "Fails 2 → 0 since last review" ||
       getComputedStyle(exampleCard.querySelector(".since-last")).backgroundColor !== "rgba(0, 0, 0, 0)") throw new Error("quiet since-last line");
+  const homeTiles = document.querySelector(".home-tiles");
+  if (getComputedStyle(homeTiles).gap !== "8px" || getComputedStyle(homeTiles).marginBottom !== "16px" ||
+      getComputedStyle(exampleCard).paddingTop !== "16px" || getComputedStyle(exampleCard).marginBottom !== "16px" ||
+      getComputedStyle(exampleSummary).marginTop !== "12px" ||
+      getComputedStyle(exampleCard.querySelector(".since-last")).marginTop !== "8px") {
+    throw new Error("home spacing scale/grouping");
+  }
   if (!exampleReportBtn.querySelector('svg path[d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"]') ||
       exampleCard.querySelector(".home-report-wrap").textContent.trim() !== "Report" ||
       Math.round(exampleReportBtn.getBoundingClientRect().width) !== 44 ||
@@ -376,6 +383,34 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   startScoring(true);
   const commentLabel = () => document.getElementById("comment-label-trust").textContent;
   if (commentLabel() !== "Comment") throw new Error("unscored label " + commentLabel());
+  const trustRow = document.querySelector('.eval-row[data-id="trust"]');
+  if (getComputedStyle(trustRow.querySelector(".score-btns")).gap !== "8px" ||
+      getComputedStyle(trustRow.querySelector(".score-btns")).marginTop !== "12px" ||
+      getComputedStyle(trustRow.querySelector(".score-btns")).marginBottom !== "8px" ||
+      getComputedStyle(document.getElementById("comment-label-trust")).marginTop !== "12px" ||
+      getComputedStyle(trustRow.querySelector(".priority-label")).marginBottom !== "4px" ||
+      getComputedStyle(trustRow.querySelector(".priority-row")).marginBottom !== "12px") {
+    throw new Error("scoring spacing scale/grouping");
+  }
+  const progressIcon = () => document.querySelector("#score-progress .score-progress-icon");
+  if (!progressIcon() || progressIcon().dataset.scoreState !== "incomplete" ||
+      progressIcon().textContent !== "◷" || document.getElementById("score-progress").textContent.includes("✓")) {
+    throw new Error("unfinished scoring progress must use hollow clock, not tick");
+  }
+  generateAgenda(false);
+  const unfinishedAgendaIcon = document.querySelector("#agenda-area .agenda-empty-icon");
+  if (!unfinishedAgendaIcon || unfinishedAgendaIcon.dataset.scoreState !== "incomplete" ||
+      !unfinishedAgendaIcon.querySelector('circle[cx="12"][cy="12"][r="9"]') ||
+      unfinishedAgendaIcon.innerHTML.includes('M4 12.5l5 5L20 6.5') ||
+      !document.querySelector("#agenda-area .agenda-empty").textContent.includes("Not finished scoring yet")) {
+    throw new Error("unfinished agenda icon must be hollow clock, not tick");
+  }
+  if (!statusPill({ results: [{ score: "unscored" }] }).includes('data-score-state="incomplete"') ||
+      !statusPill({ results: [{ score: "unscored" }] }).includes("◷") ||
+      statusPill({ results: [{ score: "unscored" }] }).includes("✓") ||
+      !statusPill({ results: [{ score: "pass", comment: "" }] }).includes("✓")) {
+    throw new Error("status pill icon: clock in progress, tick only ready");
+  }
   setScore("trust", "mixed", document.querySelector('.eval-row[data-id="trust"] button.mixed'));
   if (commentLabel() !== "Problem" || document.getElementById("comment-trust").placeholder !== "What is the problem?") throw new Error("mixed label " + commentLabel());
   setScore("trust", "fail", document.querySelector('.eval-row[data-id="trust"] button.fail'));
@@ -383,6 +418,16 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (getComputedStyle(document.getElementById("mixed-decision-trust")).display !== "none") throw new Error("mixed chips shown on fail");
   setScore("trust", "pass", document.querySelector('.eval-row[data-id="trust"] button.pass'));
   if (commentLabel() !== "Comment" || document.getElementById("comment-trust").placeholder !== "What did you observe?") throw new Error("pass label " + commentLabel());
+  if (!progressIcon() || progressIcon().dataset.scoreState !== "complete" || progressIcon().textContent !== "✓") {
+    throw new Error("complete scoring progress tick");
+  }
+  generateAgenda(false);
+  const passAgendaIcon = document.querySelector("#agenda-area .agenda-empty-icon");
+  if (!passAgendaIcon || passAgendaIcon.dataset.scoreState !== "complete" ||
+      !passAgendaIcon.innerHTML.includes('M4 12.5l5 5L20 6.5') ||
+      !document.querySelector("#agenda-area .agenda-empty").textContent.includes("All criteria pass")) {
+    throw new Error("all-pass agenda tick");
+  }
   setScore("trust", "mixed", document.querySelector('.eval-row[data-id="trust"] button.mixed'));
   if (document.getElementById("mixed-decision-trust").classList.contains("hidden")) throw new Error("mixed chips hidden");
   if (getComputedStyle(document.getElementById("mixed-decision-trust")).display === "none") throw new Error("mixed chips not displayed");
@@ -411,7 +456,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   const scoreH = [...document.querySelectorAll('.eval-row[data-id="trust"] .score-btns button')].map(b => Math.round(b.getBoundingClientRect().height));
   const priH = [...document.querySelectorAll('.eval-row[data-id="trust"] .priority-btns button')].map(b => Math.round(b.getBoundingClientRect().height));
   const mixedH = [...document.querySelectorAll("#mixed-decision-trust button")].map(b => Math.round(b.getBoundingClientRect().height));
-  if (scoreH.join(",") !== "44,44,44" || priH.join(",") !== "44,44,44" || mixedH.some(h => h < 72)) throw new Error("score/priority/mixed heights " + scoreH + " " + priH + " " + mixedH);
+  if (scoreH.join(",") !== "44,44,44" || priH.join(",") !== "44,44,44" || mixedH.join(",") !== "56,56") throw new Error("score/priority/mixed heights " + scoreH + " " + priH + " " + mixedH);
   // Edit by ID survives reorder.
   localStorage.removeItem("evalLoopDraft");
   evaluations = normalizeEvaluations([
@@ -871,6 +916,18 @@ if (!(() => {
     noHelper: !document.getElementById("eval-type-hint") &&
       !document.querySelector("#view-eval .eval-section").textContent.includes("focus on a specific area."),
     size: screenCard.getBoundingClientRect().height >= 44 && journeyCard.getBoundingClientRect().height >= 44,
+    // Alignment: fixed two desc lines, smaller nowrap text, equal card heights
+    // so "Pain + emotion" never wraps to a third line at phone width.
+    alignment: Math.abs(screenCard.getBoundingClientRect().height - journeyCard.getBoundingClientRect().height) < 0.5 &&
+      [screenCard, journeyCard].every(card => {
+        const desc = card.querySelector(".eval-type-desc");
+        const lines = [...desc.querySelectorAll(".eval-type-desc-line")];
+        return lines.length === 2 && Math.round(desc.getBoundingClientRect().height) === 32 &&
+          getComputedStyle(desc).fontSize === "12px" &&
+          lines.every(line => getComputedStyle(line).whiteSpace === "nowrap" &&
+            line.scrollWidth <= line.clientWidth + 1) &&
+          getComputedStyle(card.querySelector(".eval-type-name")).whiteSpace === "nowrap";
+      }),
     initial: evalType === "screen" && screenCard.classList.contains("on") &&
       screenCard.getAttribute("aria-pressed") === "true" && journeyCard.getAttribute("aria-pressed") === "false" &&
       getComputedStyle(screenCard).borderColor === "rgb(15, 118, 110)" &&
@@ -921,6 +978,22 @@ if (!(() => {
     pointer: getComputedStyle(firstImg).pointerEvents === "none",
     aspect: Math.abs((shotRect.width / shotRect.height) - (4 / 5)) < 0.03,
     zoom: !!firstShot.querySelector(".journey-step-zoom"),
+    // Alignment: equal 58px label boxes, fixed two-line name reserve, one-line smaller
+    // emoji+emotion, 18px magnify badge (was 22px, looked oversized).
+    labelAlignment: stripSteps.every(el => {
+      const select = el.querySelector("[data-journey-select]");
+      const name = el.querySelector(".journey-step-name");
+      const emotion = el.querySelector(".journey-step-emotion");
+      const zoom = el.querySelector(".journey-step-zoom");
+      const zr = zoom.getBoundingClientRect();
+      return Math.round(select.getBoundingClientRect().height) === 58 &&
+        Math.round(name.getBoundingClientRect().height) === 28 &&
+        Math.round(emotion.getBoundingClientRect().height) === 16 &&
+        getComputedStyle(emotion).fontSize === "10px" &&
+        getComputedStyle(emotion).whiteSpace === "nowrap" &&
+        emotion.scrollWidth <= emotion.clientWidth + 1 &&
+        Math.round(zr.width) === 18 && Math.round(zr.height) === 18;
+    }),
     hint: document.querySelector("#scoring-area .journey-card-hint").textContent.includes("Tap image to enlarge") &&
       document.querySelector("#scoring-area .journey-card-hint").textContent.includes("tap label to select"),
     hitShot: hitShot === firstShot,
@@ -1025,16 +1098,90 @@ if (!(() => {
   const key = row.dataset.id;
   document.getElementById("comment-" + key).value = "Verify code pain point";
   document.getElementById("fix-" + key).value = "Explain code expiry";
-  document.getElementById("journey-whole-btn").click();
-  const wholeRow = [...document.querySelectorAll("#scoring-area .eval-row")]
+  const overallBtn = document.getElementById("journey-whole-btn");
+  if (!overallBtn || overallBtn.textContent.trim() !== "Overall journey") throw new Error("Overall journey button label");
+  overallBtn.click();
+  const overallRow = [...document.querySelectorAll("#scoring-area .eval-row")]
     .find(r => r.dataset.criterionId === "journey-dropoff");
-  wholeRow.querySelector("button.mixed").click();
-  document.getElementById("comment-" + wholeRow.dataset.id).value = "Drop-off at Verify";
-  document.getElementById("fix-" + wholeRow.dataset.id).value = "Shorten Verify";
+  overallRow.querySelector("button.mixed").click();
+  // Overall journey: pill is the heading (no duplicate line under it), and
+  // every scoring field spans the same full-width column as Priority.
+  if (document.getElementById("scoring-area").textContent.includes("Whole journey") ||
+      document.getElementById("scoring-area").textContent.includes("Overall journey — pain points and emotional arc")) {
+    throw new Error("overall journey label/duplicate heading");
+  }
+  if (!progressIcon() || progressIcon().dataset.scoreState !== "incomplete" || progressIcon().textContent !== "◷") {
+    throw new Error("journey unfinished scoring progress clock");
+  }
+  const journeyCardEl = document.querySelector("#scoring-area .journey-card");
+  const journeyProgressEl = document.querySelector("#scoring-area .journey-progress");
+  if (getComputedStyle(journeyCardEl).paddingTop !== "16px" ||
+      getComputedStyle(journeyCardEl).marginBottom !== "12px" ||
+      getComputedStyle(journeyCardEl.querySelector(".journey-card-sub")).marginTop !== "4px" ||
+      getComputedStyle(journeyCardEl.querySelector(".journey-card-sub")).marginBottom !== "12px" ||
+      getComputedStyle(journeyProgressEl).gap !== "8px" ||
+      getComputedStyle(journeyProgressEl).marginTop !== "12px" ||
+      getComputedStyle(document.querySelector("#scoring-area .emotion-row")).marginTop !== "12px" ||
+      getComputedStyle(document.querySelector("#scoring-area .emotion-row")).marginBottom !== "8px") {
+    throw new Error("journey spacing scale/grouping");
+  }
+  overallRow.querySelector(".research-toggle").click();
+  const priorityRect = overallRow.querySelector(".priority-btns").getBoundingClientRect();
+  const fieldSelectors = [".score-btns", ".mixed-decision", ".priority-btns",
+    "#comment-" + CSS.escape(overallRow.dataset.id), "#fix-" + CSS.escape(overallRow.dataset.id),
+    ".rich-toolbar", ".rich-editor"];
+  const fieldWidths = fieldSelectors.map(sel => {
+    const r = overallRow.querySelector(sel).getBoundingClientRect();
+    return [sel, Math.round(r.left), Math.round(r.right), Math.round(r.width)];
+  });
+  if (!fieldWidths.every(([, left, right]) =>
+    Math.abs(left - priorityRect.left) < 0.5 && Math.abs(right - priorityRect.right) < 0.5)) {
+    throw new Error("scoring fields full width aligned with Priority " + JSON.stringify(fieldWidths) +
+      " priority=" + JSON.stringify([priorityRect.left, priorityRect.right, priorityRect.width]));
+  }
+  const mixedCards = [...overallRow.querySelectorAll(".mixed-decision .choice-card")];
+  const mixedCardChecks = mixedCards.map(card => {
+    const name = card.querySelector(".choice-card-name");
+    const desc = card.querySelector(".choice-card-desc");
+    const r = card.getBoundingClientRect();
+    return [Math.round(r.height), getComputedStyle(name).fontSize,
+      getComputedStyle(name).whiteSpace, name.scrollWidth <= name.clientWidth + 1,
+      desc.scrollWidth <= desc.clientWidth + 1];
+  });
+  if (mixedCards.length !== 2 || !mixedCardChecks.every(([h, fs, ws, nameFits, descFits]) =>
+    h === 56 && fs === "13px" && ws === "nowrap" && nameFits && descFits)) {
+    throw new Error("mixed choice cards compact one-line equal " + JSON.stringify(mixedCardChecks));
+  }
+  document.getElementById("comment-" + overallRow.dataset.id).value = "Drop-off at Verify";
+  document.getElementById("fix-" + overallRow.dataset.id).value = "Shorten Verify";
   generateAgenda(false);
-  return document.getElementById("agenda-area").textContent.includes("Verify") &&
-    document.getElementById("agenda-area").textContent.includes("Whole journey");
-})()) throw new Error("journey score step + whole-journey criteria, agenda grouped");
+  // Save actions at phone width: primary spans the full row, the other two
+  // wrap beneath it — nothing clipped off the right edge.
+  const agendaArea = document.getElementById("agenda-area");
+  const prevAgendaWidth = agendaArea.style.width;
+  agendaArea.style.width = "360px"; agendaArea.style.maxWidth = "360px";
+  const actions = agendaArea.querySelector(".agenda-actions");
+  const actionBtns = [...actions.querySelectorAll("button")];
+  const actionsRect = actions.getBoundingClientRect();
+  const btnRects = actionBtns.map(b => b.getBoundingClientRect());
+  const saveActionsOk = actionBtns.length === 3 &&
+    actionBtns[0].textContent.includes("Save incomplete & view report") &&
+    btnRects.every(r => r.left >= actionsRect.left - 0.5 && r.right <= actionsRect.right + 0.5) &&
+    Math.abs(btnRects[0].width - (actionsRect.width - 16)) < 1 &&
+    btnRects[1].top >= btnRects[0].bottom - 0.5 &&
+    btnRects[2].top >= btnRects[0].bottom - 0.5 &&
+    Math.abs(btnRects[1].width - btnRects[2].width) < 1 &&
+    actionBtns.every(b => b.scrollWidth <= b.clientWidth + 1) &&
+    actions.scrollWidth <= actions.clientWidth + 1;
+  agendaArea.style.width = prevAgendaWidth; agendaArea.style.maxWidth = "";
+  if (!saveActionsOk) throw new Error("save actions overflow phone width " +
+    JSON.stringify({ actions: [actionsRect.left, actionsRect.right, actionsRect.width],
+      btns: btnRects.map(r => [Math.round(r.left), Math.round(r.right), Math.round(r.top), Math.round(r.width)]),
+      labels: actionBtns.map(b => b.textContent.trim()) }));
+  return agendaArea.textContent.includes("Verify") &&
+    agendaArea.textContent.includes("Overall journey") &&
+    !agendaArea.textContent.includes("Whole journey");
+})()) throw new Error("journey score step + overall-journey criteria, agenda grouped");
 if (!await (async () => {
   confirmDialog = async () => true;
   await saveEvaluationInternal();
@@ -1042,7 +1189,9 @@ if (!await (async () => {
   return e && e.evalType === "journey" && e.journeySteps.length === 6 &&
     e.journeySteps[2].emotion === "Anxious" && e.journeySteps[2].eventStart === "verify_start" && e.journeySteps[2].eventComplete === "verify_complete" &&
     e.results.some(r => r.stepId === e.journeySteps[2].id && r.score === "fail" && r.stepName === "Verify") &&
-    e.results.some(r => r.stepId === "journey" && r.criterionId === "journey-dropoff" && r.score === "mixed");
+    e.results.some(r => r.id === "journey-dropoff@journey" && r.stepId === "journey" &&
+      r.criterionId === "journey-dropoff" && r.stepName === "Overall journey" && r.score === "mixed") &&
+    e.agenda.some(item => item.stepId === "journey" && item.stepName === "Overall journey");
 })()) throw new Error("journey save: type, steps, emotion, stepId results");
 if (!(() => {
   const draft = collectDraft();
@@ -1066,9 +1215,22 @@ if (!(() => {
     strip.querySelector(".journey-step.on").dataset.journeyStep ===
       evaluations.find(x => x.project === "Journey smoke").journeySteps[4].id;
   closeLightbox();
+  const historyFindingEl = card.querySelector(".history-finding");
+  const historyGradientEl = card.querySelector(".history-gradient-evidence, .journey-card");
+  if (getComputedStyle(card).paddingTop !== "16px" || getComputedStyle(card).marginBottom !== "16px" ||
+      getComputedStyle(card.querySelector(".history-expand-btn")).marginTop !== "8px" ||
+      getComputedStyle(card.querySelector(".history-expand-btn")).paddingTop !== "12px" ||
+      (historyFindingEl && getComputedStyle(historyFindingEl).paddingTop !== "16px") ||
+      (historyGradientEl && getComputedStyle(historyGradientEl).paddingTop !== "16px")) {
+    throw new Error("history spacing scale/grouping");
+  }
   return card.textContent.includes("Journey") && strip &&
     strip.classList.contains("scroll") && initialOn && labelSelected && imageOpened &&
     card.querySelector(".history-findings").textContent.includes("Verify") &&
+    card.querySelector(".history-findings").textContent.includes("Overall journey") &&
+    !card.querySelector(".history-findings").textContent.includes("Whole journey") &&
+    card.querySelector(".history-findings").textContent.includes("◷ Unscored") &&
+    !card.querySelector(".history-findings").textContent.includes("✓ Unscored") &&
     card.querySelector(".history-findings").textContent.includes("😰 Anxious");
 })()) throw new Error("journey History: badge + gradient scroll strip in paper expand");
 if (!(() => {
@@ -1079,7 +1241,10 @@ if (!(() => {
   const on = doc.querySelector(".journey-strip .journey-step.on");
   const emotions = [...doc.querySelectorAll(".journey-step-emotion")].map(el => el.textContent);
   return html.includes("journey-strip scroll") && html.includes("Verify") &&
-    html.includes("😰 Anxious") && html.includes("Triggers: verify_start → verify_complete") && html.includes("Whole journey") &&
+    html.includes("😰 Anxious") && html.includes("Triggers: verify_start → verify_complete") && html.includes("Overall journey") &&
+    !html.includes("Whole journey") && html.includes('aria-label="Overall journey"') &&
+    html.includes('<p class="present-eyebrow">Overall journey</p>') &&
+    html.includes('class="pill unscored" data-score-state="incomplete"') && html.includes("Unscored") &&
     !html.toLowerCase().includes("funnel") &&
     html.includes("Step 3 / 6 · 😰 Anxious") && html.includes("No issues on this step") &&
     on && on.querySelector(".journey-step-name").textContent === "Verify" &&
@@ -1090,6 +1255,9 @@ if (!(() => {
     doc.querySelector(".journey-progress").textContent.includes("Step 3 of 6") &&
     emotions.length === 6 && emotions[2] === "😰 Anxious" && emotions[0] === "—" &&
     html.includes("linear-gradient(135deg, #5EEAD4") &&
+    html.includes(".journey-step-select { width: 100%; height: 58px;") &&
+    html.includes("font-size: 10px; line-height: 16px; letter-spacing: -0.02em; white-space: nowrap;") &&
+    html.includes("width: 18px; height: 18px; border-radius: 50%; background: rgba(11,31,58,.58);") &&
     html.includes(".top-issue .pill { justify-content: center; width: 68px; height: 28px; min-height: 28px; margin-top: -2px;");
 })()) throw new Error("journey report: Verdict strip, grouped issues, Present walks steps");
 if (!await (async () => {
@@ -1117,6 +1285,22 @@ if (!await (async () => {
   frame.remove();
   return labelSelected && imageOpened && closed;
 })()) throw new Error("journey report label selects, image opens lightbox");
+if (!(() => {
+  const legacy = normalizeEvaluation({
+    id: "legacy-overall", project: "Legacy journey", evalType: "journey",
+    journeySteps: [{ id: "step-legacy", name: "Start" }],
+    results: [{ id: "journey-dropoff@journey", criterionId: "journey-dropoff",
+      stepId: "journey", stepName: "Whole journey", title: "Drop-off risk", score: "mixed" }],
+    agenda: [{ title: "Drop-off risk", stepId: "journey", stepName: "Whole journey" }]
+  });
+  return legacy.results[0].id === "journey-dropoff@journey" &&
+    legacy.results[0].stepId === "journey" &&
+    legacy.results[0].criterionId === "journey-dropoff" &&
+    legacy.results[0].stepName === "Overall journey" &&
+    legacy.agenda[0].stepId === "journey" &&
+    legacy.agenda[0].stepName === "Overall journey" &&
+    displayJourneyStepName({ stepId: "journey", stepName: "Whole journey" }) === "Overall journey";
+})()) throw new Error("legacy Whole journey records display as Overall journey, IDs compatible");
 if (!(() => {
   const idx = evaluations.findIndex(x => x.project === "Journey smoke");
   editEvaluation(idx);

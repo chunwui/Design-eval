@@ -69,7 +69,19 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (loadEvaluations().length !== 0 || localStorage.getItem("evalLoopQuarantine") !== "{corrupt") throw new Error("safe-load quarantine");
   const norm = normalizeEvaluations([{id:"dup",project:"A",results:[{id:"x",title:"X",score:"bogus"}]},{id:"dup",project:"B",results:[]}]);
   if (norm[0].id === norm[1].id || norm[0].results[0].score !== "unscored") throw new Error("normalize ids/score");
-  evaluations = []; loadExampleReviews();
+  evaluations = []; renderHome(); showView("home");
+  if (!(() => {
+    const empty = document.querySelector("#home-list .empty-state");
+    const buttons = [...empty.querySelectorAll(".empty-state-actions button")];
+    return empty.textContent.includes("Score a screen or journey, flag fails, turn it into a report.") &&
+      empty.textContent.includes("Includes Screen + 4-step Journey examples. Delete anytime.") &&
+      buttons.length === 2 &&
+      Math.abs(buttons[0].getBoundingClientRect().width - buttons[1].getBoundingClientRect().width) < 1 &&
+      buttons[0].getBoundingClientRect().width >= 300 &&
+      buttons.every(btn => btn.getBoundingClientRect().height >= 44) &&
+      !document.querySelector(".emotion-calm,.emotion-confused,.emotion-anxious,.emotion-frustrated,.emotion-delighted");
+  })()) throw new Error("empty state equal buttons/short copy/no emotion colours");
+  loadExampleReviews();
   if (evaluations.length !== 3 || statusLabel(evaluations[0]) !== "Ready" || statusLabel(evaluations[1]) !== "Action required") throw new Error("example story");
   const journeyExample = evaluations.find(e => e.id === "example-journey-1");
   if (!journeyExample || journeyExample.evalType !== "journey" || journeyExample.screenshots.length !== 4 ||
@@ -95,6 +107,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
       !journeyExampleCard.querySelector(".history-findings").textContent.includes("Overall journey")) {
     throw new Error("journey example History");
   }
+  if (document.querySelector(".emotion-calm,.emotion-confused,.emotion-anxious,.emotion-frustrated,.emotion-delighted") || /emotion-(calm|confused|anxious|frustrated|delighted)/.test(journeyExampleStrip.innerHTML)) throw new Error("emotion colour classes present");
   // Mobile spacing: History hierarchy + Journey grid at 360px and 390px.
   for (const width of [360, 390]) {
     const frame = document.createElement("iframe");

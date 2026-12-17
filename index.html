@@ -93,6 +93,9 @@
   .empty-state svg { display: block; margin: 0 auto 20px; max-width: 100%; height: auto; }
   .empty-state h3 { margin: 0 0 8px; color: var(--navy); font-size: 18px; }
   .empty-state p { margin: 0 auto 20px; max-width: 420px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+  .empty-state-actions { display: grid; gap: 10px; width: min(100%, 360px); margin: 0 auto; }
+  .empty-state-actions button { width: 100%; min-height: 44px; }
+  .empty-state .empty-state-example { margin: 12px auto 0; }
   .row { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
   .stats { display: flex; gap: 16px; font-size: 13px; }
   .stat-fail { color: var(--red); font-weight: 600; }
@@ -4540,11 +4543,12 @@ function renderHome() {
         <circle cx="46" cy="112" r="3" fill="#0F766E"/>
       </svg>
       <h3>No evaluations yet</h3>
-      <p>Score a flow against the criteria library, flag what fails, and turn it into a report.</p>
-      <button class="primary" onclick="startBlankEvaluation()">+ Start blank evaluation</button>
-      <div style="height:10px;"></div>
-      <button class="secondary" onclick="loadExampleReviews()">Load example review</button>
-      <p class="muted" style="margin-top:12px;">Screen story (Action required → Ready) plus a 4-screen Journey. Delete them anytime.</p>
+      <p>Score a screen or journey, flag fails, turn it into a report.</p>
+      <div class="empty-state-actions">
+        <button class="primary" onclick="startBlankEvaluation()">+ Start blank evaluation</button>
+        <button class="secondary" onclick="loadExampleReviews()">Load example review</button>
+      </div>
+      <p class="muted empty-state-example">Includes Screen + 4-step Journey examples. Delete anytime.</p>
     </div>`;
     return;
   }
@@ -4820,7 +4824,7 @@ function renderHistory() {
       </svg>
       <h3>No evaluations saved yet</h3>
       <p>Saved evaluations land here with their scores, critique agenda and report, ready to revisit or export.</p>
-      <button class="primary" onclick="showView('eval')">+ New Evaluation</button>
+      <div class="empty-state-actions"><button class="primary" onclick="showView('eval')">+ New Evaluation</button></div>
     </div>`;
     return;
   }

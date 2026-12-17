@@ -2445,6 +2445,19 @@ function generateReport() {
     return problemHTML(r);
   }
 
+  const currentShots = e.screenshots && e.screenshots.length ? e.screenshots : [];
+  const proposedShots = e.proposed && e.proposed.length ? e.proposed : [];
+  const annotationIds = a => (Array.isArray(a.criterionIds) && a.criterionIds.length ? a.criterionIds : [a.criterionId]).filter(Boolean).map(String);
+  const pinColors = { fail: ["#DC2626", "rgba(220,38,38,.28)"], mixed: ["#F59E0B", "rgba(245,158,11,.32)"], pass: ["#059669", "rgba(5,150,105,.28)"] };
+  function reportPinHTML(a, n) {
+    const colors = pinColors[a.score] || ["#64748B", "rgba(100,116,139,.28)"];
+    return `<span class="report-pin" data-criterion-ids="${escapeHTML(JSON.stringify(annotationIds(a)))}" style="position:absolute;left:${pinPos(a.x)}%;top:${pinPos(a.y)}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${colors[0]};--pin-ring:${colors[1]};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`;
+  }
+  const linkedPinIds = new Set((e.annotations || []).filter(a => {
+    const list = a.kind === "proposed" ? proposedShots : currentShots;
+    return list[a.index];
+  }).flatMap(annotationIds));
+
   function issueCard(item) {
     const problem = problemHTML(item);
     const fix = String(item.recommendedFix || "").trim();
@@ -2452,7 +2465,8 @@ function generateReport() {
       ${problem ? `<div class="row"><dt>Problem</dt><dd>${problem}</dd></div>` : ""}
       ${fix ? `<div class="row"><dt>Fix</dt><dd>${escapeHTML(item.recommendedFix)}</dd></div>` : ""}
     </dl>` : "";
-    return `<li class="issue ${escapeHTML(item.score)}" id="${item._issueId}">
+    const hasPin = linkedPinIds.has(String(item.id));
+    return `<li class="issue ${escapeHTML(item.score)}${hasPin ? " has-pin" : ""}" id="${item._issueId}" data-criterion-id="${escapeHTML(item.id)}"${hasPin ? ` tabindex="0" title="Tap to show pinned evidence" onclick="pulseFullIssue(event,this)" onkeydown="pulseFullIssueKey(event,this)"` : ""}>
       <div class="issue-head">
         <span class="issue-num">${item._issueNum}</span>
         ${pillHTML(item.score)}
@@ -2494,8 +2508,6 @@ function generateReport() {
   const status = statusLabel(e);
   const metaHTML = [stamp ? escapeHTML(stamp) : "", e.reviewer ? "Reviewer " + escapeHTML(e.reviewer) : "", e.designVersion ? linkifyText(e.designVersion) : ""].filter(Boolean).join(" · ");
   const nextBody = priority.length ? "Pass only when the top issues are verified fixed." : "Re-check the same criteria to confirm it stays ready.";
-  const currentShots = e.screenshots && e.screenshots.length ? e.screenshots : [];
-  const proposedShots = e.proposed && e.proposed.length ? e.proposed : [];
   const docs = e.supportingDocs && e.supportingDocs.length ? e.supportingDocs : [];
   const evidence = (() => {
     const rankPin = { fail: 0, mixed: 1, pass: 2 };
@@ -2508,7 +2520,7 @@ function generateReport() {
     const list = first.kind === "proposed" ? proposedShots : currentShots;
     const names = first.kind === "proposed" ? (e.proposedNames || []) : (e.currentNames || []);
     const shotPins = (e.annotations || []).filter(a => a.kind === first.kind && a.index === first.index);
-    return `<div class="verdict-evidence" aria-label="Pinned evidence"><h2>Evidence</h2><p class="evidence-sub">Pinned screenshot</p><figure><span style="position:relative;display:inline-block;"><img src="${escapeHTML(list[first.index])}" alt="${escapeHTML(names[first.index] || "Pinned screenshot")}">${shotPins.map((a, n) => `<span style="position:absolute;left:${pinPos(a.x)}%;top:${pinPos(a.y)}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${a.score === "fail" ? "#DC2626" : a.score === "mixed" ? "#F59E0B" : a.score === "pass" ? "#059669" : "#64748B"};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`).join("")}</span><figcaption>${shotPins.map((a, n) => `<b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}`).join("<br>")}</figcaption></figure></div>`;
+    return `<div class="verdict-evidence" id="verdict-evidence" tabindex="-1" aria-label="Pinned evidence"><h2>Evidence</h2><p class="evidence-sub">Pinned screenshot</p><figure><span style="position:relative;display:inline-block;"><img src="${escapeHTML(list[first.index])}" alt="${escapeHTML(names[first.index] || "Pinned screenshot")}">${shotPins.map(reportPinHTML).join("")}</span><figcaption>${shotPins.map((a, n) => `<b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}`).join("<br>")}</figcaption></figure></div>`;
   })();
 
   const emailProject = e.project || "Untitled";
@@ -2629,6 +2641,18 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
   .top-issue .pill.fail { background: #DC2626; color: #FFFFFF; }
   .top-issue .pill.mixed { background: #F59E0B; color: #451A03; }
   .top-issue p { margin: 6px 0 0; color: var(--text-2); }
+  .top-issue.has-pin, .issue.has-pin { cursor: pointer; }
+  .report-pin { z-index: 2; }
+  @keyframes pinPulse {
+    0%, 100% { box-shadow: 0 0 0 0 var(--pin-ring); transform: scale(1); }
+    50% { box-shadow: 0 0 0 12px var(--pin-ring); transform: scale(1.18); }
+  }
+  .report-pin.pin-pulse { animation: pinPulse .65s ease-in-out 2; z-index: 3; }
+  .report-pin.pin-highlight { box-shadow: 0 0 0 6px var(--pin-ring), 0 0 0 12px var(--pin-ring); transform: scale(1.12); z-index: 3; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .report-pin.pin-pulse { animation: none; box-shadow: 0 0 0 6px var(--pin-ring), 0 0 0 12px var(--pin-ring); transform: scale(1.12); }
+  }
   .next-card { background: #0B1F3A; color: #FFFFFF; border-radius: 16px; padding: 16px; margin-top: 16px; }
   .next-card .next-title { margin: 0; font-size: 16px; font-weight: 800; color: #FFFFFF; }
   .next-card p { margin: 4px 0 0; font-size: 14px; color: #CBD5E1; }
@@ -2708,6 +2732,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
     body[data-view="verdict"] #verdict-view { break-inside: avoid; }
     .btn-pdf, .view-seg { display: none !important; }
     .issue.jump-highlight { box-shadow: none; background: #FFFFFF; border-color: var(--border); }
+    .report-pin.pin-pulse, .report-pin.pin-highlight { animation: none; box-shadow: none; transform: none; }
     .page { max-width: none; margin: 0; padding: 0; border-radius: 0; box-shadow: none; }
     .issue, .tile, .crit-card, tr { break-inside: avoid; page-break-inside: avoid; }
     h2 { break-after: avoid; page-break-after: avoid; }
@@ -2734,7 +2759,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
     ${priority.length ? `<h2>Top issues</h2>${priority.slice(0, 3).map(item => {
       const problem = problemHTML(item);
       const fix = String(item.recommendedFix || "").trim();
-      return `<div class="top-issue"><div class="top-issue-head">${pillHTML(item.score)}<a href="#${item._issueId}" onclick="showReportView('full');document.getElementById('${item._issueId}').scrollIntoView({behavior:'instant'})">${escapeHTML(item.title)}</a></div>${problem ? `<p>Problem: ${problem}</p>` : resultBucket(item) === "decision" ? `<p>Problem: Needs reviewer decision.</p>` : ""}${fix ? `<p>Fix: ${escapeHTML(item.recommendedFix)}</p>` : ""}</div>`;
+      return `<div class="top-issue${linkedPinIds.has(String(item.id)) ? " has-pin" : ""}" data-criterion-id="${escapeHTML(item.id)}" data-issue-id="${item._issueId}" onclick="return pulseVerdictIssue(event,this)"><div class="top-issue-head">${pillHTML(item.score)}<a class="top-issue-link" href="#${item._issueId}">${escapeHTML(item.title)}</a></div>${problem ? `<p>Problem: ${problem}</p>` : resultBucket(item) === "decision" ? `<p>Problem: Needs reviewer decision.</p>` : ""}${fix ? `<p>Fix: ${escapeHTML(item.recommendedFix)}</p>` : ""}</div>`;
     }).join("")}` : `<p class="verdict-note">${escapeHTML(verdictText(fails.length, mixedAction.length, mixedDecision.length))}</p>`}
     ${recommendation ? `<h2>Recommendation</h2><p>${escapeHTML(recommendation)}</p>` : ""}
     <div class="next-card"><p class="next-title">Next review · ${reviewDate ? escapeHTML(reviewDate) : "not set"}</p><p>${nextBody}</p></div>
@@ -2750,8 +2775,8 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
       ${reviewDate ? `<p><strong>Next review:</strong> ${escapeHTML(reviewDate)}</p>` : ""}
       ${notes ? `<p>${escapeHTML(notes)}</p>` : ""}
       ${docs.length ? `<p><strong>Supporting documents:</strong> ${docs.map((d, i) => d.data ? `<a href="#" onclick="downloadDoc(${i}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</p>` : ""}
-      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.currentNames || [])[i] || "Current design")}">${(e.annotations || []).filter(a => a.kind === "current" && a.index === i).map((a, n) => `<span style="position:absolute;left:${pinPos(a.x)}%;top:${pinPos(a.y)}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${a.score === "fail" ? "#DC2626" : a.score === "mixed" ? "#F59E0B" : a.score === "pass" ? "#059669" : "#64748B"};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`).join("")}</span>${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => a.kind === "current" && a.index === i).map((a, n) => `<div style="font-size:13px;margin-top:4px;"><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</div>`).join("")}</figure>`).join("")}` : ""}
-      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.proposedNames || [])[i] || "Proposed design")}">${(e.annotations || []).filter(a => a.kind === "proposed" && a.index === i).map((a, n) => `<span style="position:absolute;left:${pinPos(a.x)}%;top:${pinPos(a.y)}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${a.score === "fail" ? "#DC2626" : a.score === "mixed" ? "#F59E0B" : a.score === "pass" ? "#059669" : "#64748B"};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`).join("")}</span>${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => a.kind === "proposed" && a.index === i).map((a, n) => `<div style="font-size:13px;margin-top:4px;"><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</div>`).join("")}</figure>`).join("")}` : ""}
+      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.currentNames || [])[i] || "Current design")}">${(e.annotations || []).filter(a => a.kind === "current" && a.index === i).map(reportPinHTML).join("")}</span>${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => a.kind === "current" && a.index === i).map((a, n) => `<div style="font-size:13px;margin-top:4px;"><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</div>`).join("")}</figure>`).join("")}` : ""}
+      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.proposedNames || [])[i] || "Proposed design")}">${(e.annotations || []).filter(a => a.kind === "proposed" && a.index === i).map(reportPinHTML).join("")}</span>${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => a.kind === "proposed" && a.index === i).map((a, n) => `<div style="font-size:13px;margin-top:4px;"><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</div>`).join("")}</figure>`).join("")}` : ""}
     </section>` : ""}
     <section aria-label="Scorecard">
       <div class="scorecard">
@@ -2849,6 +2874,7 @@ function downloadReport() {
   root.querySelector("body").removeAttribute("data-focus-issue");
   var hl = root.querySelector(".jump-highlight");
   if (hl) hl.classList.remove("jump-highlight");
+  root.querySelectorAll(".pin-pulse,.pin-highlight").forEach(function (pin) { pin.classList.remove("pin-pulse", "pin-highlight"); });
   var html = "<!DOCTYPE html>\\n" + root.outerHTML;
   var url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
   var a = document.createElement("a");
@@ -2922,6 +2948,60 @@ function emailReport() {
   setTimeout(function () {
     window.location.href = "mailto:?subject=" + encodeURIComponent(EMAIL_SUBJECT) + "&body=" + encodeURIComponent(EMAIL_BODY);
   }, 600);
+}
+function reportReducedMotion() {
+  return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function linkedReportPins(criterionId, root) {
+  return [...root.querySelectorAll(".report-pin")].filter(function (pin) {
+    try { return JSON.parse(pin.dataset.criterionIds || "[]").map(String).includes(String(criterionId)); }
+    catch (err) { return false; }
+  });
+}
+function pulseReportPins(pins) {
+  if (!pins.length) return false;
+  var reduced = reportReducedMotion();
+  pins[0].scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center", inline: "center" });
+  pins.forEach(function (pin) {
+    clearTimeout(pin._pulseTimer);
+    pin.classList.remove("pin-pulse", "pin-highlight");
+    void pin.offsetWidth;
+    pin.classList.add(reduced ? "pin-highlight" : "pin-pulse");
+    pin._pulseTimer = setTimeout(function () { pin.classList.remove("pin-pulse", "pin-highlight"); }, reduced ? 2400 : 1500);
+  });
+  return true;
+}
+function pulseVerdictIssue(event, row) {
+  var link = event.target.closest ? event.target.closest("a") : null;
+  if (link && !link.classList.contains("top-issue-link")) return true;
+  var criterionId = row.dataset.criterionId;
+  var verdictPins = linkedReportPins(criterionId, document.getElementById("verdict-view"));
+  if (verdictPins.length) {
+    event.preventDefault();
+    pulseReportPins(verdictPins);
+    try { history.replaceState(null, "", "#verdict-evidence"); } catch (err) {}
+    return false;
+  }
+  var fullPins = linkedReportPins(criterionId, document.getElementById("full-view"));
+  event.preventDefault();
+  showReportView("full");
+  if (fullPins.length) {
+    requestAnimationFrame(function () { pulseReportPins(fullPins); });
+  } else {
+    var issue = document.getElementById(row.dataset.issueId);
+    if (issue) issue.scrollIntoView({ behavior: reportReducedMotion() ? "auto" : "instant", block: "start" });
+  }
+  try { history.replaceState(null, "", "#" + row.dataset.issueId); } catch (err) {}
+  return false;
+}
+function pulseFullIssue(event, card) {
+  if (event.target.closest && event.target.closest("a,button")) return;
+  pulseReportPins(linkedReportPins(card.dataset.criterionId, document.getElementById("full-view")));
+}
+function pulseFullIssueKey(event, card) {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  event.preventDefault();
+  pulseReportPins(linkedReportPins(card.dataset.criterionId, document.getElementById("full-view")));
 }
 function showReportView(v) {
   document.body.dataset.view = v;

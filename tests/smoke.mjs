@@ -69,7 +69,35 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   const verdictSlice = report.slice(report.indexOf('<section id="verdict-view">'), report.indexOf('<main id="full-view"'));
   const storyOrder = ['class="scorecard"', 'class="verdict-evidence"', "<h2>Evidence</h2>", "Pinned screenshot", "<h2>Top issues</h2>", "Problem: Fee only appears in small print.", "Fix: Show fee above Continue.", 'class="next-card"', "Next review · 20 Dec 2026", 'class="header-actions"'].map(x => verdictSlice.indexOf(x));
   if (storyOrder.some(x => x === -1) || storyOrder.some((x, i) => i && x < storyOrder[i - 1])) throw new Error("verdict story order " + storyOrder);
-  if (!verdictSlice.includes('href="#issue-nextstep"') || !verdictSlice.includes("getElementById('issue-nextstep').scrollIntoView") || !report.includes('id="issue-nextstep"')) throw new Error("verdict criterion anchor");
+  if (!verdictSlice.includes('href="#issue-nextstep"') || !verdictSlice.includes('data-criterion-id="nextstep"') || !verdictSlice.includes("pulseVerdictIssue(event,this)") || !report.includes('id="issue-nextstep"')) throw new Error("verdict criterion anchor");
+  if (!report.includes('id="verdict-evidence"') || !report.includes("animation: pinPulse .65s ease-in-out 2") || !report.includes(".report-pin.pin-highlight") || !report.includes("prefers-reduced-motion: reduce")) throw new Error("pin pulse css/reduced motion");
+  // Pin pulse behaviour in the actual generated report: verdict issue with a
+  // linked pin stays on Verdict and pulses it; reduced motion highlights only;
+  // full-report issue pulses its screenshot pin; no-pin issue falls back to
+  // the full-report criterion anchor.
+  const reportFrame = document.createElement("iframe");
+  reportFrame.style.cssText = "width:390px;height:700px;border:0;";
+  document.body.appendChild(reportFrame);
+  await new Promise(resolve => { reportFrame.onload = resolve; reportFrame.srcdoc = report; });
+  const rdoc = reportFrame.contentDocument, rwin = reportFrame.contentWindow;
+  const scrolled = [];
+  rwin.Element.prototype.scrollIntoView = function () { scrolled.push(this.className + ":" + (this.dataset.criterionIds || this.id || "")); };
+  const verdictPin = id => [...rdoc.querySelectorAll("#verdict-view .report-pin")].find(pin => JSON.parse(pin.dataset.criterionIds).includes(id));
+  rdoc.querySelector('.top-issue[data-criterion-id="trust"]').click();
+  if (rdoc.body.dataset.view !== "verdict" || !verdictPin("trust").classList.contains("pin-pulse")) throw new Error("verdict pin pulse");
+  if (!scrolled.some(x => x.includes("report-pin") && x.includes("trust"))) throw new Error("verdict evidence scroll " + scrolled);
+  rwin.matchMedia = q => ({ matches: q.includes("prefers-reduced-motion"), media: q, addEventListener() {}, removeEventListener() {} });
+  rdoc.querySelector('.top-issue[data-criterion-id="handoff"]').click();
+  if (!verdictPin("handoff").classList.contains("pin-highlight") || verdictPin("handoff").classList.contains("pin-pulse")) throw new Error("reduced motion pin highlight only");
+  rwin.matchMedia = q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
+  rwin.showReportView("full");
+  rdoc.querySelector('.issue[data-criterion-id="trust"]').click();
+  const fullPin = [...rdoc.querySelectorAll("#full-view .report-pin")].find(pin => JSON.parse(pin.dataset.criterionIds).includes("trust"));
+  if (!fullPin || !fullPin.classList.contains("pin-pulse")) throw new Error("full report pin pulse");
+  rwin.showReportView("verdict");
+  rdoc.querySelector('.top-issue[data-criterion-id="nextstep"]').click();
+  if (rdoc.body.dataset.view !== "full" || !scrolled.some(x => x.endsWith(":issue-nextstep"))) throw new Error("no-pin verdict fallback anchor " + scrolled);
+  reportFrame.remove();
   if (!report.includes('<h2 id="issues-h">Issues to fix</h2>') || !report.includes("All criteria")) throw new Error("full report kept");
   if (!report.includes('onclick="copyVerdict()">Copy verdict</button>') || !report.includes("ClipboardItem") || !report.includes('"text/html"') || !report.includes('"text/plain"') || !report.includes("legacyCopyVerdict") || !report.includes("Copied")) throw new Error("copy verdict clipboard");
   if (!report.includes("Design Eval · Example · Service sign up") || !report.includes("Verdict: Action required") || !report.includes("Top problems") || !report.includes("background:#DC2626") || !report.includes("background:#0B1F3A")) throw new Error("copy verdict payloads");

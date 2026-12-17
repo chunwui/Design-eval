@@ -189,6 +189,33 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   ed.querySelector('.top-issue[data-criterion-id="trust"]').click();
   if (ed.body.dataset.view !== "verdict" || !ed.querySelector("#verdict-view .pin-highlight")) throw new Error("evidence top issue pulse stays verdict");
   ef.remove();
+  // Top issues at real phone width: pill stays in its own grid column, long
+  // titles wrap in the body column, empty Problem/Fix still shows a fallback
+  // Problem line, and pin captions wrap the full title/note (no truncation).
+  const longCaptionNote = "Good — recovery guidance is visible and the next action is explained in full";
+  evaluations = normalizeEvaluations([{ id: "top-issues-layout", project: "Layout", date: Date.now(),
+    results: [
+      { id: "nextstep", title: "Next-step clarity", cat: "C", score: "fail", priority: "high", comment: "", recommendedFix: "" },
+      { id: "trust", title: "Trust signals are present", cat: "C", score: "fail", priority: "high", comment: "", recommendedFix: "Add help link." },
+      { id: "error", title: "Error and empty states are helpful", cat: "C", score: "mixed", priority: "high", comment: "", recommendedFix: "" }
+    ], screenshots: [auditShot], proposed: [],
+    annotations: [{ kind: "current", index: 0, x: 50, y: 40, criterionId: "error", criterionIds: ["error"], title: "Error and empty states are helpful", note: longCaptionNote, score: "fail" }] }]);
+  generateReportFromHistory(0);
+  if (!report.includes("grid-template-columns: 68px minmax(0, 1fr)") || !report.includes('class="top-issue-body"') || !report.includes("Problem: No problem recorded.") || !report.includes("Problem: Needs reviewer decision.")) throw new Error("top issues grid/fallback problem");
+  const lf = document.createElement("iframe"); lf.style.cssText = "width:390px;height:800px;border:0;"; document.body.appendChild(lf);
+  await new Promise(r => { lf.onload = r; lf.srcdoc = report; });
+  const ld = lf.contentDocument, lw = lf.contentWindow;
+  const longIssue = ld.querySelector('.top-issue[data-criterion-id="error"]');
+  const longPill = longIssue.querySelector(".pill"), longBody = longIssue.querySelector(".top-issue-body"), longTitle = longIssue.querySelector(".top-issue-title");
+  if (lw.getComputedStyle(longIssue).display !== "grid") throw new Error("top issue not grid");
+  const pillRect = longPill.getBoundingClientRect(), bodyRect = longBody.getBoundingClientRect(), titleRect = longTitle.getBoundingClientRect();
+  if (Math.abs(pillRect.top - titleRect.top) > 4 || bodyRect.left < pillRect.right + 8 || titleRect.height < 40) throw new Error("long top issue title dropped below pill " + JSON.stringify({ pill: [pillRect.left, pillRect.top, pillRect.right], body: [bodyRect.left, bodyRect.top], title: [titleRect.left, titleRect.top, titleRect.height] }));
+  const layoutCaption = ld.querySelector("#verdict-view .report-pin-caption");
+  if (!layoutCaption.textContent.includes(longCaptionNote)) throw new Error("pin caption note truncated in DOM");
+  const captionStyle = lw.getComputedStyle(layoutCaption);
+  if (captionStyle.whiteSpace !== "normal" || captionStyle.overflow !== "visible" || layoutCaption.scrollHeight > layoutCaption.clientHeight + 1 || layoutCaption.scrollWidth > layoutCaption.clientWidth + 1) throw new Error("pin caption does not wrap fully " + captionStyle.whiteSpace + "/" + captionStyle.overflow + " " + layoutCaption.scrollWidth + "x" + layoutCaption.scrollHeight + " vs " + layoutCaption.clientWidth + "x" + layoutCaption.clientHeight);
+  if (ld.documentElement.scrollWidth > 391) throw new Error("top issues phone horizontal overflow " + ld.documentElement.scrollWidth);
+  lf.remove();
   evaluations = savedEvalsForAudit; generateReportFromHistory(1);
   if (!report.includes('<h2 id="issues-h">Issues to fix</h2>') || !report.includes("All criteria")) throw new Error("full report kept");
   if (!report.includes('onclick="copyVerdict()">Copy verdict</button>') || !report.includes("ClipboardItem") || !report.includes('"text/html"') || !report.includes('"text/plain"') || !report.includes("legacyCopyVerdict") || !report.includes("Copied")) throw new Error("copy verdict clipboard");

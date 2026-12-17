@@ -2642,21 +2642,21 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
   .verdict-evidence { margin: 16px 0 0; background: linear-gradient(160deg, #CCFBF1, #F0FDF9); border-radius: 16px; padding: 16px; }
   #verdict-view .verdict-evidence h2 { margin: 0; }
   .evidence-sub { margin: 2px 0 12px; font-size: 13px; color: var(--text-2); }
-  .verdict-evidence figure { margin: 0; text-align: center; }
+  .verdict-evidence figure { margin: 0; text-align: center; min-width: 0; max-width: 100%; }
   .verdict-evidence img { max-width: 100%; max-height: 340px; width: auto; margin: 0 auto; border-radius: 12px; display: block; }
-  .verdict-evidence figcaption { font-size: 13px; color: var(--text-2); margin-top: 8px; text-align: left; }
-  .top-issue { padding: 14px 0; border-top: 1px solid #F1F5F9; font-size: 14px; }
-  .top-issue-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .top-issue-head b, .top-issue-head a { font-size: 17px; font-weight: 800; color: #0B1F3A; text-decoration: none; }
-  .top-issue-head a:hover { color: #0F766E; text-decoration: underline; }
-  .top-issue .pill { justify-content: center; }
+  .verdict-evidence figcaption { font-size: 13px; color: var(--text-2); margin-top: 8px; text-align: left; min-width: 0; max-width: 100%; }
+  .top-issue { display: grid; grid-template-columns: 68px minmax(0, 1fr); column-gap: 12px; align-items: start; padding: 14px 0; border-top: 1px solid #F1F5F9; font-size: 14px; }
+  .top-issue-body { min-width: 0; }
+  .top-issue-title { display: block; font-size: 19px; line-height: 1.25; font-weight: 800; color: #0B1F3A; text-decoration: none; overflow-wrap: anywhere; }
+  .top-issue-title:hover { color: #0F766E; text-decoration: underline; }
+  .top-issue .pill { justify-content: center; width: 68px; min-height: 28px; margin-top: 1px; padding: 3px 8px; }
   .top-issue .pill svg { display: none; }
   .top-issue .pill.fail { background: #DC2626; color: #FFFFFF; }
   .top-issue .pill.mixed { background: #F59E0B; color: #451A03; }
   .top-issue p { margin: 6px 0 0; color: var(--text-2); }
   .top-issue.has-pin, .issue.has-pin { cursor: pointer; }
   .report-pin { z-index: 2; cursor: pointer; transition: opacity .2s ease; }
-  .report-pin-caption { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--text-2); font: inherit; font-size: 13px; line-height: 1.45; text-align: left; cursor: pointer; transition: opacity .2s ease, background .2s ease, border-color .2s ease, color .2s ease; }
+  .report-pin-caption { display: block; width: 100%; max-width: 100%; height: auto; min-height: 0; max-height: none; margin-top: 4px; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--text-2); font: inherit; font-size: 13px; line-height: 1.45; text-align: left; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; cursor: pointer; transition: opacity .2s ease, background .2s ease, border-color .2s ease, color .2s ease; }
   .report-pin-caption:hover { background: rgba(255,255,255,.65); color: var(--text); }
   .top-issue, .issue { transition: opacity .2s ease, background .2s ease, box-shadow .2s ease, border-color .2s ease; }
   .pin-focus-active .pin-dim { opacity: .38; }
@@ -2791,7 +2791,8 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
     ${priority.length ? `<h2>Top issues</h2>${priority.slice(0, 3).map(item => {
       const problem = problemHTML(item);
       const fix = String(item.recommendedFix || "").trim();
-      return `<div class="top-issue${linkedPinIds.has(String(item.id)) ? " has-pin" : ""}" data-criterion-id="${escapeHTML(item.id)}" data-issue-id="${item._issueId}" onclick="return pulseVerdictIssue(event,this)"><div class="top-issue-head">${pillHTML(item.score)}<a class="top-issue-link" href="#${item._issueId}">${escapeHTML(item.title)}</a></div>${problem ? `<p>Problem: ${problem}</p>` : resultBucket(item) === "decision" ? `<p>Problem: Needs reviewer decision.</p>` : ""}${fix ? `<p>Fix: ${escapeHTML(item.recommendedFix)}</p>` : ""}</div>`;
+      const problemLine = problem || (resultBucket(item) === "decision" ? "Needs reviewer decision." : "No problem recorded.");
+      return `<div class="top-issue${linkedPinIds.has(String(item.id)) ? " has-pin" : ""}" data-criterion-id="${escapeHTML(item.id)}" data-issue-id="${item._issueId}" onclick="return pulseVerdictIssue(event,this)">${pillHTML(item.score)}<div class="top-issue-body"><a class="top-issue-link top-issue-title" href="#${item._issueId}">${escapeHTML(item.title)}</a><p>Problem: ${problemLine}</p>${fix ? `<p>Fix: ${escapeHTML(item.recommendedFix)}</p>` : ""}</div></div>`;
     }).join("")}` : `<p class="verdict-note">${escapeHTML(verdictText(fails.length, mixedAction.length, mixedDecision.length))}</p>`}
     ${recommendation ? `<h2>Recommendation</h2><p>${escapeHTML(recommendation)}</p>` : ""}
     <div class="next-card"><p class="next-title">Next review · ${reviewDate ? escapeHTML(reviewDate) : "not set"}</p><p>${nextBody}</p></div>
@@ -2807,8 +2808,8 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
       ${reviewDate ? `<p><strong>Next review:</strong> ${escapeHTML(reviewDate)}</p>` : ""}
       ${notes ? `<p>${escapeHTML(notes)}</p>` : ""}
       ${docs.length ? `<p><strong>Supporting documents:</strong> ${docs.map((d, i) => d.data ? `<a href="#" onclick="downloadDoc(${i}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</p>` : ""}
-      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.currentNames || [])[i] || "Current design")}">${(e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === i).map(reportPinHTML).join("")}</span>${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === i).map(reportPinCaptionHTML).join("")}</figure>`).join("")}` : ""}
-      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.proposedNames || [])[i] || "Proposed design")}">${(e.annotations || []).filter(a => pinKind(a) === "proposed" && pinIndex(a) === i).map(reportPinHTML).join("")}</span>${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => pinKind(a) === "proposed" && pinIndex(a) === i).map(reportPinCaptionHTML).join("")}</figure>`).join("")}` : ""}
+      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;max-width:100%;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.currentNames || [])[i] || "Current design")}">${(e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === i).map(reportPinHTML).join("")}</span>${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === i).map(reportPinCaptionHTML).join("")}</figure>`).join("")}` : ""}
+      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;max-width:100%;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.proposedNames || [])[i] || "Proposed design")}">${(e.annotations || []).filter(a => pinKind(a) === "proposed" && pinIndex(a) === i).map(reportPinHTML).join("")}</span>${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => pinKind(a) === "proposed" && pinIndex(a) === i).map(reportPinCaptionHTML).join("")}</figure>`).join("")}` : ""}
     </section>` : ""}
     <section aria-label="Scorecard">
       <div class="scorecard">

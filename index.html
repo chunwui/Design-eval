@@ -1194,16 +1194,94 @@ function syncAfterCriteriaChange() {
     else agenda.classList.add("hidden");
   }
 }
-function removeSelected(i) {
-  selected.splice(i, 1);
+function criterionFields(c) {
+  const val = id => (document.getElementById(id) || {}).value || "";
+  const saved = (window._draftFields || {})[c.id] || {};
+  return {
+    comment: val("comment-" + c.id) || saved.comment || "",
+    fix: val("fix-" + c.id) || saved.fix || "",
+    research: val("research-" + c.id) || saved.research || ""
+  };
+}
+function criterionHasContent(c) {
+  const f = criterionFields(c);
+  return !!(currentScores[c.id]?.score || f.comment.trim() || f.fix.trim() || f.research.trim());
+}
+function showUndoToast(message, onUndo) {
+  document.querySelectorAll(".toast").forEach(t => t.remove());
+  const t = document.createElement("div"); t.className = "toast";
+  t.innerHTML = escapeHTML(message) + " ";
+  const undo = document.createElement("button");
+  undo.textContent = "Undo";
+  undo.style.cssText = "background:none;border:none;color:#5EEAD4;font-weight:700;cursor:pointer;font-size:14px;";
+  undo.addEventListener("click", () => { t.remove(); onUndo(); });
+  t.appendChild(undo); document.body.appendChild(t);
+  setTimeout(() => t.remove(), 8000);
+}
+async function removeCriteria(criteria) {
+  const removing = criteria.filter(c => selected.some(x => x.id === c.id));
+  if (!removing.length) return true;
+  const withContent = removing.filter(criterionHasContent);
+  if (withContent.length) {
+    const names = withContent.map(c => c.title).join(", ");
+    const ok = await confirmDialog(
+      "Remove " + (withContent.length === 1 ? "\"" + names + "\"" : withContent.length + " criteria (" + names + ")") +
+      "? " + (withContent.length === 1 ? "It has" : "They have") +
+      " a score, comment, or fix. You can undo straight after, or re-add to restore.",
+      "Remove", true);
+    if (!ok) { renderSelected(); renderCriteriaSelector(); renderLibrary(); return false; }
+  }
+  const snapshot = removing.map(c => ({
+    criterion: { ...c },
+    index: selected.findIndex(x => x.id === c.id),
+    score: currentScores[c.id] ? { ...currentScores[c.id] } : null,
+    fields: criterionFields(c)
+  }));
+  window._removedCriteria = window._removedCriteria || {};
+  snapshot.forEach(item => { window._removedCriteria[item.criterion.id] = item; });
+  const ids = new Set(removing.map(c => c.id));
+  selected = selected.filter(x => !ids.has(x.id));
+  ids.forEach(id => delete currentScores[id]);
   renderSelected(); renderCriteriaSelector(); renderLibrary();
   syncAfterCriteriaChange();
+  saveDraftSoon();
+  showUndoToast(
+    removing.length === 1 ? "Removed \"" + removing[0].title + "\"." : "Removed " + removing.length + " criteria.",
+    () => restoreRemovedCriteria(snapshot));
+  return true;
 }
-function toggleCriterion(id) {
+function restoreRemovedCriteria(snapshot) {
+  const currentFields = collectDraft().fields;
+  const restoredFields = {};
+  snapshot.slice().sort((a, b) => a.index - b.index).forEach(item => {
+    if (!selected.some(x => x.id === item.criterion.id)) {
+      selected.splice(Math.min(item.index, selected.length), 0, { ...item.criterion });
+    }
+    if (item.score) currentScores[item.criterion.id] = { ...item.score };
+    restoredFields[item.criterion.id] = item.fields;
+    if (window._removedCriteria) delete window._removedCriteria[item.criterion.id];
+  });
+  window._draftFields = { ...currentFields, ...restoredFields };
+  renderSelected(); renderCriteriaSelector(); renderLibrary();
+  const scoring = document.getElementById("scoring-area");
+  const agenda = document.getElementById("agenda-area");
+  if (scoring && !scoring.classList.contains("hidden")) startScoring(true);
+  else window._draftFields = null;
+  if (agenda && !agenda.classList.contains("hidden") && selected.length) generateAgenda(false);
+  saveDraftSoon();
+  showToast("Restored with score and notes");
+}
+async function removeSelected(i) {
+  const c = selected[i];
+  if (c) await removeCriteria([c]);
+}
+async function toggleCriterion(id) {
   const c = LIBRARY.find(x => x.id === id);
   const idx = selected.findIndex(s => s.id === id);
-  if (idx >= 0) selected.splice(idx, 1);
-  else selected.push({...c});
+  if (idx >= 0) { await removeCriteria([selected[idx]]); return; }
+  const removed = (window._removedCriteria || {})[id];
+  if (removed) { restoreRemovedCriteria([removed]); return; }
+  selected.push({...c});
   renderLibrary();
   renderSelected();
   renderCriteriaSelector();
@@ -1249,13 +1327,15 @@ function renderSelected() {
 }
 
 const PRESETS = [["nextstep","trust","handoff","error"],["stage","handoff","status","support"]];
-function applyPreset(ids) {
+async function applyPreset(ids) {
   const allOn = ids.every(id => selected.some(x => x.id === id));
   if (allOn) {
     const keep = new Set(PRESETS.filter(other => other.join() !== ids.join() && other.every(id => selected.some(x => x.id === id))).flat());
-    selected = selected.filter(x => !ids.includes(x.id) || keep.has(x.id));
+    const removing = selected.filter(x => ids.includes(x.id) && !keep.has(x.id));
+    await removeCriteria(removing);
+    return;
   }
-  else ids.forEach(id => {
+  ids.forEach(id => {
     const c = LIBRARY.find(x => x.id === id);
     if (c && !selected.some(x => x.id === id)) selected.push({ ...c });
   });
@@ -2251,7 +2331,7 @@ function renderHome() {
   if (resumeEl) {
     const d = storedDraft();
     resumeEl.innerHTML = draftHasContent(d)
-      ? `<div class="card" style="border-color:#F59E0B;background:#FFFBEB;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;"><div><b>Draft in progress</b><div class="muted">${escapeHTML(d.project || "Untitled evaluation")} — saved in this browser</div></div><button class="primary" onclick="resumeDraft()">Resume draft</button></div>`
+      ? `<div class="card" style="border-color:#F59E0B;background:#FFFBEB;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;"><div><b>Draft in progress</b><div class="muted">Saved in this browser</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="primary" onclick="resumeDraft()">Resume draft — ${escapeHTML(d.project || "Untitled evaluation")}</button><button class="secondary" onclick="startBlankEvaluation()">Start blank evaluation</button></div></div>`
       : "";
   }
   const el = document.getElementById("home-list");

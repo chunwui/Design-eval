@@ -126,6 +126,51 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (applied.applied !== 1 || applied.unmatched !== 2) throw new Error("ai patch apply count");
   if (evaluations[0].results[0].score !== "pass" || evaluations[0].results[0].comment !== "Verified fixed" || statusLabel(evaluations[0]) !== "For consideration") throw new Error("ai patch status recalculation");
   if (JSON.stringify(evaluations[0].screenshots) !== shotsBefore || JSON.stringify(evaluations[0].annotations) !== pinsBefore) throw new Error("ai patch touched screenshots/pins");
+  // Phase 1: Home summary tiles + filters (latest review per project).
+  const day = 86400000, now = Date.now();
+  const res = (score, comment = "", recommendedFix = "") => ({ id: "trust", title: "Trust", score, comment, recommendedFix });
+  evaluations = normalizeEvaluations([
+    { id: "p1-old", project: "ReadyProj", date: now - 7 * day, results: [res("fail", "x", "y")] },
+    { id: "p1-new", project: "ReadyProj", date: now, results: [res("pass")] },
+    { id: "p2", project: "ConsiderProj", date: now, results: [res("pass", "note")] },
+    { id: "p3", project: "FailProj", date: now, results: [res("fail", "x", "y"), res("fail", "x", "y"), res("mixed")] },
+    { id: "p4", project: "DecisionProj", date: now, results: [res("mixed"), res("mixed", "", "fix it")] }
+  ]);
+  homeTileFilter = ""; showView("home"); renderHome();
+  const tiles = [...document.querySelectorAll("[data-home-filter]")];
+  if (tiles.length !== 4) throw new Error("home tiles missing " + tiles.length);
+  const tileText = tiles.map(t => t.textContent.replace(/\\s+/g, " ").trim()).join("|");
+  if (!tileText.includes("2Ready") || !tileText.includes("2Open fails") || !tileText.includes("5Reviews") || !tileText.includes("4 projects") || !tileText.includes("2Need decision")) throw new Error("home tile counts " + tileText);
+  const homeTitles = () => [...document.querySelectorAll("#home-list .home-card-title")].map(t => t.textContent).join(",");
+  if (homeTitles().split(",").length !== 4) throw new Error("home unfiltered " + homeTitles());
+  document.querySelector('[data-home-filter="fails"]').click();
+  if (homeTitles() !== "FailProj") throw new Error("fails filter " + homeTitles());
+  if (!document.querySelector('[data-home-filter="fails"]').classList.contains("selected")) throw new Error("fails tile not selected");
+  if (document.querySelector('[data-home-filter="fails"]').getAttribute("aria-pressed") !== "true") throw new Error("fails tile aria");
+  document.querySelector('[data-home-filter="fails"]').click();
+  if (homeTitles().split(",").length !== 4 || homeTileFilter !== "") throw new Error("fails filter toggle clear");
+  document.querySelector('[data-home-filter="decision"]').click();
+  if (!homeTitles().includes("FailProj") || !homeTitles().includes("DecisionProj") || homeTitles().includes("ReadyProj")) throw new Error("decision filter " + homeTitles());
+  document.querySelector('[data-home-filter=""]').click();
+  if (homeTitles().split(",").length !== 4 || homeTileFilter !== "") throw new Error("reviews tile clear");
+  document.querySelector('[data-home-filter="ready"]').click();
+  if (!homeTitles().includes("ReadyProj") || !homeTitles().includes("ConsiderProj") || homeTitles().includes("FailProj")) throw new Error("ready filter " + homeTitles());
+  // Home card jumps to that evaluation in History, highlighted; tile filter preserved.
+  document.querySelector('[data-home-filter="fails"]').click();
+  if (homeTitles() !== "FailProj") throw new Error("pre-jump fails filter " + homeTitles());
+  window._scrolledTo = "";
+  Element.prototype.scrollIntoView = function () { window._scrolledTo = this.dataset.evalId || ""; };
+  historyProjectFilter = "ReadyProj";
+  document.querySelector("#home-list .home-card").click();
+  if (currentView !== "history") throw new Error("jump did not open history");
+  if (historyProjectFilter !== "") throw new Error("jump did not clear history project filter");
+  const jumpTarget = document.querySelector('#history-list .history-card[data-eval-id="p3"]');
+  if (!jumpTarget || !jumpTarget.classList.contains("highlight")) throw new Error("jump target not highlighted");
+  if (window._scrolledTo !== "p3") throw new Error("jump did not scroll to target " + window._scrolledTo);
+  showView("home");
+  if (homeTileFilter !== "fails" || homeTitles() !== "FailProj") throw new Error("tile filter not preserved after jump");
+  if (!document.querySelector('[data-home-filter="fails"]').classList.contains("selected")) throw new Error("fails tile not still selected");
+  homeTileFilter = ""; renderHome();
   showView("home");
   document.title = "SMOKE-OK";
 } catch (e) { document.title = "SMOKE-FAIL:" + e.message; } })();

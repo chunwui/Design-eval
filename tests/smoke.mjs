@@ -323,6 +323,65 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   if (document.querySelector(".all-ready-backdrop")) throw new Error("all ready escape dismiss");
   if (![...document.querySelectorAll("style")].some(el => el.textContent.includes("prefers-reduced-motion"))) throw new Error("all ready reduced motion");
+  // Trend A pills: Improving green / Worse red / Unchanged grey, no emoji.
+  evaluations = normalizeEvaluations([
+    { id: "t-imp-old", project: "ImprovingProj", date: now - 2 * day, results: [cres("a", "fail", "x", "y"), cres("b", "fail", "x", "y")] },
+    { id: "t-imp-new", project: "ImprovingProj", date: now, results: [cres("a", "pass")] },
+    { id: "t-worse-old", project: "WorseProj", date: now - 2 * day, results: [cres("a", "fail", "x", "y")] },
+    { id: "t-worse-new", project: "WorseProj", date: now, results: [cres("a", "fail", "x", "y"), cres("b", "fail", "x", "y"), cres("c", "fail", "x", "y")] },
+    { id: "t-same-old", project: "SameProj", date: now - 2 * day, results: [cres("a", "fail", "x", "y"), cres("b", "fail", "x", "y")] },
+    { id: "t-same-new", project: "SameProj", date: now, results: [cres("a", "fail", "x", "y"), cres("b", "fail", "x", "y")] }
+  ]);
+  homeTileFilter = ""; pendingHomeProgress = null; showView("home"); renderHome();
+  const trendPills = [...document.querySelectorAll(".trend-pill")];
+  const trendText = trendPills.map(el => el.className + ":" + el.textContent).join("|");
+  if (!trendText.includes("improving:Improving ↓") || !trendText.includes("worse:Worse ↑") || !trendText.includes("same:Unchanged")) throw new Error("trend pills " + trendText);
+  const trendBg = cls => getComputedStyle(document.querySelector(".trend-pill." + cls)).backgroundColor;
+  if (trendBg("improving") !== "rgb(5, 150, 105)" || trendBg("worse") !== "rgb(220, 38, 38)" || trendBg("same") !== "rgb(226, 232, 240)") throw new Error("trend pill colours");
+  if (/[\u{1F300}-\u{1FAFF}]/u.test(document.querySelector("#home-stats").textContent)) throw new Error("emoji on tiles");
+  // Progress moves: toast delta on save, animation pending until next Home
+  // visit, plays once (tile count + departed queue row slides out).
+  evaluations = normalizeEvaluations([
+    { id: "pm-keep", project: "KeepQueueProj", date: now - 3 * day, results: [cres("trust", "fail", "x", "y")] },
+    { id: "pm-old", project: "ProgressProj", date: now - 2 * day, results: [cres("trust", "fail", "x", "y")] }
+  ]);
+  pendingHomeProgress = null; homeTileFilter = ""; renderHome();
+  if (!queueTitles().includes("ProgressProj")) throw new Error("progress queue setup " + queueTitles());
+  setupSave("ProgressProj", "pass");
+  await saveEvaluation();
+  const pmToast = document.querySelector(".toast");
+  if (!pmToast || !pmToast.textContent.includes("Open fails 2 → 1")) throw new Error("progress toast delta " + (pmToast && pmToast.textContent));
+  if (document.querySelector(".all-ready-backdrop")) document.querySelector(".all-ready-backdrop").remove();
+  if (currentView !== "history" || !pendingHomeProgress) throw new Error("progress should stay pending off Home");
+  if (document.querySelector(".progress-leaving")) throw new Error("progress ghost played before Home visit");
+  const realMatchMedia2 = window.matchMedia;
+  window.matchMedia = q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
+  showView("home");
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const ghost = document.querySelector(".progress-leaving");
+  if (!ghost || !ghost.textContent.includes("ProgressProj")) throw new Error("progress ghost missing on Home " + queueTitles());
+  if (pendingHomeProgress !== null) throw new Error("progress pending not consumed once");
+  await new Promise(r => setTimeout(r, 900));
+  if (document.querySelector(".progress-leaving")) throw new Error("progress ghost not removed");
+  if (!tileCounts().includes("1Ready") || !tileCounts().includes("1Open fails")) throw new Error("progress tile final counts " + tileCounts());
+  showView("history"); showView("home");
+  await new Promise(r => setTimeout(r, 120));
+  window.matchMedia = realMatchMedia2;
+  if (document.querySelector(".progress-leaving")) throw new Error("progress replayed on second Home visit");
+  // Reduced motion: pending clears with no ghost, final counts shown.
+  evaluations.unshift(...normalizeEvaluations([{ id: "pm-rm-old", project: "ReducedProj", date: now - day, results: [cres("trust", "fail", "x", "y")] }]));
+  renderHome();
+  setupSave("ReducedProj", "pass");
+  await saveEvaluation();
+  if (document.querySelector(".all-ready-backdrop")) document.querySelector(".all-ready-backdrop").remove();
+  if (!pendingHomeProgress) throw new Error("reduced-motion pending setup");
+  const realMatchMedia = window.matchMedia;
+  window.matchMedia = q => ({ matches: q.includes("prefers-reduced-motion"), media: q, addEventListener() {}, removeEventListener() {} });
+  showView("home");
+  await new Promise(r => setTimeout(r, 120));
+  window.matchMedia = realMatchMedia;
+  if (pendingHomeProgress !== null || document.querySelector(".progress-leaving")) throw new Error("reduced motion should skip progress animation");
+  if (!tileCounts().includes("1Open fails")) throw new Error("reduced motion final counts " + tileCounts());
   homeTileFilter = ""; renderHome();
   showView("home");
   document.title = "SMOKE-OK";

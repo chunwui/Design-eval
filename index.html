@@ -302,9 +302,15 @@
   .mixed-decision .md-label { font-size: 13px; font-weight: 700; color: #92400E; width: 100%; }
   .mixed-decision button { flex: 1; min-height: 44px; border: 1px solid #F59E0B; background: #FFFBEB; color: #92400E; border-radius: 10px; font-weight: 700; cursor: pointer; padding: 8px; }
   .mixed-decision button.on { background: #92400E; color: #FFFFFF; }
-  .since-last { margin-top: 10px; font-size: 13px; font-weight: 700; color: #047857; background: #ECFDF5; border-radius: 8px; padding: 8px 10px; }
+  .since-last { margin-top: 10px; font-size: 13px; font-weight: 700; color: #047857; background: #ECFDF5; border-radius: 8px; padding: 8px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .since-last.worse { color: #B91C1C; background: #FEF2F2; }
   .since-last.same { color: #475569; background: #F1F5F9; }
+  .trend-pill { display: inline-flex; align-items: center; height: 26px; padding: 0 11px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+  .trend-pill.improving { background: #059669; color: #FFFFFF; }
+  .trend-pill.worse { background: #DC2626; color: #FFFFFF; }
+  .trend-pill.same { background: #E2E8F0; color: #475569; }
+  .attention-row.progress-leaving { overflow: hidden; pointer-events: none; transition: opacity .65s ease, transform .65s ease, height .65s ease, padding .65s ease; }
+  .attention-row.progress-leaving.leaving { opacity: 0; transform: translateX(28px); }
   /* Consistent action-button height app-wide (compact History menu rows excepted) */
   button.primary, .secondary, button.danger, .modal .danger, .library-bar button, .agenda-actions button, .history-actions button {
     min-height: 44px; padding: 0 16px; font-size: 14px; line-height: 1.2;
@@ -323,7 +329,7 @@
   .all-ready-meta { color: var(--muted); font-size: 13px; margin-top: 4px; }
   .all-ready-modal .primary { margin-top: 18px; padding: 0 22px; }
   @keyframes all-ready-pop { from { opacity: 0; transform: scale(.92) translateY(8px); } to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) { .all-ready-modal { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .all-ready-modal { animation: none; } .attention-row.progress-leaving { transition: none; } }
 </style>
 </head>
 <body>
@@ -1367,7 +1373,7 @@ function showView(name) {
   document.getElementById("view-" + name).classList.remove("hidden");
   document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
   document.getElementById("nav-" + name).classList.add("active");
-  if (name === "home") renderHome();
+  if (name === "home") { renderHome(); playPendingHomeProgress(); }
   if (name === "library") renderLibrary();
   if (name === "history") renderHistory();
   if (name === "eval" && window._editingId === undefined && !window._draftRestored) {
@@ -2057,6 +2063,7 @@ async function saveEvaluationInternal(options = {}) {
     window._pendingEval.id = window._editingId;
   }
   const prevLatest = latestEvaluationForProject(evaluations, window._pendingEval.project);
+  const homeBefore = homeSnapshot(evaluations);
   ensureEvaluationId(window._pendingEval);
   const savedIndex = wasEditing ? editIndex : 0;
   const before = evaluations.slice();
@@ -2066,7 +2073,11 @@ async function saveEvaluationInternal(options = {}) {
   window._editingId = undefined;
   if (!wasEditing) clearDraft();
   updateEvalState();
-  showToast(wasEditing ? "Evaluation updated" : "Evaluation saved");
+  const homeAfter = homeSnapshot(evaluations);
+  queueProgressAfterSave(homeBefore, homeAfter);
+  const failsDelta = homeBefore.tiles.fails !== homeAfter.tiles.fails
+    ? ` · Open fails ${homeBefore.tiles.fails} → ${homeAfter.tiles.fails}` : "";
+  showToast((wasEditing ? "Evaluation updated" : "Evaluation saved") + failsDelta);
   window._draftRestored = true;
   updateHistoryBadge();
   selected = [];
@@ -2881,9 +2892,9 @@ function scoreCounts(e) {
   const count = score => e.results.filter(r => r.score === score).length;
   return { fail: count("fail"), mixed: count("mixed"), pass: count("pass"), unscored: count("unscored") };
 }
-function groupEvaluations() {
+function groupEvaluations(input = evaluations) {
   const groups = new Map();
-  evaluations.forEach((e, idx) => {
+  input.forEach((e, idx) => {
     const key = (e.project || "Untitled").trim().toLowerCase();
     if (!groups.has(key)) groups.set(key, { project: e.project || "Untitled", items: [] });
     groups.get(key).items.push({ e, idx });
@@ -2923,6 +2934,109 @@ function loadExampleReviews() {
   updateHistoryBadge(); renderHome();
   showToast("Example loaded — Action required → Ready");
 }
+let pendingHomeProgress = null;
+let homeRenderToken = 0;
+function prefersReducedMotion() {
+  return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function homeSnapshot(list = evaluations) {
+  const groups = groupEvaluations(list);
+  const latest = groups.map(g => g.items[0].e);
+  const rank = e => statusLabel(e) === "Action required" ? 0 : statusLabel(e) === "Need reviewer decision" ? 1 : 2;
+  const queue = groups.map(g => g.items[0]).filter(item => rank(item.e) < 2)
+    .sort((a, b) => rank(a.e) - rank(b.e) || new Date(a.e.date) - new Date(b.e.date))
+    .map((item, index) => {
+      const e = item.e, action = rank(e) === 0;
+      const fails = scoreCounts(e).fail;
+      const fixes = (e.results || []).filter(r => resultBucket(r) === "action").length - fails;
+      const decisions = (e.results || []).filter(r => resultBucket(r) === "decision").length;
+      const parts = [];
+      if (fails) parts.push(`${fails} open fail${fails === 1 ? "" : "s"}`);
+      if (fixes > 0) parts.push(`${fixes} fix${fixes === 1 ? "" : "es"} required`);
+      if (decisions) parts.push(`${decisions} need decision`);
+      parts.push(formatDate(e.date));
+      return { key: (e.project || "Untitled").trim().toLowerCase(), project: e.project || "Untitled",
+        meta: parts.join(" · "), action, index };
+    });
+  return {
+    tiles: {
+      ready: latest.filter(e => ["Ready", "For consideration"].includes(statusLabel(e))).length,
+      fails: latest.reduce((n, e) => n + scoreCounts(e).fail, 0),
+      reviews: list.length,
+      decision: latest.reduce((n, e) => n + (e.results || []).filter(r => resultBucket(r) === "decision").length, 0)
+    },
+    queue
+  };
+}
+function queueProgressAfterSave(before, after) {
+  const afterKeys = new Set(after.queue.map(item => item.key));
+  const departed = before.queue.filter(item => !afterKeys.has(item.key));
+  const fromTiles = pendingHomeProgress ? pendingHomeProgress.fromTiles : before.tiles;
+  const kept = pendingHomeProgress
+    ? pendingHomeProgress.departed.filter(item => !afterKeys.has(item.key)) : [];
+  const merged = kept.concat(departed.filter(item => !kept.some(k => k.key === item.key)));
+  const tilesChanged = Object.keys(after.tiles).some(k => fromTiles[k] !== after.tiles[k]);
+  pendingHomeProgress = (tilesChanged || merged.length)
+    ? { fromTiles, departed: merged } : null;
+}
+function playPendingHomeProgress() {
+  if (!pendingHomeProgress || currentView !== "home") return;
+  const pending = pendingHomeProgress;
+  pendingHomeProgress = null;
+  if (prefersReducedMotion()) return;
+  const token = homeRenderToken;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (currentView !== "home" || token !== homeRenderToken) return;
+    const keyFor = { ready: "ready", fails: "fails", all: "reviews", decision: "decision" };
+    document.querySelectorAll("[data-home-filter]").forEach(tile => {
+      const from = pending.fromTiles[keyFor[tile.dataset.homeFilter]];
+      const num = tile.querySelector("b");
+      if (!num || from === undefined) return;
+      const to = Number(num.textContent);
+      if (!isFinite(to) || from === to) return;
+      const start = performance.now(), duration = 700;
+      num.textContent = String(from);
+      const step = now => {
+        const t = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        num.textContent = String(Math.round(from + (to - from) * eased));
+        if (t < 1 && num.isConnected) requestAnimationFrame(step);
+        else num.textContent = String(to);
+      };
+      requestAnimationFrame(step);
+    });
+    const attentionEl = document.getElementById("home-attention");
+    if (!attentionEl || !pending.departed.length) return;
+    let card = attentionEl.querySelector(".attention-card");
+    if (!card) {
+      attentionEl.innerHTML = `<div class="card attention-card"><h3>Needs attention</h3><div class="attention-sub">Oldest first · tap opens in History</div></div>`;
+      card = attentionEl.querySelector(".attention-card");
+    }
+    pending.departed.forEach(item => {
+      const ghost = document.createElement("button");
+      ghost.type = "button";
+      ghost.className = "attention-row progress-leaving";
+      ghost.disabled = true;
+      ghost.setAttribute("aria-hidden", "true");
+      ghost.tabIndex = -1;
+      ghost.innerHTML = `<span style="min-width:0;"><span class="attention-title">${escapeHTML(item.project)}</span><span class="attention-meta" style="display:block;">${escapeHTML(item.meta)}</span></span><span class="attention-pill ${item.action ? "action" : "decision"}">${item.action ? "Action required" : "Need decision"}</span><span class="attention-chev" aria-hidden="true">›</span>`;
+      const rows = [...card.querySelectorAll(".attention-row:not(.progress-leaving)")];
+      card.insertBefore(ghost, rows[Math.min(item.index, rows.length)] || null);
+      ghost.style.height = ghost.offsetHeight + "px";
+      requestAnimationFrame(() => {
+        ghost.classList.add("leaving");
+        ghost.style.height = "0px";
+        ghost.style.paddingTop = "0px";
+        ghost.style.paddingBottom = "0px";
+        ghost.style.borderTopWidth = "0px";
+      });
+      setTimeout(() => {
+        ghost.remove();
+        if (!card.querySelector(".attention-row")) attentionEl.innerHTML = "";
+      }, 720);
+    });
+  }));
+}
 let homeTileFilter = "";
 function homeTileMatches(filter, e) {
   if (!filter) return true;
@@ -2932,6 +3046,7 @@ function homeTileMatches(filter, e) {
   return true;
 }
 function renderHome() {
+  homeRenderToken++;
   const resumeEl = document.getElementById("home-resume");
   if (resumeEl) {
     const d = storedDraft();
@@ -3032,8 +3147,8 @@ function renderHome() {
     const sinceLast = prev ? (() => {
       const pf = scoreCounts(prev).fail, cf = c.fail;
       const cls = cf < pf ? "" : cf > pf ? " worse" : " same";
-      const arrow = cf < pf ? " · improving ↓" : cf > pf ? " · worse ↑" : " · unchanged";
-      return `<div class="since-last${cls}">Since last review: Fails ${pf} → ${cf}${arrow} · ${statusLabel(prev)} → ${statusLabel(e)}</div>`;
+      const trend = cf < pf ? ["improving", "Improving ↓"] : cf > pf ? ["worse", "Worse ↑"] : ["same", "Unchanged"];
+      return `<div class="since-last${cls}"><span>Since last review: Fails ${pf} → ${cf} · ${statusLabel(prev)} → ${statusLabel(e)}</span><span class="trend-pill ${trend[0]}">${trend[1]}</span></div>`;
     })() : "";
     return `<div class="card home-card" data-home-eval-id="${escapeHTML(e.id || "")}" data-home-eval-idx="${group.items[0].idx}" role="button" tabindex="0" aria-label="Open ${escapeHTML(e.project)} in History">
       <div class="home-card-head">

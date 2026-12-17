@@ -158,10 +158,11 @@
   .home-card { cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
   .home-card:hover { border-color: var(--teal); box-shadow: 0 4px 14px rgba(11,31,58,0.08); }
   .home-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .home-card-title { font-size: 16px; font-weight: 700; color: var(--navy); overflow-wrap: anywhere; }
-  .home-card-meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
-  .home-card-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); }
-  .home-card-summary .status-pill { min-height: 28px; height: auto; max-width: 100%; box-sizing: border-box; padding: 4px 12px; margin-top: 0; font-size: 13px; line-height: 1.25; }
+  .home-card-title { font-size: 16px; font-weight: 700; color: var(--navy); line-height: 1.3; overflow-wrap: anywhere; }
+  .home-card-meta { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .home-card-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+  .home-card-summary .status-pill { height: 24px; padding: 0 10px; margin-top: 0; font-size: 12px; white-space: nowrap; flex-shrink: 0; }
+  .home-card-counts { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; line-height: 1.3; }
   .home-trend { font-size: 13px; font-weight: 800; white-space: nowrap; }
   .home-trend.improving { color: #059669; }
   .home-trend.worse { color: #DC2626; }
@@ -187,14 +188,22 @@
   .home-tile.fails.selected { color: #B91C1C; }
   .home-tile.decision.selected { color: #92400E; }
   .home-tile.reviews.selected { color: #0F766E; }
-  .attention-card { padding: var(--space-4) var(--space-4) var(--space-2); margin-bottom: var(--space-4); }
-  .attention-card h3 { margin: 0; font-size: 15px; color: var(--navy); }
-  .attention-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
-  .attention-row { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); width: 100%; padding: 12px 0; border: 0; border-top: 1px solid #F1F5F9; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--navy); }
+  .attention-card { padding: var(--space-4) var(--space-4) var(--space-2); margin-bottom: var(--space-4); background: #FFFCF5; border-color: #FDEBD3; border-left: 4px solid #F59E0B; box-shadow: 0 2px 8px rgba(146,64,14,0.07); }
+  .attention-card.has-action { background: #FFF9F7; border-color: #FEE2E2; border-left-color: #DC2626; box-shadow: 0 2px 8px rgba(185,28,28,0.07); }
+  .attention-head { display: flex; align-items: center; gap: var(--space-2); }
+  .attention-card h3 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; color: #92400E; }
+  .attention-card.has-action h3 { color: #991B1B; }
+  .attention-count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #FEF3C7; color: #92400E; font-size: 12px; font-weight: 800; box-sizing: border-box; }
+  .attention-card.has-action .attention-count { background: #FEE2E2; color: #B91C1C; }
+  .attention-sub { color: var(--muted); font-size: 12px; line-height: 1.3; margin-top: 2px; }
+  .attention-row { display: block; width: 100%; padding: 12px 0; border: 0; border-top: 1px solid #F7E8D8; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--navy); box-sizing: border-box; }
+  .attention-card.has-action .attention-row { border-top-color: #FBE3E3; }
   .attention-row:first-of-type { margin-top: 8px; }
-  .attention-title { font-weight: 700; overflow-wrap: anywhere; }
-  .attention-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
-  .attention-pill { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; flex-shrink: 0; }
+  .attention-main { display: flex; align-items: center; gap: var(--space-2); }
+  .attention-title { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+  .attention-subrow { display: flex; align-items: center; gap: var(--space-2); margin-top: 6px; }
+  .attention-meta { color: var(--muted); font-size: 12px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .attention-pill { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; flex-shrink: 0; }
   .attention-pill.action { background: #FEF2F2; color: #B91C1C; }
   .attention-pill.decision { background: #FFFBEB; color: #92400E; }
   .attention-chev { color: #94A3B8; font-size: 20px; font-weight: 700; flex-shrink: 0; }
@@ -250,9 +259,10 @@
   .history-notes[open] summary::after { transform: rotate(90deg); }
   .history-notes .result-detail-value { margin-top: var(--space-1); }
   .history-docs { overflow-wrap: anywhere; }
-  .status-pill { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 800; margin-top: 8px; }
+  .status-pill { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 800; margin-top: 8px; white-space: nowrap; }
   .status-pill-icon { font-size: 13px; line-height: 1; }
-  .status-pill.action { background: #FEF3C7; color: #92400E; }
+  .status-pill.action { background: #FEF2F2; color: #B91C1C; }
+  .status-pill.decision { background: #FFFBEB; color: #92400E; }
   .status-pill.progress { background: #E2E8F0; color: #334155; }
   .status-pill.ready { background: #ECFDF5; color: #047857; }
   .history-title { font-size: 17px; font-weight: 700; color: var(--navy); line-height: 1.3; }
@@ -1035,6 +1045,12 @@ function pinPos(v) { const n = Number(v); return isFinite(n) ? Math.max(0, Math.
 
 function formatDate(ts) {
   return new Date(ts).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+function formatDateShort(ts) {
+  const d = new Date(ts);
+  const opts = { day: "numeric", month: "short" };
+  if (d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
+  return d.toLocaleDateString("en-GB", opts);
 }
 function formatDateTime(ts) {
   return formatDate(ts) + " · " + new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -4258,7 +4274,7 @@ function statusLabel(e) {
 }
 function statusPill(e, detail = "") {
   const label = statusLabel(e);
-  const cls = label === "Ready" ? "ready" : (label === "Action required" || label === "Need reviewer decision") ? "action" : "progress";
+  const cls = label === "Ready" ? "ready" : label === "Action required" ? "action" : label === "Need reviewer decision" ? "decision" : "progress";
   const icon = label === "Ready" ? "✓" : label === "In progress" ? "◷" : "●";
   const state = label === "Ready" ? "complete" : label === "In progress" ? "incomplete" : "attention";
   return `<span class="status-pill ${cls}" data-score-state="${state}"><span class="status-pill-icon" aria-hidden="true">${icon}</span> ${label}${detail ? ` · ${detail}` : ""}</span>`;
@@ -4380,6 +4396,23 @@ let homeRenderToken = 0;
 function prefersReducedMotion() {
   return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
+function attentionMetaParts(e) {
+  const fails = scoreCounts(e).fail;
+  const fixes = (e.results || []).filter(r => resultBucket(r) === "action").length - fails;
+  const decisions = (e.results || []).filter(r => resultBucket(r) === "decision").length;
+  const parts = [];
+  if (fails) parts.push(`${fails} fail${fails === 1 ? "" : "s"}`);
+  if (fixes > 0) parts.push(`${fixes} fix${fixes === 1 ? "" : "es"}`);
+  if (decisions) parts.push(`${decisions} to decide`);
+  parts.push(formatDateShort(e.date));
+  return parts;
+}
+function attentionCardOpenHTML(count, hasAction) {
+  return `<div class="card attention-card${hasAction ? " has-action" : ""}"><div class="attention-head"><h3>Needs attention</h3><span class="attention-count" aria-label="${count} needing attention">${count}</span></div><div class="attention-sub">Oldest first · tap to open · long-press peeks</div>`;
+}
+function attentionRowHTML(project, meta, action) {
+  return `<span class="attention-main"><span class="attention-title">${escapeHTML(project)}</span><span class="attention-chev" aria-hidden="true">›</span></span><span class="attention-subrow"><span class="attention-pill ${action ? "action" : "decision"}">${action ? "Action required" : "Need decision"}</span><span class="attention-meta">${escapeHTML(meta)}</span></span>`;
+}
 function homeSnapshot(list = evaluations) {
   const groups = groupEvaluations(list);
   const latest = groups.map(g => g.items[0].e);
@@ -4388,16 +4421,8 @@ function homeSnapshot(list = evaluations) {
     .sort((a, b) => rank(a.e) - rank(b.e) || new Date(a.e.date) - new Date(b.e.date))
     .map((item, index) => {
       const e = item.e, action = rank(e) === 0;
-      const fails = scoreCounts(e).fail;
-      const fixes = (e.results || []).filter(r => resultBucket(r) === "action").length - fails;
-      const decisions = (e.results || []).filter(r => resultBucket(r) === "decision").length;
-      const parts = [];
-      if (fails) parts.push(`${fails} open fail${fails === 1 ? "" : "s"}`);
-      if (fixes > 0) parts.push(`${fixes} fix${fixes === 1 ? "" : "es"} required`);
-      if (decisions) parts.push(`${decisions} need decision`);
-      parts.push(formatDate(e.date));
       return { key: (e.project || "Untitled").trim().toLowerCase(), project: e.project || "Untitled",
-        meta: parts.join(" · "), action, index };
+        meta: attentionMetaParts(e).join(" · "), action, index };
     });
   return {
     tiles: {
@@ -4459,7 +4484,7 @@ function playPendingHomeProgress() {
     if (!attentionEl || !pending.departed.length) return;
     let card = attentionEl.querySelector(".attention-card");
     if (!card) {
-      attentionEl.innerHTML = `<div class="card attention-card"><h3>Needs attention</h3><div class="attention-sub">Oldest first · tap opens in History · long-press peeks</div></div>`;
+      attentionEl.innerHTML = attentionCardOpenHTML(pending.departed.length, pending.departed.some(item => item.action)) + "</div>";
       card = attentionEl.querySelector(".attention-card");
     }
     pending.departed.forEach(item => {
@@ -4469,7 +4494,7 @@ function playPendingHomeProgress() {
       ghost.disabled = true;
       ghost.setAttribute("aria-hidden", "true");
       ghost.tabIndex = -1;
-      ghost.innerHTML = `<span style="min-width:0;"><span class="attention-title">${escapeHTML(item.project)}</span><span class="attention-meta" style="display:block;">${escapeHTML(item.meta)}</span></span><span class="attention-pill ${item.action ? "action" : "decision"}">${item.action ? "Action required" : "Need decision"}</span><span class="attention-chev" aria-hidden="true">›</span>`;
+      ghost.innerHTML = attentionRowHTML(item.project, item.meta, item.action);
       const rows = [...card.querySelectorAll(".attention-row:not(.progress-leaving)")];
       card.insertBefore(ghost, rows[Math.min(item.index, rows.length)] || null);
       ghost.style.height = ghost.offsetHeight + "px";
@@ -4577,17 +4602,10 @@ function renderHome() {
     const rank = e => statusLabel(e) === "Action required" ? 0 : statusLabel(e) === "Need reviewer decision" ? 1 : 2;
     const queue = groups.map(g => g.items[0]).filter(item => rank(item.e) < 2)
       .sort((a, b) => rank(a.e) - rank(b.e) || new Date(a.e.date) - new Date(b.e.date));
-    attentionEl.innerHTML = queue.length ? `<div class="card attention-card"><h3>Needs attention</h3><div class="attention-sub">Oldest first · tap opens in History · long-press peeks</div>${queue.map(item => {
+    attentionEl.innerHTML = queue.length ? `${attentionCardOpenHTML(queue.length, queue.some(item => rank(item.e) === 0))}${queue.map(item => {
       const e = item.e, action = rank(e) === 0;
-      const fails = scoreCounts(e).fail;
-      const fixes = (e.results || []).filter(r => resultBucket(r) === "action").length - fails;
-      const decisions = (e.results || []).filter(r => resultBucket(r) === "decision").length;
-      const parts = [];
-      if (fails) parts.push(`${fails} open fail${fails === 1 ? "" : "s"}`);
-      if (fixes > 0) parts.push(`${fixes} fix${fixes === 1 ? "" : "es"} required`);
-      if (decisions) parts.push(`${decisions} need decision`);
-      parts.push(formatDate(e.date));
-      return `<button type="button" class="attention-row" title="Long-press or Space to peek" data-attention-eval-id="${escapeHTML(e.id || "")}" data-attention-eval-idx="${item.idx}" aria-label="Open ${escapeHTML(e.project)} in History, ${action ? "Action required" : "Need decision"}, ${escapeHTML(parts.join(", "))}"><span style="min-width:0;"><span class="attention-title">${escapeHTML(e.project)}</span><span class="attention-meta" style="display:block;">${parts.join(" · ")}</span></span><span class="attention-pill ${action ? "action" : "decision"}">${action ? "Action required" : "Need decision"}</span><span class="attention-chev" aria-hidden="true">›</span></button>`;
+      const parts = attentionMetaParts(e);
+      return `<button type="button" class="attention-row" title="Long-press or Space to peek" data-attention-eval-id="${escapeHTML(e.id || "")}" data-attention-eval-idx="${item.idx}" aria-label="Open ${escapeHTML(e.project)} in History, ${action ? "Action required" : "Need decision"}, ${escapeHTML(parts.join(", "))}">${attentionRowHTML(e.project, parts.join(" · "), action)}</button>`;
     }).join("")}</div>` : "";
     attentionEl.querySelectorAll("[data-attention-eval-idx]").forEach(row => row.addEventListener("click", () =>
       openEvaluationInHistory(row.dataset.attentionEvalId, Number(row.dataset.attentionEvalIdx))));
@@ -4612,13 +4630,13 @@ function renderHome() {
     const sinceLast = prev ? `<div class="since-last">Fails ${scoreCounts(prev).fail} → ${c.fail} since last review</div>` : "";
     return `<div class="card home-card" data-home-eval-id="${escapeHTML(e.id || "")}" data-home-eval-idx="${group.items[0].idx}" role="button" tabindex="0" aria-label="Open ${escapeHTML(e.project)} in History">
       <div class="home-card-head">
-        <div style="min-width:0;">
+        <div style="flex:1;min-width:0;">
           <div class="home-card-title">${escapeHTML(e.project)}</div>
-          <div class="home-card-meta">${reviews > 1 ? `${reviews} reviews · ` : ""}${formatDate(e.date)} · ${e.results.length} criteria</div>
+          <div class="home-card-meta">${reviews > 1 ? `${reviews} reviews · ` : ""}${formatDateShort(e.date)} · ${e.results.length} criteri${e.results.length === 1 ? "on" : "a"}</div>
         </div>
         <div class="home-report-wrap"><button type="button" class="home-report-btn" aria-label="View report for ${escapeHTML(e.project)}" title="View report" onclick="event.stopPropagation(); generateReportFromHistory(${group.items[0].idx});"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8"/></svg></button><div>Report</div></div>
       </div>
-      <div class="home-card-summary">${statusPill(e, countDetail)}${trend ? `<span class="home-trend ${trend[0]}">${trend[1]}</span>` : ""}</div>
+      <div class="home-card-summary">${statusPill(e)}<span class="home-card-counts">${countDetail}</span>${trend ? `<span class="home-trend ${trend[0]}">${trend[1]}</span>` : ""}</div>
       ${sinceLast}
     </div>`;
   }).join("") : `<div class="card"><p class="muted" style="margin:0;">No projects match this filter. Tap the tile again to show all.</p></div>`;

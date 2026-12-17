@@ -177,7 +177,8 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   const exampleSummary = exampleCard.querySelector(".home-card-summary");
   const exampleReportBtn = exampleCard.querySelector(".home-report-btn");
   if (!exampleSummary || exampleSummary.querySelectorAll(".status-pill").length !== 1 ||
-      exampleSummary.querySelector(".status-pill").textContent.trim() !== "✓ Ready · 4 Pass" ||
+      exampleSummary.querySelector(".status-pill").textContent.trim() !== "✓ Ready" ||
+      exampleSummary.querySelector(".home-card-counts").textContent !== "4 Pass" ||
       exampleSummary.querySelector(".home-trend.improving").textContent !== "Improving ↓" ||
       exampleCard.querySelector(".home-card-scores, .score-badge, .trend-pill, .home-tap-hint")) throw new Error("simplified home card summary");
   if (exampleCard.querySelector(".since-last").textContent !== "Fails 2 → 0 since last review" ||
@@ -707,10 +708,10 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (queueTitles() !== "ActionOld,ActionNew,DecisionOld,DecisionNew") throw new Error("attention queue order " + queueTitles());
   if (homeTitles() !== "ReadyQ") throw new Error("queue not independent of tile filter " + homeTitles());
   const queueText = document.querySelector("#home-attention").textContent.replace(/\\s+/g, " ");
-  if (!queueText.includes("Needs attention") || !queueText.includes("2 open fails") || !queueText.includes("1 need decision") || !queueText.includes("Action required") || !queueText.includes("Need decision")) throw new Error("attention queue copy " + queueText);
-  if (!queueText.includes("tap opens in History")) throw new Error("attention queue tap hint");
+  if (!queueText.includes("Needs attention") || !queueText.includes("2 fails") || !queueText.includes("1 to decide") || !queueText.includes("Action required") || !queueText.includes("Need decision")) throw new Error("attention queue copy " + queueText);
+  if (!queueText.includes("tap to open")) throw new Error("attention queue tap hint");
   const rowLabel = document.querySelector("#home-attention .attention-row").getAttribute("aria-label");
-  if (!rowLabel.includes("Action required") || !rowLabel.includes("2 open fails")) throw new Error("attention row aria " + rowLabel);
+  if (!rowLabel.includes("Action required") || !rowLabel.includes("2 fails")) throw new Error("attention row aria " + rowLabel);
   report = "sentinel";
   historyProjectFilter = "ReadyQ"; window._scrolledTo = "";
   document.querySelector("#home-attention .attention-row").click();
@@ -800,7 +801,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   if (document.querySelector(".all-ready-backdrop")) throw new Error("all ready escape dismiss");
   if (![...document.querySelectorAll("style")].some(el => el.textContent.includes("prefers-reduced-motion"))) throw new Error("all ready reduced motion");
-  // Trend text beside the combined status pill: Improving green / Worse
+  // Trend text beside the status pill + counts: Improving green / Worse
   // red / Unchanged grey, no stacked pills or mint since-last box, no emoji.
   evaluations = normalizeEvaluations([
     { id: "t-imp-old", project: "ImprovingProj", date: now - 2 * day, results: [cres("a", "fail", "x", "y"), cres("b", "fail", "x", "y")] },
@@ -821,9 +822,75 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
       card.querySelector(".home-card-scores, .score-badge, .trend-pill, .home-tap-hint") ||
       getComputedStyle(card.querySelector(".since-last")).backgroundColor !== "rgba(0, 0, 0, 0)")) throw new Error("home cards still stacked");
   const worseCard = trendCards.find(card => card.querySelector(".home-card-title").textContent === "WorseProj");
-  if (!worseCard || worseCard.querySelector(".status-pill").textContent.trim() !== "● Action required · 3 Fail" ||
-      worseCard.querySelector(".since-last").textContent !== "Fails 1 → 3 since last review") throw new Error("combined status/count pill");
+  if (!worseCard || worseCard.querySelector(".status-pill").textContent.trim() !== "● Action required" ||
+      worseCard.querySelector(".home-card-counts").textContent !== "3 Fail" ||
+      worseCard.querySelector(".since-last").textContent !== "Fails 1 → 3 since last review") throw new Error("status pill + counts");
   if (/[\u{1F300}-\u{1FAFF}]/u.test(document.querySelector("#home-stats").textContent)) throw new Error("emoji on tiles");
+  // Home attention + project card alignment at phone width: title full
+  // width, status pill below it, meta one short line, red action tint
+  // consistent between queue and project card, counts beside the pill.
+  evaluations = normalizeEvaluations([
+    { id: "ha-journey", project: "Example · Sign-up journey", date: now - 3 * day, results: [
+      cres("f1", "fail", "x", "y"), cres("f2", "fail", "x", "y"), cres("f3", "fail", "x", "y"),
+      cres("m1", "mixed", "", "fix"), cres("m2", "mixed", "", "fix"), cres("m3", "mixed", "", "fix"),
+      cres("m4", "mixed", "accepted", ""),
+      cres("p1", "pass"), cres("p2", "pass"), cres("p3", "pass"), cres("p4", "pass")] },
+    { id: "ha-decision", project: "DecisionProj", date: now - 2 * day, results: [cres("d1", "mixed")] }
+  ]);
+  homeTileFilter = ""; pendingHomeProgress = null; showView("home"); renderHome();
+  if (!statusPill(evaluations[0]).includes("status-pill action") ||
+      !statusPill(evaluations[1]).includes("status-pill decision")) throw new Error("status pill action/decision classes");
+  for (const width of [360, 390]) {
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "width:" + width + "px;height:900px;border:0;";
+    document.body.appendChild(frame);
+    const fdoc = frame.contentDocument;
+    const styleText = [...document.querySelectorAll("style")].map(el => el.textContent).join(" ");
+    fdoc.open();
+    fdoc.write("<style>" + styleText + "</style><div class='container'>" +
+      document.querySelector("#home-attention").outerHTML +
+      [...document.querySelectorAll("#home-list .home-card")].find(c => c.textContent.includes("Sign-up journey")).outerHTML + "</div>");
+    fdoc.close();
+    const row = fdoc.querySelector(".attention-row");
+    const title = row.querySelector(".attention-title");
+    const pill = row.querySelector(".attention-pill");
+    const meta = row.querySelector(".attention-meta");
+    const sub = fdoc.querySelector(".attention-sub");
+    const decPill = fdoc.querySelectorAll(".attention-pill")[1];
+    const card = fdoc.querySelector(".home-card");
+    const cardPill = card.querySelector(".status-pill");
+    const counts = card.querySelector(".home-card-counts");
+    const centre = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+    const checks = {
+      noOverflow: fdoc.documentElement.scrollWidth <= width + 1,
+      titleOneLineFullWidth: title.getBoundingClientRect().height < 24 && title.getBoundingClientRect().width > 230,
+      pillBelowTitle: pill.getBoundingClientRect().top >= title.getBoundingClientRect().bottom - 1,
+      metaOneLine: meta.getBoundingClientRect().height <= 16 && meta.scrollWidth <= meta.clientWidth + 1 &&
+        meta.textContent.includes("3 fails · 3 fixes") && Math.abs(centre(meta) - centre(pill)) < 2,
+      subOneLine: sub.getBoundingClientRect().height <= 16,
+      actionRed: getComputedStyle(pill).backgroundColor === "rgb(254, 242, 242)" &&
+        getComputedStyle(pill).color === "rgb(185, 28, 28)" &&
+        getComputedStyle(cardPill).backgroundColor === "rgb(254, 242, 242)" &&
+        getComputedStyle(cardPill).color === "rgb(185, 28, 28)",
+      decisionAmber: decPill && getComputedStyle(decPill).backgroundColor === "rgb(255, 251, 235)" &&
+        getComputedStyle(decPill).color === "rgb(146, 64, 14)",
+      cardPillOneLine: cardPill.getBoundingClientRect().height === 24 &&
+        getComputedStyle(cardPill).whiteSpace === "nowrap" &&
+        cardPill.textContent.trim() === "● Action required",
+      countsBesidePill: counts.textContent === "3 Fail · 4 Mixed · 4 Pass" &&
+        Math.abs(centre(counts) - centre(cardPill)) < 3 && counts.scrollWidth <= counts.clientWidth + 1,
+      cardMetaOneLine: card.querySelector(".home-card-meta").getBoundingClientRect().height <= 18 &&
+        !card.querySelector(".home-card-meta").textContent.includes(String(new Date().getFullYear())),
+      attentionStandsOut: (() => { const ac = fdoc.querySelector(".attention-card"); const cs = getComputedStyle(ac);
+        const head = ac.querySelector("h3"); const badge = ac.querySelector(".attention-count");
+        return ac.classList.contains("has-action") && cs.backgroundColor === "rgb(255, 249, 247)" &&
+          cs.borderLeftWidth === "4px" && cs.borderLeftColor === "rgb(220, 38, 38)" &&
+          getComputedStyle(head).color === "rgb(153, 27, 27)" && getComputedStyle(head).fontSize === "16px" &&
+          badge && badge.textContent === "2" && Math.abs(badge.getBoundingClientRect().top - head.getBoundingClientRect().top) < 3; })()
+    };
+    frame.remove();
+    if (Object.values(checks).some(v => !v)) throw new Error("home attention/card alignment " + width + " " + JSON.stringify(checks));
+  }
   // Progress moves: toast delta on save, animation pending until next Home
   // visit, plays once (tile count + departed queue row slides out).
   evaluations = normalizeEvaluations([

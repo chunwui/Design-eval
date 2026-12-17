@@ -234,6 +234,10 @@
   .lightbox-bar { display: flex; align-items: center; gap: 18px; margin-top: 16px; color: white; }
   .lightbox-bar button { background: rgba(255,255,255,0.14); color: white; border: none; width: 42px; height: 42px; border-radius: 50%; font-size: 20px; cursor: pointer; }
   .lightbox-name { color: white; font-weight: 600; margin-top: 12px; }
+  .pin-wrap { position: relative; display: inline-block; max-width: 100%; }
+  .pin { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #64748B; color: white; font-weight: 800; font-size: 12px; display: grid; place-items: center; border: 2px solid white; box-shadow: 0 2px 8px rgba(0,0,0,.3); cursor: pointer; z-index: 2; }
+  .pin.fail { background: #DC2626; } .pin.mixed { background: #F59E0B; } .pin.pass { background: #059669; }
+  .lightbox-hint { color: rgba(255,255,255,.75); font-size: 12px; margin-top: 8px; }
   .lightbox-count { color: rgba(255,255,255,0.7); font-size: 13px; }
   .doc-chips { display: flex; gap: 8px; flex-wrap: wrap; }
   .doc-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 999px; padding: 7px 8px 7px 12px; font-size: 13px; font-weight: 600; background: white; max-width: 100%; }
@@ -507,6 +511,7 @@ let proposedScreenshots = [];
 let currentNames = [];
 let proposedNames = [];
 let supportingDocs = [];
+let annotations = [];
 
 function formatDate(ts) {
   return new Date(ts).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -661,7 +666,7 @@ function collectDraft() {
   return {
     project: val("project-name"), notes: val("project-notes"), recommendation: val("recommendation"),
     nextReview: val("next-review"), selected, currentScores, fields, supportingDocs,
-    screenshots: currentScreenshots, proposed: proposedScreenshots, currentNames, proposedNames,
+    screenshots: currentScreenshots, proposed: proposedScreenshots, currentNames, proposedNames, annotations,
     scoringStarted: !document.getElementById("scoring-area").classList.contains("hidden")
   };
 }
@@ -697,7 +702,7 @@ function restoreDraft() {
   set("recommendation", d.recommendation); set("next-review", d.nextReview);
   selected = d.selected || []; currentScores = d.currentScores || {};
   supportingDocs = d.supportingDocs || [];
-  currentScreenshots = d.screenshots || []; proposedScreenshots = d.proposed || []; currentNames = d.currentNames || []; proposedNames = d.proposedNames || [];
+  currentScreenshots = d.screenshots || []; proposedScreenshots = d.proposed || []; currentNames = d.currentNames || []; proposedNames = d.proposedNames || []; annotations = d.annotations || [];
   renderSelected(); renderCriteriaSelector(); renderDocsList();
   window._draftFields = d.fields || {};
   if (d.scoringStarted && selected.length) {
@@ -728,6 +733,7 @@ function updateStartBar() {
     .map(n => `<option value="${escapeHTML(n)}">`).join("");
 }
 function clearForm() {
+  annotations = [];
   selected = [];
   currentScores = {};
   currentScreenshots = [];
@@ -881,9 +887,37 @@ function openHistoryLightbox(idx, kind, index) {
   lightboxState = {
     kind, index,
     list: kind === "proposed" ? (e.proposed || []) : (e.screenshots || []),
-    names: kind === "proposed" ? (e.proposedNames || []) : (e.currentNames || [])
+    names: kind === "proposed" ? (e.proposedNames || []) : (e.currentNames || []),
+    annotations: e.annotations || []
   };
   renderLightbox();
+}
+async function addAnnotation(kind, index, x, y) {
+  if (!selected.length) { showToast("Select criteria first, then add pins"); return; }
+  const wrap = document.createElement("div");
+  wrap.className = "modal-backdrop";
+  wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
+    <p><b>Add pin</b></p>
+    <label class="field-label">Criterion</label>
+    <select id="pin-criterion" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;">${selected.map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.title)}</option>`).join("")}</select>
+    <label class="field-label">Note</label>
+    <input type="text" id="pin-note" placeholder="What is the issue here?" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;">
+    <div class="modal-actions"><button class="secondary" data-act="cancel">Cancel</button><button class="primary" data-act="ok">Add pin</button></div></div>`;
+  document.body.appendChild(wrap);
+  wrap.querySelector("#pin-note").focus();
+  const result = await new Promise(resolve => {
+    wrap.addEventListener("click", e => {
+      const act = e.target.dataset && e.target.dataset.act;
+      if (act || e.target === wrap) {
+        const v = act === "ok" ? { id: wrap.querySelector("#pin-criterion").value, note: wrap.querySelector("#pin-note").value.trim() } : null;
+        wrap.remove(); resolve(v);
+      }
+    });
+  });
+  if (!result) return;
+  const c = selected.find(c => c.id === result.id);
+  annotations.push({ kind, index, x, y, criterionId: result.id, title: c ? c.title : "", note: result.note, score: (currentScores[result.id] || {}).score || "" });
+  saveDraftSoon(); renderLightbox();
 }
 function renderLightbox() {
   document.querySelector(".lightbox")?.remove();
@@ -895,8 +929,10 @@ function renderLightbox() {
   const i = lightboxState.index;
   const box = document.createElement("div");
   box.className = "lightbox";
-  box.innerHTML = `<img src="${escapeHTML(list[i])}" alt="Screenshot ${i + 1}">
+  const pins = (lightboxState.annotations || annotations).filter(a => a.kind === lightboxState.kind && a.index === i);
+  box.innerHTML = `<div class="pin-wrap"><img src="${escapeHTML(list[i])}" alt="Screenshot ${i + 1}">${pins.map((a, n) => `<span class="pin ${escapeHTML(a.score || "")}" style="left:${a.x}%;top:${a.y}%" data-pin="${n}" title="${escapeHTML(a.note || a.title || "")}">${n + 1}</span>`).join("")}</div>
     ${names[i] ? `<div class="lightbox-name">${escapeHTML(names[i])}</div>` : ""}
+    ${lightboxState.annotations ? "" : `<div class="lightbox-hint">Tap image to add pin · tap pin to delete</div>`}
     <div class="lightbox-bar">
       <button aria-label="Previous" onclick="stepLightbox(-1)">‹</button>
       <span class="lightbox-count">${i + 1} / ${list.length}</span>
@@ -904,6 +940,23 @@ function renderLightbox() {
       <button aria-label="Close" onclick="closeLightbox()">×</button>
     </div>`;
   box.addEventListener("click", e => { if (e.target === box) closeLightbox(); });
+  const img = box.querySelector(".pin-wrap img");
+  if (img && !lightboxState.annotations) {
+    img.addEventListener("click", async e => {
+      const r = img.getBoundingClientRect();
+      const x = Math.round((e.clientX - r.left) / r.width * 1000) / 10;
+      const y = Math.round((e.clientY - r.top) / r.height * 1000) / 10;
+      await addAnnotation(lightboxState.kind, i, x, y);
+    });
+    box.querySelectorAll(".pin").forEach((pinEl, n) => pinEl.addEventListener("click", async e => {
+      e.stopPropagation();
+      if (await confirmDialog("Delete this pin?", "Delete", true)) {
+        const target = pins[n];
+        annotations = annotations.filter(a => a !== target);
+        saveDraftSoon(); renderLightbox();
+      }
+    }));
+  }
   let touchX = null;
   box.addEventListener("touchstart", e => { touchX = e.touches[0].clientX; }, { passive: true });
   box.addEventListener("touchend", e => {
@@ -1736,7 +1789,7 @@ function generateAgenda(scroll = true) {
     date: new Date().toISOString(), 
     screenshots: currentScreenshots.length ? currentScreenshots.slice() : null,
     proposed: proposedScreenshots.length ? proposedScreenshots.slice() : null,
-    currentNames: currentNames.slice(), proposedNames: proposedNames.slice(),
+    currentNames: currentNames.slice(), proposedNames: proposedNames.slice(), annotations: annotations.slice(),
     supportingDocs: supportingDocs.length ? supportingDocs.slice() : null 
   };
 }
@@ -1838,6 +1891,7 @@ async function editEvaluation(idx) {
   currentNames = e.currentNames || [];
   proposedNames = e.proposedNames || [];
   supportingDocs = e.supportingDocs || [];
+  annotations = e.annotations || [];
   renderScreenshotPreviews();
   renderProposedPreviews();
   renderDocsList();
@@ -2315,8 +2369,8 @@ function generateReport() {
       ${reviewDate ? `<p><strong>Next review:</strong> ${escapeHTML(reviewDate)}</p>` : ""}
       ${notes ? `<p>${escapeHTML(notes)}</p>` : ""}
       ${docs.length ? `<p><strong>Supporting documents:</strong> ${docs.map((d, i) => d.data ? `<a href="#" onclick="downloadDoc(${i}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</p>` : ""}
-      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.currentNames || [])[i] || "Current design")}">${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}</figure>`).join("")}` : ""}
-      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.proposedNames || [])[i] || "Proposed design")}">${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}</figure>`).join("")}` : ""}
+      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.currentNames || [])[i] || "Current design")}">${(e.annotations || []).filter(a => a.kind === "current" && a.index === i).map((a, n) => `<span style="position:absolute;left:${a.x}%;top:${a.y}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${a.score === "fail" ? "#DC2626" : a.score === "mixed" ? "#F59E0B" : a.score === "pass" ? "#059669" : "#64748B"};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`).join("")}</span>${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}</figure>`).join("")}` : ""}
+      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.proposedNames || [])[i] || "Proposed design")}">${(e.annotations || []).filter(a => a.kind === "proposed" && a.index === i).map((a, n) => `<span style="position:absolute;left:${a.x}%;top:${a.y}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${a.score === "fail" ? "#DC2626" : a.score === "mixed" ? "#F59E0B" : a.score === "pass" ? "#059669" : "#64748B"};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`).join("")}</span>${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}</figure>`).join("")}` : ""}
     </section>` : ""}
     <section aria-label="Scorecard">
       <div class="scorecard">

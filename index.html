@@ -151,7 +151,12 @@
   .home-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .home-card-title { font-size: 16px; font-weight: 700; color: var(--navy); overflow-wrap: anywhere; }
   .home-card-meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
-  .home-card-scores { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .home-card-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+  .home-card-summary .status-pill { min-height: 28px; height: auto; max-width: 100%; box-sizing: border-box; padding: 4px 12px; margin-top: 0; font-size: 13px; line-height: 1.25; }
+  .home-trend { font-size: 13px; font-weight: 800; white-space: nowrap; }
+  .home-trend.improving { color: #059669; }
+  .home-trend.worse { color: #DC2626; }
+  .home-trend.same { color: #64748B; }
   .home-report-btn { border: 1px solid var(--border); background: white; border-radius: 10px; width: 38px; height: 38px; display: grid; place-items: center; color: var(--teal); cursor: pointer; flex-shrink: 0; }
   .home-report-btn:hover { border-color: var(--teal); background: #F0FDF9; }
   .home-head { display: flex; justify-content: space-between; align-items: baseline; }
@@ -184,7 +189,6 @@
   .attention-pill.action { background: #FEF2F2; color: #B91C1C; }
   .attention-pill.decision { background: #FFFBEB; color: #92400E; }
   .attention-chev { color: #94A3B8; font-size: 20px; font-weight: 700; flex-shrink: 0; }
-  .home-tap-hint { color: #94A3B8; font-size: 12px; margin-top: 10px; }
   .home-report-wrap { text-align: center; color: var(--teal); font-size: 11px; font-weight: 600; }
   .home-chevron { color: var(--muted); font-size: 20px; line-height: 1; flex-shrink: 0; }
   .group-head { margin: 20px 0 10px; }
@@ -314,13 +318,7 @@
   .mixed-decision.hidden { display: none; }
   .mixed-decision { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 12px; }
   .mixed-decision .md-label { grid-column: 1 / -1; font-size: 13px; font-weight: 700; color: #92400E; }
-  .since-last { margin-top: 10px; font-size: 13px; font-weight: 700; color: #047857; background: #ECFDF5; border-radius: 8px; padding: 8px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .since-last.worse { color: #B91C1C; background: #FEF2F2; }
-  .since-last.same { color: #475569; background: #F1F5F9; }
-  .trend-pill { display: inline-flex; align-items: center; height: 26px; padding: 0 11px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
-  .trend-pill.improving { background: #059669; color: #FFFFFF; }
-  .trend-pill.worse { background: #DC2626; color: #FFFFFF; }
-  .trend-pill.same { background: #E2E8F0; color: #475569; }
+  .since-last { margin-top: 10px; font-size: 13px; color: var(--muted); }
   .attention-row.progress-leaving { overflow: hidden; pointer-events: none; transition: opacity .65s ease, transform .65s ease, height .65s ease, padding .65s ease; }
   .attention-row.progress-leaving.leaving { opacity: 0; transform: translateX(28px); }
   /* Consistent action-button height app-wide (compact History menu rows excepted) */
@@ -4159,10 +4157,10 @@ function statusLabel(e) {
   if (buckets.includes("consideration")) return "For consideration";
   return "Ready";
 }
-function statusPill(e) {
+function statusPill(e, detail = "") {
   const label = statusLabel(e);
   const cls = label === "Ready" ? "ready" : (label === "Action required" || label === "Need reviewer decision") ? "action" : "progress";
-  return `<span class="status-pill ${cls}">● ${label}</span>`;
+  return `<span class="status-pill ${cls}">● ${label}${detail ? ` · ${detail}` : ""}</span>`;
 }
 function scoreCounts(e) {
   const count = score => e.results.filter(r => r.score === score).length;
@@ -4432,28 +4430,28 @@ function renderHome() {
     const c = scoreCounts(e);
     const reviews = group.items.length;
     const prev = group.items[1]?.e;
-    const sinceLast = prev ? (() => {
+    const unscored = Math.max(c.unscored, e.results.length - c.fail - c.mixed - c.pass);
+    const countDetail = [
+      c.fail ? `${c.fail} Fail` : "",
+      c.mixed ? `${c.mixed} Mixed` : "",
+      c.pass ? `${c.pass} Pass` : "",
+      unscored ? `${unscored} Unscored` : ""
+    ].filter(Boolean).join(" · ") || "Unscored";
+    const trend = prev ? (() => {
       const pf = scoreCounts(prev).fail, cf = c.fail;
-      const cls = cf < pf ? "" : cf > pf ? " worse" : " same";
-      const trend = cf < pf ? ["improving", "Improving ↓"] : cf > pf ? ["worse", "Worse ↑"] : ["same", "Unchanged"];
-      return `<div class="since-last${cls}"><span>Since last review: Fails ${pf} → ${cf} · ${statusLabel(prev)} → ${statusLabel(e)}</span><span class="trend-pill ${trend[0]}">${trend[1]}</span></div>`;
-    })() : "";
+      return cf < pf ? ["improving", "Improving ↓"] : cf > pf ? ["worse", "Worse ↑"] : ["same", "Unchanged"];
+    })() : null;
+    const sinceLast = prev ? `<div class="since-last">Fails ${scoreCounts(prev).fail} → ${c.fail} since last review</div>` : "";
     return `<div class="card home-card" data-home-eval-id="${escapeHTML(e.id || "")}" data-home-eval-idx="${group.items[0].idx}" role="button" tabindex="0" aria-label="Open ${escapeHTML(e.project)} in History">
       <div class="home-card-head">
         <div style="min-width:0;">
           <div class="home-card-title">${escapeHTML(e.project)}</div>
-          <div class="home-card-meta">${reviews > 1 ? `${reviews} reviews · latest ` : ""}${formatDate(e.date)} · ${e.results.length} criteria</div>${statusPill(e)}
+          <div class="home-card-meta">${reviews > 1 ? `${reviews} reviews · ` : ""}${formatDate(e.date)} · ${e.results.length} criteria</div>
         </div>
         <div class="home-report-wrap"><button type="button" class="home-report-btn" aria-label="View report for ${escapeHTML(e.project)}" title="View report" onclick="event.stopPropagation(); generateReportFromHistory(${group.items[0].idx});"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8"/></svg></button><div>Report</div></div>
       </div>
-      <div class="home-card-scores">
-        ${c.fail ? `<span class="score-badge fail">${c.fail} Fail</span>` : ""}
-        ${c.mixed ? `<span class="score-badge mixed">${c.mixed} Mixed</span>` : ""}
-        ${c.pass ? `<span class="score-badge pass">${c.pass} Pass</span>` : ""}
-        ${!c.fail && !c.mixed && !c.pass ? `<span class="score-badge unscored">Unscored</span>` : ""}
-      </div>
+      <div class="home-card-summary">${statusPill(e, countDetail)}${trend ? `<span class="home-trend ${trend[0]}">${trend[1]}</span>` : ""}</div>
       ${sinceLast}
-      <div class="home-tap-hint">Tap card to open in History</div>
     </div>`;
   }).join("") : `<div class="card"><p class="muted" style="margin:0;">No projects match this filter. Tap the tile again to show all.</p></div>`;
   el.querySelectorAll("[data-home-eval-idx]").forEach(card => {

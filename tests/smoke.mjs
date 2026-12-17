@@ -71,8 +71,21 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (norm[0].id === norm[1].id || norm[0].results[0].score !== "unscored") throw new Error("normalize ids/score");
   evaluations = []; loadExampleReviews();
   if (evaluations.length !== 2 || statusLabel(evaluations[0]) !== "Ready" || statusLabel(evaluations[1]) !== "Action required") throw new Error("example story");
-  renderHome();
-  if (!document.getElementById("home-list").textContent.includes("Since last review: Fails 2")) throw new Error("since-last line");
+  renderHome(); showView("home");
+  const exampleCard = document.querySelector("#home-list .home-card");
+  const exampleSummary = exampleCard.querySelector(".home-card-summary");
+  const exampleReportBtn = exampleCard.querySelector(".home-report-btn");
+  if (!exampleSummary || exampleSummary.querySelectorAll(".status-pill").length !== 1 ||
+      exampleSummary.querySelector(".status-pill").textContent.trim() !== "● Ready · 4 Pass" ||
+      exampleSummary.querySelector(".home-trend.improving").textContent !== "Improving ↓" ||
+      exampleCard.querySelector(".home-card-scores, .score-badge, .trend-pill, .home-tap-hint")) throw new Error("simplified home card summary");
+  if (exampleCard.querySelector(".since-last").textContent !== "Fails 2 → 0 since last review" ||
+      getComputedStyle(exampleCard.querySelector(".since-last")).backgroundColor !== "rgba(0, 0, 0, 0)") throw new Error("quiet since-last line");
+  if (!exampleReportBtn.querySelector('svg path[d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"]') ||
+      exampleCard.querySelector(".home-report-wrap").textContent.trim() !== "Report" ||
+      Math.round(exampleReportBtn.getBoundingClientRect().width) !== 44 ||
+      Math.round(exampleReportBtn.getBoundingClientRect().height) !== 44) throw new Error("original home report icon button");
+  showView("eval");
   if (!document.getElementById("reviewer") || !document.getElementById("design-version")) throw new Error("reviewer/version fields");
   if (parseFloat(getComputedStyle(document.getElementById("nav-home")).minHeight) < 44) throw new Error("44px nav");
   if (getComputedStyle(document.getElementById("project-name")).fontSize !== "16px") throw new Error("16px input");
@@ -641,7 +654,8 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   if (document.querySelector(".all-ready-backdrop")) throw new Error("all ready escape dismiss");
   if (![...document.querySelectorAll("style")].some(el => el.textContent.includes("prefers-reduced-motion"))) throw new Error("all ready reduced motion");
-  // Trend A pills: Improving green / Worse red / Unchanged grey, no emoji.
+  // Trend text beside the combined status pill: Improving green / Worse
+  // red / Unchanged grey, no stacked pills or mint since-last box, no emoji.
   evaluations = normalizeEvaluations([
     { id: "t-imp-old", project: "ImprovingProj", date: now - 2 * day, results: [cres("a", "fail", "x", "y"), cres("b", "fail", "x", "y")] },
     { id: "t-imp-new", project: "ImprovingProj", date: now, results: [cres("a", "pass")] },
@@ -651,11 +665,18 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
     { id: "t-same-new", project: "SameProj", date: now, results: [cres("a", "fail", "x", "y"), cres("b", "fail", "x", "y")] }
   ]);
   homeTileFilter = ""; pendingHomeProgress = null; showView("home"); renderHome();
-  const trendPills = [...document.querySelectorAll(".trend-pill")];
-  const trendText = trendPills.map(el => el.className + ":" + el.textContent).join("|");
-  if (!trendText.includes("improving:Improving ↓") || !trendText.includes("worse:Worse ↑") || !trendText.includes("same:Unchanged")) throw new Error("trend pills " + trendText);
-  const trendBg = cls => getComputedStyle(document.querySelector(".trend-pill." + cls)).backgroundColor;
-  if (trendBg("improving") !== "rgb(5, 150, 105)" || trendBg("worse") !== "rgb(220, 38, 38)" || trendBg("same") !== "rgb(226, 232, 240)") throw new Error("trend pill colours");
+  const trendLabels = [...document.querySelectorAll("#home-list .home-trend")];
+  const trendText = trendLabels.map(el => el.className + ":" + el.textContent).join("|");
+  if (!trendText.includes("improving:Improving ↓") || !trendText.includes("worse:Worse ↑") || !trendText.includes("same:Unchanged")) throw new Error("trend labels " + trendText);
+  const trendColor = cls => getComputedStyle(document.querySelector("#home-list .home-trend." + cls)).color;
+  if (trendColor("improving") !== "rgb(5, 150, 105)" || trendColor("worse") !== "rgb(220, 38, 38)" || trendColor("same") !== "rgb(100, 116, 139)") throw new Error("trend label colours");
+  const trendCards = [...document.querySelectorAll("#home-list .home-card")];
+  if (trendCards.some(card => card.querySelectorAll(".home-card-summary .status-pill").length !== 1 ||
+      card.querySelector(".home-card-scores, .score-badge, .trend-pill, .home-tap-hint") ||
+      getComputedStyle(card.querySelector(".since-last")).backgroundColor !== "rgba(0, 0, 0, 0)")) throw new Error("home cards still stacked");
+  const worseCard = trendCards.find(card => card.querySelector(".home-card-title").textContent === "WorseProj");
+  if (!worseCard || worseCard.querySelector(".status-pill").textContent.trim() !== "● Action required · 3 Fail" ||
+      worseCard.querySelector(".since-last").textContent !== "Fails 1 → 3 since last review") throw new Error("combined status/count pill");
   if (/[\u{1F300}-\u{1FAFF}]/u.test(document.querySelector("#home-stats").textContent)) throw new Error("emoji on tiles");
   // Progress moves: toast delta on save, animation pending until next Home
   // visit, plays once (tile count + departed queue row slides out).

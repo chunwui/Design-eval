@@ -151,8 +151,8 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (homeTitles().split(",").length !== 4 || homeTileFilter !== "") throw new Error("fails filter toggle clear");
   document.querySelector('[data-home-filter="decision"]').click();
   if (!homeTitles().includes("FailProj") || !homeTitles().includes("DecisionProj") || homeTitles().includes("ReadyProj")) throw new Error("decision filter " + homeTitles());
-  document.querySelector('[data-home-filter=""]').click();
-  if (homeTitles().split(",").length !== 4 || homeTileFilter !== "") throw new Error("reviews tile clear");
+  document.querySelector('[data-home-filter="all"]').click();
+  if (homeTitles().split(",").length !== 4 || homeTileFilter !== "all") throw new Error("reviews tile clear");
   document.querySelector('[data-home-filter="ready"]').click();
   if (!homeTitles().includes("ReadyProj") || !homeTitles().includes("ConsiderProj") || homeTitles().includes("FailProj")) throw new Error("ready filter " + homeTitles());
   // Home card jumps to that evaluation in History, highlighted; tile filter preserved.

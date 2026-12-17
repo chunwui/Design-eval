@@ -2844,16 +2844,16 @@ function renderHome() {
   const openFails = latest.reduce((n, e) => n + scoreCounts(e).fail, 0);
   const decisionCount = latest.reduce((n, e) => n + (e.results || []).filter(r => resultBucket(r) === "decision").length, 0);
   if (statsEl) {
-    const tile = (filter, cls, count, label) => `<button type="button" class="home-tile ${cls}${(filter ? homeTileFilter === filter : !homeTileFilter) ? " selected" : ""}" data-home-filter="${filter}" aria-pressed="${filter ? homeTileFilter === filter : !homeTileFilter}" aria-label="Filter projects: ${label}"><b>${count}</b><span>${label}</span></button>`;
+    const tile = (filter, cls, count, label) => `<button type="button" class="home-tile ${cls}${homeTileFilter === filter ? " selected" : ""}" data-home-filter="${filter}" aria-pressed="${homeTileFilter === filter}" aria-label="Filter projects: ${label}"><b>${count}</b><span>${label}</span></button>`;
     statsEl.innerHTML = `<div class="home-tiles">
-      ${tile("ready", "ready", readyCount, "Ready · Pass verified")}
+      ${tile("ready", "ready", readyCount, "Ready")}
       ${tile("fails", "fails", openFails, "Open fails")}
-      ${tile("", "reviews", evaluations.length, `Reviews · ${groups.length} project${groups.length === 1 ? "" : "s"}`)}
+      ${tile("all", "reviews", evaluations.length, `Reviews · ${groups.length} project${groups.length === 1 ? "" : "s"}`)}
       ${tile("decision", "decision", decisionCount, "Need decision")}
     </div>`;
     statsEl.querySelectorAll("[data-home-filter]").forEach(btn => btn.addEventListener("click", () => {
       const f = btn.dataset.homeFilter;
-      homeTileFilter = (!f || homeTileFilter === f) ? "" : f;
+      homeTileFilter = homeTileFilter === f ? "" : f;
       renderHome();
     }));
   }

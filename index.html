@@ -2287,14 +2287,23 @@ renderProposedPreviews();
 renderDocsList();
 showView("home");
 // Prefill from URL: ?project=Checkout&preset=quick|service
+// A prefill link starts a fresh evaluation, so skip draft restore —
+// otherwise showView("eval") restores/clears the form and wipes the prefill.
 (function () {
   const q = new URLSearchParams(location.search);
   const project = q.get("project");
   const preset = q.get("preset");
-  if (project) document.getElementById("project-name").value = project;
+  if (!project && !preset) return;
+  window._draftRestored = true;
+  clearForm();
+  if (project) {
+    document.getElementById("project-name").value = project;
+    document.getElementById("recommendation").placeholder = "What should be done next for " + project.trim() + "?";
+  }
   if (preset === "quick") applyPreset(PRESETS[0]);
   if (preset === "service") applyPreset(PRESETS[1]);
-  if (project || preset) showView("eval");
+  showView("eval");
+  updateStartBar();
 })();
 updateHistoryBadge();
 </script>

@@ -2465,6 +2465,10 @@ function generateReport() {
     const colors = pinColors[a.score] || ["#64748B", "rgba(100,116,139,.28)"];
     return `<span class="report-pin" data-criterion-ids="${escapeHTML(JSON.stringify(annotationIds(a)))}" style="position:absolute;left:${pinPos(a.x)}%;top:${pinPos(a.y)}%;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:${colors[0]};--pin-ring:${colors[1]};color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff;">${n + 1}</span>`;
   }
+  function reportPinCaptionHTML(a, n) {
+    const label = `${a.title || ""}${a.note ? " — " + a.note : ""}`;
+    return `<button type="button" class="report-pin-caption ${escapeHTML(a.score || "unscored")}" data-criterion-ids="${escapeHTML(JSON.stringify(annotationIds(a)))}" aria-pressed="false" aria-label="Show pin ${n + 1}${label ? ": " + escapeHTML(label) : ""}"><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</button>`;
+  }
   const linkedPinIds = new Set((e.annotations || []).filter(a => pinShotList(a)[pinIndex(a)]).flatMap(annotationIds));
 
   function issueCard(item) {
@@ -2529,7 +2533,7 @@ function generateReport() {
     const list = pinShotList(first);
     const names = pinKind(first) === "proposed" ? (e.proposedNames || []) : (e.currentNames || []);
     const shotPins = (e.annotations || []).filter(a => pinKind(a) === pinKind(first) && pinIndex(a) === pinIndex(first));
-    return `<div class="verdict-evidence" id="verdict-evidence" tabindex="-1" aria-label="Pinned evidence"><h2>Evidence</h2><p class="evidence-sub">Pinned screenshot</p><figure><span style="position:relative;display:inline-block;"><img src="${escapeHTML(list[pinIndex(first)])}" alt="${escapeHTML(names[pinIndex(first)] || "Pinned screenshot")}">${shotPins.map(reportPinHTML).join("")}</span><figcaption>${shotPins.map((a, n) => `<b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}`).join("<br>")}</figcaption></figure></div>`;
+    return `<div class="verdict-evidence" id="verdict-evidence" tabindex="-1" aria-label="Pinned evidence"><h2>Evidence</h2><p class="evidence-sub">Pinned screenshot</p><figure><span style="position:relative;display:inline-block;"><img src="${escapeHTML(list[pinIndex(first)])}" alt="${escapeHTML(names[pinIndex(first)] || "Pinned screenshot")}">${shotPins.map(reportPinHTML).join("")}</span><figcaption>${shotPins.map(reportPinCaptionHTML).join("")}</figcaption></figure></div>`;
   })();
 
   const emailProject = e.project || "Untitled";
@@ -2651,7 +2655,21 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
   .top-issue .pill.mixed { background: #F59E0B; color: #451A03; }
   .top-issue p { margin: 6px 0 0; color: var(--text-2); }
   .top-issue.has-pin, .issue.has-pin { cursor: pointer; }
-  .report-pin { z-index: 2; }
+  .report-pin { z-index: 2; cursor: pointer; transition: opacity .2s ease; }
+  .report-pin-caption { display: block; width: 100%; margin-top: 4px; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--text-2); font: inherit; font-size: 13px; line-height: 1.45; text-align: left; cursor: pointer; transition: opacity .2s ease, background .2s ease, border-color .2s ease, color .2s ease; }
+  .report-pin-caption:hover { background: rgba(255,255,255,.65); color: var(--text); }
+  .top-issue, .issue { transition: opacity .2s ease, background .2s ease, box-shadow .2s ease, border-color .2s ease; }
+  .pin-focus-active .pin-dim { opacity: .38; }
+  .pin-focus-active .top-issue.pin-dim, .pin-focus-active .issue.pin-dim { opacity: .52; }
+  .report-pin.pin-focus { opacity: 1; }
+  .report-pin-caption.pin-focus { opacity: 1; color: #0B1F3A; font-weight: 700; background: #F0FDF9; border-color: #99F6E4; }
+  .report-pin-caption.fail.pin-focus { background: #FEF2F2; border-color: #FECACA; }
+  .report-pin-caption.mixed.pin-focus { background: #FFFBEB; border-color: #FDE68A; }
+  .report-pin-caption.pass.pin-focus { background: #ECFDF5; border-color: #A7F3D0; }
+  .top-issue.pin-focus { opacity: 1; background: #F0FDF9; box-shadow: inset 3px 0 #0F766E; border-radius: 0 10px 10px 0; }
+  .issue.pin-focus { opacity: 1; border-color: #0F766E; background: #F0FDF9; box-shadow: 0 0 0 3px rgba(15,118,110,.16); }
+  .issue.fail.pin-focus { border-color: #DC2626; background: #FFF7F7; box-shadow: 0 0 0 3px rgba(220,38,38,.16); }
+  .issue.mixed.pin-focus { border-color: #D97706; background: #FFFBEB; box-shadow: 0 0 0 3px rgba(217,119,6,.16); }
   @keyframes pinPulse {
     0%, 100% { box-shadow: 0 0 0 3px var(--pin-ring); transform: scale(1.04); }
     50% { box-shadow: 0 0 0 8px var(--pin-ring); transform: scale(1.10); }
@@ -2661,6 +2679,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     .report-pin.pin-pulse { animation: none; box-shadow: 0 0 0 5px var(--pin-ring); transform: scale(1.06); }
+    .report-pin, .report-pin-caption, .top-issue, .issue { transition: none; }
   }
   .next-card { background: #0B1F3A; color: #FFFFFF; border-radius: 16px; padding: 16px; margin-top: 16px; }
   .next-card .next-title { margin: 0; font-size: 16px; font-weight: 800; color: #FFFFFF; }
@@ -2742,6 +2761,10 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
     .btn-pdf, .view-seg, #copy-toast { display: none !important; }
     .issue.jump-highlight { box-shadow: none; background: #FFFFFF; border-color: var(--border); }
     .report-pin.pin-pulse, .report-pin.pin-highlight { animation: none; box-shadow: none; transform: none; }
+    .pin-focus-active .pin-dim, .pin-focus-active .top-issue.pin-dim, .pin-focus-active .issue.pin-dim { opacity: 1; }
+    .report-pin-caption { background: transparent; border-color: transparent; color: var(--text-2); font-weight: 400; }
+    .report-pin-caption.pin-focus { background: transparent; border-color: transparent; color: var(--text-2); font-weight: 400; }
+    .top-issue.pin-focus, .issue.pin-focus { background: #FFFFFF; box-shadow: none; }
     .page { max-width: none; margin: 0; padding: 0; border-radius: 0; box-shadow: none; }
     .issue, .tile, .crit-card, tr { break-inside: avoid; page-break-inside: avoid; }
     h2 { break-after: avoid; page-break-after: avoid; }
@@ -2784,8 +2807,8 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
       ${reviewDate ? `<p><strong>Next review:</strong> ${escapeHTML(reviewDate)}</p>` : ""}
       ${notes ? `<p>${escapeHTML(notes)}</p>` : ""}
       ${docs.length ? `<p><strong>Supporting documents:</strong> ${docs.map((d, i) => d.data ? `<a href="#" onclick="downloadDoc(${i}); return false;">${escapeHTML(d.name)}</a>` : escapeHTML(d.name)).join(", ")}</p>` : ""}
-      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.currentNames || [])[i] || "Current design")}">${(e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === i).map(reportPinHTML).join("")}</span>${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === i).map((a, n) => `<div style="font-size:13px;margin-top:4px;"><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</div>`).join("")}</figure>`).join("")}` : ""}
-      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.proposedNames || [])[i] || "Proposed design")}">${(e.annotations || []).filter(a => pinKind(a) === "proposed" && pinIndex(a) === i).map(reportPinHTML).join("")}</span>${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => pinKind(a) === "proposed" && pinIndex(a) === i).map((a, n) => `<div style="font-size:13px;margin-top:4px;"><b>${n + 1}.</b> ${escapeHTML(a.title || "")}${a.note ? " — " + escapeHTML(a.note) : ""}</div>`).join("")}</figure>`).join("")}` : ""}
+      ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.currentNames || [])[i] || "Current design")}">${(e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === i).map(reportPinHTML).join("")}</span>${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === i).map(reportPinCaptionHTML).join("")}</figure>`).join("")}` : ""}
+      ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;margin:0 12px 12px 0;vertical-align:top;"><span style="position:relative;display:inline-block;"><img src="${escapeHTML(src)}" alt="${escapeHTML((e.proposedNames || [])[i] || "Proposed design")}">${(e.annotations || []).filter(a => pinKind(a) === "proposed" && pinIndex(a) === i).map(reportPinHTML).join("")}</span>${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => pinKind(a) === "proposed" && pinIndex(a) === i).map(reportPinCaptionHTML).join("")}</figure>`).join("")}` : ""}
     </section>` : ""}
     <section aria-label="Scorecard">
       <div class="scorecard">
@@ -2818,7 +2841,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
       <h2 id="accepted-h">Accepted (Mixed)</h2>
       <p>Mixed, accepted by the reviewer — no action required.</p>
       <ol class="issues">
-        ${accepted.map(item => `<li class="issue mixed">
+        ${accepted.map(item => `<li class="issue mixed${linkedPinIds.has(String(item.id)) ? " has-pin" : ""}" data-criterion-id="${escapeHTML(item.id)}" tabindex="0" title="${linkedPinIds.has(String(item.id)) ? "Tap to show pinned evidence" : "Tap for pin hint"}">
           <div class="issue-head">${pillHTML(item.score)}</div>
           <h3 class="issue-name">${criterionNameHTML(item)}</h3>
           <dl class="rows"><div class="row"><dt>Accepted because</dt><dd>${escapeHTML(item.comment)}</dd></div></dl>
@@ -2829,7 +2852,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
       <h2 id="consider-h">For consideration</h2>
       <p>Passed, with a comment worth discussing.</p>
       <ol class="issues">
-        ${consideration.map(item => `<li class="issue pass">
+        ${consideration.map(item => `<li class="issue pass${linkedPinIds.has(String(item.id)) ? " has-pin" : ""}" data-criterion-id="${escapeHTML(item.id)}" tabindex="0" title="${linkedPinIds.has(String(item.id)) ? "Tap to show pinned evidence" : "Tap for pin hint"}">
           <div class="issue-head">${pillHTML(item.score)}</div>
           <h3 class="issue-name">${criterionNameHTML(item)}</h3>
           <dl class="rows"><div class="row"><dt>Comment</dt><dd>${escapeHTML(item.comment)}</dd></div></dl>
@@ -2883,7 +2906,8 @@ function downloadReport() {
   root.querySelector("body").removeAttribute("data-focus-issue");
   var hl = root.querySelector(".jump-highlight");
   if (hl) hl.classList.remove("jump-highlight");
-  root.querySelectorAll(".pin-pulse,.pin-highlight").forEach(function (pin) { pin.classList.remove("pin-pulse", "pin-highlight"); });
+  root.querySelectorAll(".pin-pulse,.pin-highlight,.pin-focus,.pin-dim,.pin-focus-active").forEach(function (el) { el.classList.remove("pin-pulse", "pin-highlight", "pin-focus", "pin-dim", "pin-focus-active"); });
+  root.querySelectorAll(".report-pin-caption[aria-pressed]").forEach(function (el) { el.setAttribute("aria-pressed", "false"); });
   var toast = root.querySelector("#copy-toast");
   if (toast) toast.remove();
   var html = "<!DOCTYPE html>\\n" + root.outerHTML;
@@ -2963,10 +2987,14 @@ function emailReport() {
 function reportReducedMotion() {
   return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
-function linkedReportPins(criterionId, root) {
+function reportCriterionIds(el) {
+  try { return JSON.parse(el.dataset.criterionIds || "[]").map(String); }
+  catch (err) { return []; }
+}
+function linkedReportPins(criterionIds, root) {
+  var ids = (Array.isArray(criterionIds) ? criterionIds : [criterionIds]).map(String);
   return [...root.querySelectorAll(".report-pin")].filter(function (pin) {
-    try { return JSON.parse(pin.dataset.criterionIds || "[]").map(String).includes(String(criterionId)); }
-    catch (err) { return false; }
+    return reportCriterionIds(pin).some(function (id) { return ids.includes(id); });
   });
 }
 function pulseReportPins(pins) {
@@ -2994,30 +3022,73 @@ function pulseReportPins(pins) {
         pin.classList.remove("pin-pulse");
         pin.classList.add("pin-highlight");
         pin._pulseTimer = setTimeout(function () { pin.classList.remove("pin-highlight"); }, 1500);
-      }, 2100);
+      }, 900);
     }, 450);
   });
   return true;
 }
+function clearPinFocus() {
+  clearTimeout(window._pinFocusTimer);
+  document.querySelectorAll(".pin-focus, .pin-dim, .pin-focus-active").forEach(function (el) {
+    el.classList.remove("pin-focus", "pin-dim", "pin-focus-active");
+  });
+  document.querySelectorAll(".report-pin-caption[aria-pressed]").forEach(function (el) {
+    el.setAttribute("aria-pressed", "false");
+  });
+}
+// Tap issue, pin, or caption: the linked pin, its legend caption, and the
+// issue card stand out together while the rest dim, then all return to
+// normal. A category with no match (e.g. the issue is not a Verdict top
+// issue) is left undimmed rather than implying it does not exist.
+function highlightPinGroup(criterionIds, root) {
+  var ids = [...new Set((Array.isArray(criterionIds) ? criterionIds : [criterionIds]).map(String).filter(Boolean))];
+  var pins = linkedReportPins(ids, root);
+  if (!pins.length) return false;
+  clearPinFocus();
+  root.classList.add("pin-focus-active");
+  var captions = [...root.querySelectorAll(".report-pin-caption")].filter(function (caption) {
+    return reportCriterionIds(caption).some(function (id) { return ids.includes(id); });
+  });
+  var issues = [...root.querySelectorAll(".top-issue[data-criterion-id], .issue[data-criterion-id]")].filter(function (issue) {
+    return ids.includes(String(issue.dataset.criterionId));
+  });
+  function mark(all, matched) {
+    if (!matched.length) return;
+    all.forEach(function (el) {
+      var on = matched.includes(el);
+      el.classList.toggle("pin-focus", on);
+      el.classList.toggle("pin-dim", !on);
+    });
+  }
+  mark([...root.querySelectorAll(".report-pin")], pins);
+  mark([...root.querySelectorAll(".report-pin-caption")], captions);
+  captions.forEach(function (caption) { caption.setAttribute("aria-pressed", "true"); });
+  mark([...root.querySelectorAll(".top-issue[data-criterion-id], .issue[data-criterion-id]")], issues);
+  pulseReportPins(pins);
+  window._pinFocusTimer = setTimeout(clearPinFocus, reportReducedMotion() ? 1500 : 2850);
+  return true;
+}
 function showNoPinHint() {
+  clearPinFocus();
   showCopyToast("No pin yet — add pin on screenshot first");
 }
 function pulseVerdictIssue(event, row) {
   var link = event.target.closest ? event.target.closest("a") : null;
   if (link && !link.classList.contains("top-issue-link")) return true;
   var criterionId = row.dataset.criterionId;
-  var verdictPins = linkedReportPins(criterionId, document.getElementById("verdict-view"));
-  if (verdictPins.length) {
+  var verdictRoot = document.getElementById("verdict-view");
+  if (linkedReportPins(criterionId, verdictRoot).length) {
     event.preventDefault();
-    pulseReportPins(verdictPins);
+    highlightPinGroup(criterionId, verdictRoot);
     try { history.replaceState(null, "", "#verdict-evidence"); } catch (err) {}
     return false;
   }
-  var fullPins = linkedReportPins(criterionId, document.getElementById("full-view"));
+  var fullRoot = document.getElementById("full-view");
+  var fullPins = linkedReportPins(criterionId, fullRoot);
   event.preventDefault();
   showReportView("full");
   if (fullPins.length) {
-    requestAnimationFrame(function () { pulseReportPins(fullPins); });
+    requestAnimationFrame(function () { highlightPinGroup(criterionId, fullRoot); });
   } else {
     showNoPinHint();
     var issue = document.getElementById(row.dataset.issueId);
@@ -3028,7 +3099,7 @@ function pulseVerdictIssue(event, row) {
 }
 function pulseFullIssue(event, card) {
   if (event.target.closest && event.target.closest("a,button")) return;
-  if (!pulseReportPins(linkedReportPins(card.dataset.criterionId, document.getElementById("full-view")))) showNoPinHint();
+  if (!highlightPinGroup(card.dataset.criterionId, document.getElementById("full-view"))) showNoPinHint();
 }
 var _lastPinTapAt = 0;
 function pinTapOnce() {
@@ -3038,12 +3109,16 @@ function pinTapOnce() {
   return true;
 }
 document.addEventListener("click", function (event) {
+  var caption = event.target.closest ? event.target.closest(".report-pin-caption") : null;
+  if (caption) {
+    var captionRoot = caption.closest("#verdict-view") || caption.closest("#full-view") || document.body;
+    if (pinTapOnce()) highlightPinGroup(reportCriterionIds(caption), captionRoot);
+    return;
+  }
   var pin = event.target.closest ? event.target.closest(".report-pin") : null;
   if (pin) {
-    var ids = [];
-    try { ids = JSON.parse(pin.dataset.criterionIds || "[]"); } catch (err) {}
-    var root = pin.closest("#verdict-view") || pin.closest("#full-view") || document;
-    if (ids.length && pinTapOnce()) pulseReportPins(linkedReportPins(ids[0], root));
+    var root = pin.closest("#verdict-view") || pin.closest("#full-view") || document.body;
+    if (pinTapOnce()) highlightPinGroup(reportCriterionIds(pin), root);
     return;
   }
   var top = event.target.closest ? event.target.closest(".top-issue") : null;
@@ -3054,7 +3129,7 @@ document.addEventListener("click", function (event) {
 function pulseFullIssueKey(event, card) {
   if (event.key !== "Enter" && event.key !== " ") return;
   event.preventDefault();
-  if (!pulseReportPins(linkedReportPins(card.dataset.criterionId, document.getElementById("full-view")))) showNoPinHint();
+  if (!highlightPinGroup(card.dataset.criterionId, document.getElementById("full-view"))) showNoPinHint();
 }
 function showReportView(v) {
   document.body.dataset.view = v;
@@ -3205,9 +3280,10 @@ function playPendingHomeProgress() {
   const pending = pendingHomeProgress;
   pendingHomeProgress = null;
   if (prefersReducedMotion()) return;
-  const token = homeRenderToken;
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (currentView !== "home" || token !== homeRenderToken) return;
+    // A re-render while still on Home replaces the DOM, so play against the
+    // fresh DOM instead of dropping the pending animation entirely.
+    if (currentView !== "home") return;
     const keyFor = { ready: "ready", fails: "fails", all: "reviews", decision: "decision" };
     document.querySelectorAll("[data-home-filter]").forEach(tile => {
       const from = pending.fromTiles[keyFor[tile.dataset.homeFilter]];
@@ -3215,16 +3291,21 @@ function playPendingHomeProgress() {
       if (!num || from === undefined) return;
       const to = Number(num.textContent);
       if (!isFinite(to) || from === to) return;
-      const start = performance.now(), duration = 700;
+      let start = null;
+      const duration = 700;
       num.textContent = String(from);
       const step = now => {
-        const t = Math.min(1, (now - start) / duration);
+        if (start === null) start = now;
+        const t = Math.min(1, Math.max(0, (now - start) / duration));
         const eased = 1 - Math.pow(1 - t, 3);
         num.textContent = String(Math.round(from + (to - from) * eased));
         if (t < 1 && num.isConnected) requestAnimationFrame(step);
         else num.textContent = String(to);
       };
       requestAnimationFrame(step);
+      // Frames can stall (hidden tab / headless virtual time); guarantee
+      // the tile lands on the true count even if rAF never completes.
+      setTimeout(() => { if (num.isConnected) num.textContent = String(to); }, duration + 100);
     });
     const attentionEl = document.getElementById("home-attention");
     if (!attentionEl || !pending.departed.length) return;

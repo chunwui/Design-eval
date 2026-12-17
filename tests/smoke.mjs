@@ -71,6 +71,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (storyOrder.some(x => x === -1) || storyOrder.some((x, i) => i && x < storyOrder[i - 1])) throw new Error("verdict story order " + storyOrder);
   if (!verdictSlice.includes('href="#issue-nextstep"') || !verdictSlice.includes('data-criterion-id="nextstep"') || !verdictSlice.includes("pulseVerdictIssue(event,this)") || !report.includes('id="issue-nextstep"')) throw new Error("verdict criterion anchor");
   if (!report.includes('id="verdict-evidence"') || !report.includes("animation: pinPulse .9s ease-in-out 1") || !report.includes("0 0 0 8px var(--pin-ring)") || !report.includes("scale(1.10)") || !report.includes("No pin yet — add pin on screenshot first") || !report.includes(".report-pin.pin-highlight") || !report.includes("prefers-reduced-motion: reduce")) throw new Error("pin pulse css/reduced motion");
+  if (!report.includes('class="report-pin-caption fail"') || !report.includes('data-criterion-ids="[&quot;trust&quot;]"') || !report.includes(".report-pin-caption.pin-focus") || !report.includes(".pin-focus-active .pin-dim")) throw new Error("pin caption data/css");
   // Pin pulse behaviour in the actual generated report: verdict issue with a
   // linked pin stays on Verdict and pulses it; reduced motion highlights only;
   // full-report issue pulses its screenshot pin; no-pin issue falls back to
@@ -83,6 +84,10 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   const scrolled = [];
   rwin.Element.prototype.scrollIntoView = function () { scrolled.push(this.className + ":" + (this.dataset.criterionIds || this.id || "")); };
   const verdictPin = id => [...rdoc.querySelectorAll("#verdict-view .report-pin")].find(pin => JSON.parse(pin.dataset.criterionIds).includes(id));
+  const verdictCaption = id => [...rdoc.querySelectorAll("#verdict-view .report-pin-caption")].find(cap => JSON.parse(cap.dataset.criterionIds).includes(id));
+  const verdictIssue = id => rdoc.querySelector('.top-issue[data-criterion-id="' + id + '"]');
+  const fullCaption = id => [...rdoc.querySelectorAll("#full-view .report-pin-caption")].find(cap => JSON.parse(cap.dataset.criterionIds).includes(id));
+  const fullIssue = id => rdoc.querySelector('.issue[data-criterion-id="' + id + '"]');
   const pulseTimers = [];
   const realReportSetTimeout = rwin.setTimeout;
   rwin.setTimeout = (fn, ms) => { pulseTimers.push([fn, ms]); return pulseTimers.length; };
@@ -90,22 +95,41 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   // Highlight ring first while scrolling; pulse starts after scroll settles.
   if (rdoc.body.dataset.view !== "verdict" || !verdictPin("trust").classList.contains("pin-highlight") || verdictPin("trust").classList.contains("pin-pulse")) throw new Error("verdict pin highlight before pulse");
   if (!scrolled.some(x => x.includes("report-pin") && x.includes("trust"))) throw new Error("verdict evidence scroll " + scrolled);
+  if (!verdictPin("trust").classList.contains("pin-focus") || !verdictCaption("trust").classList.contains("pin-focus") || verdictCaption("trust").getAttribute("aria-pressed") !== "true" || !verdictIssue("trust").classList.contains("pin-focus")) throw new Error("verdict issue tap trio focus");
+  if (!verdictPin("handoff").classList.contains("pin-dim") || !verdictCaption("handoff").classList.contains("pin-dim") || !verdictIssue("handoff").classList.contains("pin-dim")) throw new Error("verdict issue tap others dim");
   const verdictPulseStart = pulseTimers.find(([, ms]) => ms === 450);
   if (!verdictPulseStart) throw new Error("verdict pulse delay 450ms " + pulseTimers.map(([, ms]) => ms));
   verdictPulseStart[0]();
   if (!verdictPin("trust").classList.contains("pin-pulse")) throw new Error("verdict pin pulse after scroll");
+  const verdictFocusClear = pulseTimers.find(([, ms]) => ms === 2850);
+  if (!verdictFocusClear) throw new Error("verdict focus clear timer " + pulseTimers.map(([, ms]) => ms));
+  verdictFocusClear[0]();
+  if (rdoc.querySelector("#verdict-view .pin-focus, #verdict-view .pin-dim") || verdictCaption("trust").getAttribute("aria-pressed") !== "false") throw new Error("verdict focus did not clear to normal");
   rwin.matchMedia = q => ({ matches: q.includes("prefers-reduced-motion"), media: q, addEventListener() {}, removeEventListener() {} });
-  rdoc.querySelector('.top-issue[data-criterion-id="handoff"]').click();
+  const scrollBeforeCaption = scrolled.length;
+  verdictCaption("handoff").click();
   if (!verdictPin("handoff").classList.contains("pin-highlight") || verdictPin("handoff").classList.contains("pin-pulse")) throw new Error("reduced motion pin highlight only");
+  if (!scrolled.slice(scrollBeforeCaption).some(x => x.includes("report-pin") && x.includes("handoff"))) throw new Error("verdict caption tap scrolls pin into view " + scrolled);
+  if (!verdictPin("handoff").classList.contains("pin-focus") || !verdictCaption("handoff").classList.contains("pin-focus") || !verdictIssue("handoff").classList.contains("pin-focus")) throw new Error("verdict caption tap trio focus");
+  if (!verdictPin("trust").classList.contains("pin-dim") || !verdictCaption("trust").classList.contains("pin-dim") || !verdictIssue("trust").classList.contains("pin-dim")) throw new Error("verdict caption tap others dim");
   rwin.matchMedia = q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
   rwin.showReportView("full");
   rdoc.querySelector('.issue[data-criterion-id="trust"]').click();
   const fullPin = [...rdoc.querySelectorAll("#full-view .report-pin")].find(pin => JSON.parse(pin.dataset.criterionIds).includes("trust"));
   if (!fullPin || !fullPin.classList.contains("pin-highlight") || fullPin.classList.contains("pin-pulse")) throw new Error("full report pin highlight before pulse");
+  if (!fullPin.classList.contains("pin-focus") || !fullCaption("trust").classList.contains("pin-focus") || !fullIssue("trust").classList.contains("pin-focus")) throw new Error("full issue tap trio focus");
+  if (!fullCaption("handoff").classList.contains("pin-dim") || !fullIssue("handoff").classList.contains("pin-dim")) throw new Error("full issue tap others dim");
   const fullPulseStart = pulseTimers.filter(([, ms]) => ms === 450).pop();
   if (!fullPulseStart) throw new Error("full pulse delay 450ms");
   fullPulseStart[0]();
   if (!fullPin.classList.contains("pin-pulse")) throw new Error("full report pin pulse after scroll");
+  rwin._lastPinTapAt = 0;
+  const scrollBeforeFullCaption = scrolled.length;
+  fullCaption("handoff").click();
+  const fullHandoffPin = [...rdoc.querySelectorAll("#full-view .report-pin")].find(pin => JSON.parse(pin.dataset.criterionIds).includes("handoff"));
+  if (!scrolled.slice(scrollBeforeFullCaption).some(x => x.includes("report-pin") && x.includes("handoff"))) throw new Error("full caption tap scrolls pin into view " + scrolled);
+  if (!fullHandoffPin.classList.contains("pin-focus") || !fullCaption("handoff").classList.contains("pin-focus") || !fullIssue("handoff").classList.contains("pin-focus")) throw new Error("full caption tap trio focus");
+  if (!fullPin.classList.contains("pin-dim") || !fullCaption("trust").classList.contains("pin-dim") || !fullIssue("trust").classList.contains("pin-dim")) throw new Error("full caption tap others dim");
   rwin.setTimeout = realReportSetTimeout;
   rwin.showReportView("verdict");
   rdoc.querySelector('.top-issue[data-criterion-id="nextstep"]').click();
@@ -142,6 +166,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
     if (d.body.dataset.view !== "verdict" || !d.querySelector("#verdict-view .pin-highlight")) throw new Error(name + " verdict pulse not showing");
     d.querySelector("#verdict-view .report-pin").click();
     if (!d.querySelector("#verdict-view .pin-highlight")) throw new Error(name + " pin tap pulse");
+    if (!d.querySelector("#verdict-view .report-pin.pin-focus") || !d.querySelector("#verdict-view .report-pin-caption.pin-focus") || !d.querySelector('#verdict-view .top-issue[data-criterion-id="trust"].pin-focus')) throw new Error(name + " pin tap trio focus");
     f.contentWindow.showReportView("full");
     d.querySelector('.issue[data-criterion-id="trust"]').click();
     if (!d.querySelector("#full-view .pin-highlight")) throw new Error(name + " full pulse not showing");
@@ -454,12 +479,27 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (document.querySelector(".progress-leaving")) throw new Error("progress ghost played before Home visit");
   const realMatchMedia2 = window.matchMedia;
   window.matchMedia = q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} });
+  // Virtual time can remove the 720ms ghost before the double-rAF assertion
+  // resumes, so observe it as it is inserted instead of only sampling after.
+  let ghostSeen = "";
+  const ghostObserver = new MutationObserver(records => {
+    for (const record of records) for (const node of record.addedNodes) {
+      if (node.nodeType !== 1) continue;
+      const g = node.classList.contains("progress-leaving") ? node : node.querySelector(".progress-leaving");
+      if (g) ghostSeen = g.textContent;
+    }
+  });
+  ghostObserver.observe(document.body, { childList: true, subtree: true });
   showView("home");
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  ghostObserver.disconnect();
   const ghost = document.querySelector(".progress-leaving");
-  if (!ghost || !ghost.textContent.includes("ProgressProj")) throw new Error("progress ghost missing on Home " + queueTitles());
+  if (!(ghost && ghost.textContent.includes("ProgressProj")) && !ghostSeen.includes("ProgressProj")) throw new Error("progress ghost missing on Home " + queueTitles() + " view=" + currentView + " pending=" + JSON.stringify(pendingHomeProgress) + " attention=" + document.getElementById("home-attention").innerHTML.slice(0, 200));
   if (pendingHomeProgress !== null) throw new Error("progress pending not consumed once");
-  await new Promise(r => setTimeout(r, 900));
+  // Frame timing under virtual time varies; poll for the animation to
+  // settle instead of assuming a fixed sleep is enough.
+  for (let i = 0; i < 40 && (document.querySelector(".progress-leaving") || !tileCounts().includes("1Ready") || !tileCounts().includes("1Open fails")); i++)
+    await new Promise(r => setTimeout(r, 100));
   if (document.querySelector(".progress-leaving")) throw new Error("progress ghost not removed");
   if (!tileCounts().includes("1Ready") || !tileCounts().includes("1Open fails")) throw new Error("progress tile final counts " + tileCounts());
   showView("history"); showView("home");
@@ -491,7 +531,7 @@ const candidates = [process.env.CHROME_BIN,
   join(homedir(), ".cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell"),
   "chromium", "google-chrome"].filter(Boolean);
 const bin = candidates.find(c => c.includes("/") ? existsSync(c) : true);
-const dom = execFileSync(bin, ["--disable-gpu", "--no-sandbox", "--virtual-time-budget=3000", "--dump-dom", "file:///tmp/design-eval-smoke.html?project=Checkout&preset=quick"], { encoding: "utf8" });
+const dom = execFileSync(bin, ["--disable-gpu", "--no-sandbox", "--virtual-time-budget=15000", "--dump-dom", "file:///tmp/design-eval-smoke.html?project=Checkout&preset=quick"], { encoding: "utf8" });
 const m = dom.match(/<title>(SMOKE-[^<]*)<\/title>/);
 if (!m || m[1] !== "SMOKE-OK") { console.error("FAIL", m ? m[1] : "no result"); process.exit(1); }
 console.log("SMOKE-OK: all views render, filter and preset tap works");

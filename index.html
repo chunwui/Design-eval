@@ -2395,7 +2395,8 @@ showView("home");
   updateStartBar();
 })();
 updateHistoryBadge();
-// Passcode gate (deterrent; hash in localStorage, unlock per session)
+// Passcode gate (deterrent; website hash in localStorage, downloaded-file
+// hash in sessionStorage so each new offline session sets a fresh passcode)
 (async function () {
   const screen = document.getElementById("lock-screen");
   const input = document.getElementById("lock-input");
@@ -2408,20 +2409,27 @@ updateHistoryBadge();
     return;
   }
   sessionStorage.removeItem("evalLoopUnlockedAt");
-  // The passcode is saved per browser + location: the website, a downloaded
-  // file, and another browser each keep their own. If one was set earlier
-  // for this location, we ask for it instead of prompting to set a new one,
-  // so always offer a reset for this device (evaluations are not deleted).
-  const stored = localStorage.getItem("evalLoopPasscode");
+  // Downloaded file (file://): keep the passcode only for this tab session,
+  // so closing the tab and reopening the file prompts to set a new passcode
+  // instead of remembering the last one. Also clear any passcode an older
+  // version saved permanently for downloaded files. The website keeps its
+  // passcode on the device, with a reset link (evaluations are not deleted).
+  const isFile = location.protocol === "file:";
+  if (isFile) localStorage.removeItem("evalLoopPasscode");
+  const passcodeStore = isFile ? sessionStorage : localStorage;
+  const stored = passcodeStore.getItem("evalLoopPasscode");
   const btn = document.getElementById("lock-btn");
   const reset = document.getElementById("lock-reset");
   if (!stored) {
-    msg.textContent = "Set a new 6-digit passcode for this device";
+    msg.textContent = isFile
+      ? "Set a new 6-digit passcode for this session"
+      : "Set a new 6-digit passcode for this device";
     btn.textContent = "Set passcode";
   } else {
     reset.style.display = "";
     reset.addEventListener("click", () => {
       if (!confirm("Reset the passcode on this device?\n\nYour evaluations stay saved in this browser. You will be asked to set a new passcode.")) return;
+      passcodeStore.removeItem("evalLoopPasscode");
       localStorage.removeItem("evalLoopPasscode");
       sessionStorage.removeItem("evalLoopUnlockedAt");
       location.reload();
@@ -2444,7 +2452,7 @@ updateHistoryBadge();
     let h;
     try { h = await hash(v); }
     catch (e) { err.textContent = "This browser could not check the passcode. Try Chrome, Edge, or Safari."; return; }
-    if (!stored) { localStorage.setItem("evalLoopPasscode", h); }
+    if (!stored) { passcodeStore.setItem("evalLoopPasscode", h); }
     else if (h !== stored) { err.textContent = "Wrong passcode for this device. Use the reset link below if you set a different one here."; input.value = ""; return; }
     sessionStorage.setItem("evalLoopUnlockedAt", String(Date.now()));
     screen.remove();

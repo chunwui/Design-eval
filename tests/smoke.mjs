@@ -3529,7 +3529,7 @@ if (manifest.short_name !== "Design Eval" || manifest.display !== "standalone" |
     !manifest.icons.some(i => i.sizes === "192x192") || !manifest.icons.some(i => i.sizes === "512x512"))
   { console.error("FAIL manifest"); process.exit(1); }
 const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-if (!sw.includes("design-eval-v5") || !sw.includes("index.html") || !sw.includes("manifest.webmanifest"))
+if (!sw.includes("design-eval-v6") || !sw.includes("index.html") || !sw.includes("manifest.webmanifest"))
   { console.error("FAIL service worker"); process.exit(1); }
 for (const icon of ["icon-192.png", "icon-512.png"]) {
   const bytes = readFileSync(new URL("../" + icon, import.meta.url));

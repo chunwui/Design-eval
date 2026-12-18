@@ -1,6 +1,6 @@
 // Design Eval service worker: cache-first app shell for offline launch.
 // Data lives in IndexedDB/localStorage, never in this cache.
-const CACHE = "design-eval-v5";
+const CACHE = "design-eval-v6";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", event => {
@@ -29,7 +29,7 @@ self.addEventListener("fetch", event => {
         }
         return res;
       }).catch(() => hit || (req.mode === "navigate" ? caches.match("index.html") : undefined));
-      return hit || refresh;
+      return req.mode === "navigate" ? refresh.catch(() => hit) : (hit || refresh);
     })
   );
 });

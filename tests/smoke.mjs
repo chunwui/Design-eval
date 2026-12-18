@@ -1671,7 +1671,7 @@ if (!(() => {
     html.includes("linear-gradient(150deg, #FFF8EE") &&
     html.includes(".journey-step-select { width: 100%; height: 58px;") &&
     html.includes("font-size: 10px; line-height: 16px; letter-spacing: -0.02em; white-space: nowrap;") &&
-    html.includes("width: 18px; height: 18px; border-radius: 50%; background: rgba(11,31,58,.58);") &&
+    html.includes("width: 18px; height: 18px; border-radius: var(--radius-circle); background: rgba(11,31,58,.58);") &&
     html.includes(".top-issue .pill { justify-content: center; width: 68px; height: 28px; min-height: 28px; margin-top: -2px;");
 })()) throw new Error("journey report: Verdict strip, grouped issues, Present walks steps");
 if (!await (async () => {
@@ -2222,11 +2222,27 @@ if (!(() => {
       const firstRow = tblDoc.querySelector(".issues-table tbody tr");
       const headerClear = headRow.getBoundingClientRect().bottom <=
         firstRow.getBoundingClientRect().top + 1;
+      const issueFilterControls = [
+        tblDoc.querySelector("[data-issue-filter='open']"),
+        tblDoc.querySelector("[data-issue-filter='overdue']"),
+        tblDoc.querySelector("[data-issue-owner]")
+      ];
+      const issueFiltersVisible = tblDoc.querySelector(".table-filter-label")?.textContent.trim() === "Filter issues" &&
+        issueFilterControls.every(el => !!el &&
+          tblDoc.defaultView.getComputedStyle(el).display !== "none" &&
+          el.getBoundingClientRect().height >= 44 &&
+          el.getBoundingClientRect().left >= 0 &&
+          el.getBoundingClientRect().right <= tblWidth - 16 &&
+          el.scrollWidth <= el.clientWidth + 1) &&
+        (!phone || (issueFilterControls[2].getBoundingClientRect().top >=
+          issueFilterControls[0].getBoundingClientRect().bottom - 1 &&
+          issueFilterControls[2].getBoundingClientRect().width >
+          issueFilterControls[0].getBoundingClientRect().width));
       tblFrame.remove();
       if (visibleHeads !== (phone ? "Issue|Owner|Due" : "Issue|Project|Score|Priority|Owner|Due|Status") ||
-          !pillsFit || !ownersFit || !toggleFits || !exportFits || !noOverflow || !headerClear)
+          !pillsFit || !ownersFit || !toggleFits || !exportFits || !noOverflow || !headerClear || !issueFiltersVisible)
         throw new Error("issues table geometry " + tblWidth + " heads=" + visibleHeads +
-          " pills=" + pillsFit + " owners=" + ownersFit + " headerClear=" + headerClear + " toggle=" + toggleFits + " export=" + exportFits + " overflow=" + noOverflow);
+          " pills=" + pillsFit + " owners=" + ownersFit + " headerClear=" + headerClear + " toggle=" + toggleFits + " export=" + exportFits + " overflow=" + noOverflow + " filters=" + issueFiltersVisible);
     }
     // Filters exact taps: Overdue, Owner, Open only.
     document.querySelector("[data-issue-filter='overdue']").click();
@@ -2292,7 +2308,7 @@ if (!(() => {
     if (historyViewMode !== "reviews" || reviewRows.length !== 3 ||
         reviewHeads !== "Project|Type|Status|Fails|Mixed|Pass|Trend|Reviewer|Version|Date" ||
         !document.querySelector(".reviews-table").textContent.includes("Improving ↓") ||
-        !document.querySelector(".table-count").textContent.includes("Showing 3 reviews"))
+        !document.querySelector(".table-count").textContent.includes("Showing 3 of 3 reviews"))
       throw new Error("reviews table rows/heads/trend " + reviewRows.length + " " + reviewHeads);
     // Reviews export exact content, incl. quoted recommendations with commas.
     const reviewsExportBtn = document.querySelector("[data-export-csv='reviews']");
@@ -2326,7 +2342,7 @@ if (!(() => {
     const reviewsHTML = document.querySelector(".table-card").outerHTML;
     for (const revWidth of [360, 390, 1100]) {
       const revFrame = document.createElement("iframe");
-      revFrame.style.cssText = "width:" + revWidth + "px;height:700px;border:0;";
+      revFrame.style.cssText = "width:" + revWidth + "px;height:1100px;border:0;";
       document.body.appendChild(revFrame);
       const revDoc = revFrame.contentDocument;
       revDoc.open();
@@ -2349,13 +2365,25 @@ if (!(() => {
           countsCells.some(el => el.textContent.trim() === "3 Fail · 4 Mixed · 4 Pass") &&
           countsCells.every(el => revDoc.defaultView.getComputedStyle(el).display === "block" &&
             el.getBoundingClientRect().width > 80 &&
-            el.getBoundingClientRect().right <= revWidth + 1);
+            // Real headroom: counts end well inside the right edge,
+            // not fitted to the pixel (real phones render larger).
+            el.getBoundingClientRect().right <= revWidth - 16);
       const statusCell = revDoc.querySelector(".reviews-table tbody .col-status");
+      // Pill and counts stack on separate lines in every row, so a
+      // long pill ("Action required") can never push counts past
+      // the right edge.
+      const stackedRows = revWidth > 640 ||
+        [...revDoc.querySelectorAll(".reviews-table tbody .col-status")].every(cell => {
+          const pill = cell.querySelector(".table-pill").getBoundingClientRect();
+          const counts = cell.querySelector(".phone-counts").getBoundingClientRect();
+          return counts.top >= pill.bottom - 1 &&
+            Math.abs(counts.left - pill.left) <= 1 &&
+            pill.right <= revWidth - 16 && counts.right <= revWidth - 16;
+        });
       const twoLine = revWidth > 640 ||
         (revDoc.defaultView.getComputedStyle(revDoc.querySelector(".reviews-table thead")).display === "none" &&
          statusCell.getBoundingClientRect().top >= projectCell.getBoundingClientRect().bottom - 1 &&
-         statusCell.querySelector(".table-pill").getBoundingClientRect().right <
-           statusCell.querySelector(".phone-counts").getBoundingClientRect().left);
+         stackedRows);
       const projectTitle = projectCell.querySelector(".table-title");
       const projectReadable = revWidth > 640 ||
         (projectTitle.scrollWidth <= projectTitle.clientWidth + 1 &&
@@ -2365,22 +2393,171 @@ if (!(() => {
         revExportBtn.scrollWidth <= revExportBtn.clientWidth + 1 &&
         revExportBtn.getBoundingClientRect().height >= 44 &&
         revExportBtn.getBoundingClientRect().right <= revWidth + 1;
+      const reviewFilterChips = [...revDoc.querySelectorAll("[data-review-status-filter]")];
+      const reviewFiltersVisible = revDoc.querySelector(".reviews-filters .table-filter-label")?.textContent.trim() === "Filter by status" &&
+        reviewFilterChips.map(b => b.textContent.trim()).join("|") === "All|Action|Decision|Ready|In progress" &&
+        reviewFilterChips.every(b =>
+          revDoc.defaultView.getComputedStyle(b).display !== "none" &&
+          b.getBoundingClientRect().height >= 44 &&
+          b.getBoundingClientRect().left >= 0 &&
+          b.getBoundingClientRect().right <= revWidth - 16 &&
+          b.scrollWidth <= b.clientWidth + 1);
       const projectWidth = Math.round(projectCell.getBoundingClientRect().width);
       const projectTitleHeight = Math.round(projectTitle.getBoundingClientRect().height);
       revFrame.remove();
       if (visibleHeads !== (revWidth <= 640
             ? ""
             : "Project|Type|Status|Fails|Mixed|Pass|Trend|Reviewer|Version|Date") ||
-          !pillsFit || !noOverflow || !projectWide || !countsFit || !twoLine || !projectReadable || !revExportFits)
+          !pillsFit || !noOverflow || !projectWide || !countsFit || !twoLine || !projectReadable || !revExportFits || !reviewFiltersVisible)
         throw new Error("reviews table geometry " + revWidth + " heads=" + visibleHeads +
           " export=" + revExportFits + " project=" + projectWidth +
           " titleH=" + projectTitleHeight +
-          " countsFit=" + countsFit + " twoLine=" + twoLine + " readable=" + projectReadable);
+          " countsFit=" + countsFit + " twoLine=" + twoLine + " readable=" + projectReadable + " filters=" + reviewFiltersVisible);
     }
+    // Larger phone font scaling (~125%): stacked pill/counts must
+    // still fit inside 360px with headroom, never overflow right.
+    const bigFrame = document.createElement("iframe");
+    bigFrame.style.cssText = "width:360px;height:700px;border:0;";
+    document.body.appendChild(bigFrame);
+    const bigDoc = bigFrame.contentDocument;
+    bigDoc.open();
+    bigDoc.write("<style>" + tStyles +
+      ".reviews-table .table-pill{font-size:15px}" +
+      ".phone-counts{font-size:16px}" +
+      ".data-table.reviews-table .table-title{font-size:19px}" +
+      "</style><div class='container'>" + reviewsHTML + "</div>");
+    bigDoc.close();
+    const bigFits = bigDoc.documentElement.scrollWidth <= 361 &&
+      [...bigDoc.querySelectorAll(".reviews-table tbody .col-status")].every(cell => {
+        const pill = cell.querySelector(".table-pill").getBoundingClientRect();
+        const counts = cell.querySelector(".phone-counts").getBoundingClientRect();
+        return counts.top >= pill.bottom - 1 &&
+          pill.right <= 344 && counts.right <= 344 &&
+          cell.querySelector(".table-pill").scrollWidth <=
+            cell.querySelector(".table-pill").clientWidth + 1;
+      });
+    bigFrame.remove();
+    if (!bigFits) throw new Error("reviews counts large-font overflow");
+    // Radius system: pills 999, buttons/inputs/inner 12, cards 18,
+    // segmented shell 16 with 12 buttons, circles 50%.
+    const radiusProbe = document.createElement("div");
+    radiusProbe.innerHTML =
+      "<div class='card'></div><button class='primary'>Save</button>" +
+      "<button class='secondary'>Cancel</button>" +
+      "<span class='score-btns'><button>Pass</button></span>" +
+      "<input type='text'><span class='status-pill'>Ready</span>" +
+      "<span class='table-pill'>Fail</span><div class='modal'></div>" +
+      "<div class='template-card choice-card'></div>" +
+      "<div class='history-view-toggle'><button>Cards</button></div>" +
+      "<span class='priority-btns'><button>High</button></span>" +
+      "<span class='rich-toolbar'><button>B</button></span>" +
+      "<span class='step-num'>1</span>";
+    document.body.appendChild(radiusProbe);
+    const radiusOf = sel => getComputedStyle(radiusProbe.querySelector(sel)).borderRadius;
+    const radiusChecks = {
+      card: radiusOf(".card") === "18px",
+      modal: radiusOf(".modal") === "18px",
+      templateCard: radiusOf(".template-card") === "18px",
+      primary: radiusOf("button.primary") === "12px",
+      secondary: radiusOf("button.secondary") === "12px",
+      scoreBtn: radiusOf(".score-btns button") === "12px",
+      input: radiusOf("input") === "12px",
+      statusPill: radiusOf(".status-pill") === "999px",
+      tablePill: radiusOf(".table-pill") === "999px",
+      segmentShell: radiusOf(".history-view-toggle") === "16px",
+      segmentBtn: radiusOf(".history-view-toggle button") === "12px",
+      priorityBtn: radiusOf(".priority-btns button") === "9px",
+      toolbarBtn: radiusOf(".rich-toolbar button") === "8px",
+      circle: radiusOf(".step-num") === "50%",
+      navShell: getComputedStyle(document.querySelector(".nav")).borderRadius === "16px",
+      navBtn: getComputedStyle(document.querySelector(".nav button")).borderRadius === "12px"
+    };
+    radiusProbe.remove();
+    if (Object.values(radiusChecks).some(v => !v))
+      throw new Error("radius system " + JSON.stringify(radiusChecks));
+    // Reviews status filter exact taps, incl. statuses absent from
+    // examples; project + search filters remain applied throughout.
+    evaluations.push(
+      { id: "smoke-decision", project: "DecisionProj", date: new Date().toISOString(),
+        evalType: "screen", reviewer: "Smoke", designVersion: "v1",
+        results: [{ id: "decision-1", title: "Decision finding", cat: "Clarity",
+          score: "mixed", comment: "", recommendedFix: "", priority: "med" }] },
+      { id: "smoke-progress", project: "ProgressProj", date: new Date().toISOString(),
+        evalType: "screen", reviewer: "Smoke", designVersion: "v1",
+        results: [{ id: "progress-1", title: "Progress finding", cat: "Clarity",
+          score: "unscored", comment: "", recommendedFix: "", priority: "med" }] });
+    renderHistory();
+    const tapReviewStatus = (value, expectedRows, expectedText) => {
+      document.querySelector("[data-review-status-filter='" + value + "']").click();
+      const rows = [...document.querySelectorAll("[data-review-row]")];
+      const chip = document.querySelector("[data-review-status-filter='" + value + "']");
+      if (reviewTableStatusFilter !== value || rows.length !== expectedRows ||
+          !chip.classList.contains("on") || chip.getAttribute("aria-pressed") !== "true" ||
+          (expectedText && !rows.every(r => r.textContent.includes(expectedText))) ||
+          !document.querySelector(".table-count").textContent.includes(
+            "Showing " + expectedRows + " of "))
+        throw new Error("reviews status filter " + value + " rows=" + rows.length +
+          " count=" + document.querySelector(".table-count")?.textContent);
+    };
+    tapReviewStatus("all", 5, "");
+    tapReviewStatus("action", 2, "Action required");
+    tapReviewStatus("decision", 1, "Need decision");
+    tapReviewStatus("ready", 1, "Ready");
+    tapReviewStatus("progress", 1, "In progress");
+    search.value = "Example";
+    search.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    document.getElementById("project-filter-btn").click();
+    [...document.querySelectorAll("[data-filter-item]")]
+      .find(b => b.dataset.project === "Example · Service sign up").click();
+    tapReviewStatus("action", 1, "Action required");
+    if (search.value !== "Example" || historySearchQuery !== "Example" ||
+        historyProjectFilter !== "Example · Service sign up" ||
+        !document.getElementById("project-filter-btn").textContent.includes("Example · Service sign up"))
+      throw new Error("reviews status filter retains project/search");
+    search.value = "";
+    search.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    document.getElementById("project-filter-btn").click();
+    [...document.querySelectorAll("[data-filter-item]")]
+      .find(b => b.dataset.project === "").click();
+    tapReviewStatus("all", 5, "");
+    evaluations = evaluations.filter(e => !["smoke-decision", "smoke-progress"].includes(e.id));
+    renderHistory();
+    if (document.querySelectorAll("[data-review-row]").length !== 3)
+      throw new Error("reviews status filter cleanup");
     document.querySelector("[data-review-row]").click();
     if (historyViewMode !== "cards" ||
         document.querySelectorAll(".history-card.paper-open").length !== 1)
       throw new Error("review row tap opens card");
+    // One clean chevron SVG on every select/menu/disclosure — no
+    // font glyphs; project menu chevron rotates + aria-expanded.
+    const projBtn = document.getElementById("project-filter-btn");
+    const projChev = projBtn.querySelector(".chevron-icon svg");
+    if (!projChev || projBtn.textContent.includes("⌄") ||
+        projBtn.getAttribute("aria-expanded") !== "false")
+      throw new Error("project filter chevron");
+    projBtn.click();
+    if (!projBtn.classList.contains("open") ||
+        projBtn.getAttribute("aria-expanded") !== "true" ||
+        document.getElementById("project-menu").classList.contains("hidden"))
+      throw new Error("project menu open chevron");
+    document.body.click();
+    if (projBtn.classList.contains("open") ||
+        projBtn.getAttribute("aria-expanded") !== "false" ||
+        !document.getElementById("project-menu").classList.contains("hidden"))
+      throw new Error("project menu close chevron");
+    document.querySelector("[data-history-view='issues']").click();
+    const ownerSel = document.querySelector("[data-issue-owner]");
+    const sortSel = document.querySelector("[data-issue-sort]");
+    const selStyle = el => getComputedStyle(el);
+    if (![ownerSel, sortSel].every(el => selStyle(el).appearance === "none" &&
+        selStyle(el).backgroundImage.includes("data:image/svg+xml") &&
+        parseFloat(selStyle(el).paddingRight) >= 32))
+      throw new Error("select chevron " + selStyle(ownerSel).appearance + "/" +
+        selStyle(ownerSel).backgroundImage.slice(0, 40) + "/" + selStyle(ownerSel).paddingRight);
+    document.querySelector("[data-history-view='cards']").click();
+    if (!document.querySelector(".history-expand-chev svg") ||
+        document.querySelector(".history-expand-chev").textContent.trim() !== "")
+      throw new Error("expand chevron svg");
     // Sticky nav: stays pinned at top while content scrolls below it,
     // opaque so nothing shows through or overlaps the labels.
     document.querySelectorAll(".toast, .modal-backdrop").forEach(el => el.remove());
@@ -2605,8 +2782,12 @@ if (!(() => {
       return e;
     };
     // Paste on Home opens the evaluation and adds the screenshot.
+    // FileReader + Image decode are real async IO while wait() runs on
+    // virtual time, so poll generously (200 ticks) — 20 ticks flaked
+    // ~1 run in 3 on the research-camera photo below. Loops exit as
+    // soon as the image lands, so the extra ticks cost nothing.
     const pasteEvent = firePaste(document.body, png("home-paste.png"));
-    for (let i = 0; i < 20 && currentScreenshots.length !== 1; i++) await wait(250);
+    for (let i = 0; i < 200 && currentScreenshots.length !== 1; i++) await wait(250);
     if (!pasteEvent.defaultPrevented || currentView !== "eval" ||
         currentScreenshots.length !== 1)
       throw new Error("fast capture paste from home " + currentView + "/" + currentScreenshots.length);
@@ -2635,7 +2816,7 @@ if (!(() => {
     };
     const proposedZone = document.querySelector("[data-drop-kind='proposed']");
     const dropped = dropOn(proposedZone, [png("proposed-drop.png")]);
-    for (let i = 0; i < 20 && proposedScreenshots.length !== 1; i++) await wait(250);
+    for (let i = 0; i < 200 && proposedScreenshots.length !== 1; i++) await wait(250);
     if (!dropped.overlayOn || !dropped.prevented || proposedScreenshots.length !== 1 ||
         getComputedStyle(document.getElementById("drop-overlay")).display !== "none")
       throw new Error("fast capture drop proposed " + JSON.stringify(dropped) + "/" + proposedScreenshots.length);
@@ -2735,7 +2916,7 @@ if (!(() => {
     photoTransfer.items.add(photoFile);
     researchCamera.files = photoTransfer.files;
     researchCamera.dispatchEvent(new Event("change", { bubbles: true }));
-    for (let i = 0; i < 20 && !document.querySelector("#rich-nextstep img"); i++) await wait(250);
+    for (let i = 0; i < 200 && !document.querySelector("#rich-nextstep img"); i++) await wait(250);
     const researchImg = document.querySelector("#rich-nextstep img");
     if (!researchImg || researchImg.alt !== "Research photo" ||
         !researchImg.src.startsWith("data:image/") || !researchImg.src.includes(";base64,") ||
@@ -2754,7 +2935,7 @@ const candidates = [process.env.CHROME_BIN,
   join(homedir(), ".cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell"),
   "chromium", "google-chrome"].filter(Boolean);
 const bin = candidates.find(c => c.includes("/") ? existsSync(c) : true);
-const dom = execFileSync(bin, ["--disable-gpu", "--no-sandbox", "--virtual-time-budget=45000", "--dump-dom", "file:///tmp/design-eval-smoke.html?project=Checkout&preset=quick"], { encoding: "utf8" });
+const dom = execFileSync(bin, ["--disable-gpu", "--no-sandbox", "--virtual-time-budget=180000", "--dump-dom", "file:///tmp/design-eval-smoke.html?project=Checkout&preset=quick"], { encoding: "utf8" });
 const m = dom.match(/<title>(SMOKE-[^<]*)<\/title>/);
 if (!m || m[1] !== "SMOKE-OK") { console.error("FAIL", m ? m[1] : "no result"); process.exit(1); }
 

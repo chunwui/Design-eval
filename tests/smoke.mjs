@@ -183,9 +183,10 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
       exampleCard.querySelector(".home-card-scores, .score-badge, .trend-pill, .home-tap-hint")) throw new Error("simplified home card summary");
   if (exampleCard.querySelector(".since-last").textContent !== "Fails 2 → 0 since last review" ||
       getComputedStyle(exampleCard.querySelector(".since-last")).backgroundColor !== "rgba(0, 0, 0, 0)") throw new Error("quiet since-last line");
-  const homeTiles = document.querySelector(".home-tiles");
-  if (getComputedStyle(homeTiles).gap !== "8px" || getComputedStyle(homeTiles).marginBottom !== "16px" ||
-      getComputedStyle(exampleCard).paddingTop !== "16px" || getComputedStyle(exampleCard).marginBottom !== "16px" ||
+  const homeHero = document.querySelector(".home-hero");
+  if (!homeHero || document.querySelector(".home-tiles, .home-tile") ||
+      getComputedStyle(homeHero).marginBottom !== "16px" ||
+      getComputedStyle(exampleCard).paddingTop !== "20px" || getComputedStyle(exampleCard).marginBottom !== "16px" ||
       getComputedStyle(exampleSummary).marginTop !== "12px" ||
       getComputedStyle(exampleCard.querySelector(".since-last")).marginTop !== "8px") {
     throw new Error("home spacing scale/grouping");
@@ -206,7 +207,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   // pinned evidence, top issues Problem/Fix, next-review card, actions.
   const segAt = report.indexOf('class="view-seg"'), eyebrowAt = report.indexOf('class="eyebrow"');
   if (segAt === -1 || eyebrowAt === -1 || segAt > eyebrowAt) throw new Error("verdict segment before eyebrow");
-  if (!report.includes("Verdict · Example · Service sign up") || !report.includes("<h1>Action required</h1>")) throw new Error("verdict eyebrow/headline");
+  if (!report.includes("Verdict · Example · Service sign up") || !report.includes("<h1>Action required, calmly.</h1>") || !report.includes("Georgia")) throw new Error("verdict eyebrow/headline");
   const verdictSlice = report.slice(report.indexOf('<section id="verdict-view">'), report.indexOf('<main id="full-view"'));
   const storyOrder = ['class="scorecard"', 'class="verdict-evidence"', "<h2>Evidence</h2>", "Pinned screenshot", "<h2>Top issues</h2>", "Problem: Fee only appears in small print.", "Fix: Show fee above Continue.", 'class="next-card"', "Next review · 20 Dec 2026", 'class="header-actions"'].map(x => verdictSlice.indexOf(x));
   if (storyOrder.some(x => x === -1) || storyOrder.some((x, i) => i && x < storyOrder[i - 1])) throw new Error("verdict story order " + storyOrder);
@@ -1201,8 +1202,8 @@ if (!(() => {
     progress.querySelectorAll(".journey-dots span").length === 6 &&
     !progress.querySelector(".journey-progress-bar") &&
     getComputedStyle(card).backgroundImage.includes("linear-gradient") &&
-    getComputedStyle(card).backgroundImage.includes("94, 234, 212");
-})()) throw new Error("journey many steps: scroll strip, Step n of total, dots, true gradient");
+    getComputedStyle(card).backgroundImage.includes("255, 247, 237");
+})()) throw new Error("journey many steps: scroll strip, Step n of total, dots, calm gradient");
 if (!(() => {
   // A grid for exactly 4: phone 2x2, desktop 4 across; under 4 fit, 5+ scroll.
   const three = journeyStripHTML(journeySteps.slice(0, 3), currentScreenshots.slice(0, 3), journeySteps[0].id, {});
@@ -1457,7 +1458,7 @@ if (!(() => {
   closeLightbox();
   const historyFindingEl = card.querySelector(".history-finding");
   const historyGradientEl = card.querySelector(".history-gradient-evidence, .journey-card");
-  if (getComputedStyle(card).paddingTop !== "16px" || getComputedStyle(card).marginBottom !== "16px" ||
+  if (getComputedStyle(card).paddingTop !== "20px" || getComputedStyle(card).marginBottom !== "16px" ||
       getComputedStyle(card.querySelector(".history-expand-btn")).marginTop !== "8px" ||
       getComputedStyle(card.querySelector(".history-expand-btn")).paddingTop !== "12px" ||
       (historyFindingEl && getComputedStyle(historyFindingEl).paddingTop !== "16px") ||
@@ -1494,7 +1495,7 @@ if (!(() => {
     html.includes("Tap image to enlarge") && !html.includes("tap label to select") && html.includes("--space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px;") &&
     doc.querySelector(".journey-progress").textContent.includes("Step 3 of 6") &&
     emotions.length === 6 && emotions[2] === "😰 Anxious" && emotions[0] === "—" &&
-    html.includes("linear-gradient(135deg, #5EEAD4") &&
+    html.includes("linear-gradient(150deg, #FFF8EE") &&
     html.includes(".journey-step-select { width: 100%; height: 58px;") &&
     html.includes("font-size: 10px; line-height: 16px; letter-spacing: -0.02em; white-space: nowrap;") &&
     html.includes("width: 18px; height: 18px; border-radius: 50%; background: rgba(11,31,58,.58);") &&
@@ -1722,6 +1723,108 @@ if (!(() => {
     clearForm(); clearDraft(); showView("history");
     return true;
   })()) throw new Error("re-review carry-forward");
+
+
+  // Web-ui-taste pass: hierarchy, collapsed optional, de-duplicated History.
+  clearForm(); clearDraft(); showView("eval");
+  const optional = document.getElementById("optional-details");
+  if (!optional || optional.open || optional.querySelector("summary").getBoundingClientRect().height < 44 ||
+      document.getElementById("discard-draft").style.display !== "none") {
+    throw new Error("taste optional collapsed / discard hidden when blank");
+  }
+  document.getElementById("reviewer").value = "Chun"; updateEvalState();
+  if (!optional.open) throw new Error("taste optional auto-opens when filled");
+  clearForm();
+  if (optional.open) throw new Error("taste optional closes on clear");
+  showView("home");
+  const homeNew = document.getElementById("home-new-btn");
+  const homeHead = document.querySelector(".home-head");
+  if (!homeNew || homeNew.textContent.trim() !== "+ New" || !homeHead.contains(homeNew) ||
+      document.getElementById("home-view-all") ||
+      homeNew.getBoundingClientRect().top > document.querySelector(".home-hero").getBoundingClientRect().top) {
+    throw new Error("taste home primary action hierarchy");
+  }
+  // 5x: one number hero, quiet filter chips, serif headline, no tile grid.
+  {
+    const headline = document.getElementById("home-headline");
+    const heroNum = document.querySelector("[data-hero-fails]");
+    const chips = [...document.querySelectorAll(".home-filter-chip")];
+    if (!headline || !/fails? before ready\.|All ready, calmly\./.test(headline.textContent) ||
+        !getComputedStyle(headline).fontFamily.includes("Georgia") ||
+        !heroNum || parseFloat(getComputedStyle(heroNum).fontSize) < 48 ||
+        chips.length !== 4 || document.querySelector(".home-tiles, .home-tile") ||
+        !document.querySelector(".home-hero-label").textContent.includes("open fail")) {
+      throw new Error("5x home hero/chips/headline");
+    }
+    // Tuned 5x: navy-plum tokens, serif headline only, scannable chips,
+    // teal selected/primary accent.
+    const rootStyle = getComputedStyle(document.documentElement);
+    const sectionTitle = document.querySelector(".home-card-title");
+    const chipStyle = getComputedStyle(chips[0]);
+    const chipCountStyle = getComputedStyle(chips[0].querySelector("b"));
+    if (rootStyle.getPropertyValue("--navy").trim() !== "#182642" ||
+        rootStyle.getPropertyValue("--text").trim() !== "#182642" ||
+        getComputedStyle(document.querySelector("header h1")).fontFamily.includes("Georgia") ||
+        (sectionTitle && getComputedStyle(sectionTitle).fontFamily.includes("Georgia")) ||
+        parseFloat(chipStyle.minHeight) < 52 || parseFloat(chipCountStyle.fontSize) < 20 ||
+        parseFloat(chipStyle.borderTopWidth) < 1 || chipStyle.borderRadius !== "12px") {
+      throw new Error("5x tuned tokens/type/chips");
+    }
+    // Chip exact tap path still filters and untaps; selected is teal.
+    document.querySelector('[data-home-filter="fails"]').click();
+    if (homeTileFilter !== "fails") throw new Error("5x chip filter tap");
+    if (getComputedStyle(document.querySelector('[data-home-filter="fails"]')).backgroundColor !== "rgb(15, 118, 110)") {
+      throw new Error("5x tuned selected chip teal");
+    }
+    document.querySelector('[data-home-filter="fails"]').click();
+    if (homeTileFilter !== "") throw new Error("5x chip untap");
+    if (getComputedStyle(homeNew).backgroundColor !== "rgb(15, 118, 110)") throw new Error("5x tuned primary teal");
+    // Desktop hero geometry at 1100px: chips one row, no overflow.
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "width:1100px;height:400px;border:0;";
+    document.body.appendChild(frame);
+    const fdoc = frame.contentDocument;
+    const styleText = [...document.querySelectorAll("style")].map(el => el.textContent).join(" ");
+    fdoc.open();
+    fdoc.write("<style>" + styleText + "</style>" + document.querySelector(".home-hero").outerHTML);
+    fdoc.close();
+    const chipRects = [...fdoc.querySelectorAll(".home-filter-chip")].map(el => el.getBoundingClientRect());
+    const heroRect = fdoc.querySelector(".home-hero").getBoundingClientRect();
+    frame.remove();
+    if (chipRects.length !== 4 || !chipRects.every(t => Math.abs(t.top - chipRects[0].top) < 1) ||
+        heroRect.right > 1100) {
+      throw new Error("5x desktop hero chips one row");
+    }
+    // Phone geometry at 360px: chips form a scannable 2x2 grid, no overflow.
+    const pframe = document.createElement("iframe");
+    pframe.style.cssText = "width:360px;height:520px;border:0;";
+    document.body.appendChild(pframe);
+    const pdoc = pframe.contentDocument;
+    pdoc.open();
+    pdoc.write("<style>" + styleText + "</style>" + document.querySelector(".home-hero").outerHTML);
+    pdoc.close();
+    const pRects = [...pdoc.querySelectorAll(".home-filter-chip")].map(el => el.getBoundingClientRect());
+    const pHero = pdoc.querySelector(".home-hero").getBoundingClientRect();
+    pframe.remove();
+    if (pRects.length !== 4 || Math.abs(pRects[0].top - pRects[1].top) > 1 ||
+        Math.abs(pRects[2].top - pRects[3].top) > 1 || pRects[2].top <= pRects[0].top ||
+        pHero.right > 360) {
+      throw new Error("5x tuned phone chips 2x2");
+    }
+  }
+  evaluations = []; loadExampleReviews(); showView("history");
+  const tasteCard = [...document.querySelectorAll(".history-card")]
+    .find(c => c.textContent.includes("Example · Service sign up") && c.textContent.includes("Sign-up v3"));
+  if (!tasteCard) throw new Error("taste history card missing: " + [...document.querySelectorAll(".history-card")].map(c => c.querySelector(".history-title")?.textContent).join("|"));
+  if (/\d{1,2}:\d{2}\s?[AP]M/.test(tasteCard.querySelector(".history-meta-primary").textContent)) throw new Error("taste history time noise");
+  if (tasteCard.textContent.includes("Current design · 1")) throw new Error("taste history shot count");
+  if ([...tasteCard.querySelectorAll("figcaption")].some(f => f.textContent.trim() === "Sign-up v3")) throw new Error("taste history caption duplicate");
+  if (getComputedStyle(tasteCard.querySelector(".history-notes summary")).textTransform !== "none") throw new Error("taste history notes eyebrow");
+  const tasteCSS = [...document.querySelectorAll("style")].map(el => el.textContent).join(" ");
+  if (!tasteCSS.includes(":focus-visible") || !tasteCSS.includes("prefers-reduced-motion: reduce") ||
+      !tasteCSS.includes("clamp(24px, 5vw, 30px)")) {
+    throw new Error("taste craft floor css");
+  }
 
   document.title = "SMOKE-OK";
 } catch (e) { document.title = "SMOKE-FAIL:" + e.message; } })();

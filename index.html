@@ -1032,8 +1032,7 @@
     <div class="home-head"><h2 class="home-headline" id="home-headline">Evaluations</h2><button id="home-new-btn" class="primary" onclick="startBlankEvaluation()">+ New</button></div><p class="home-subline" id="home-subline">Calm stock-take for your UX team.</p><div id="home-stats"></div>
     <p class="home-capture-hint">Fast capture: paste or drop a screenshot anywhere to start.</p><div id="home-attention"></div>
     <div id="home-list"></div>
-    <section class="card sync-card" aria-label="Sync">
-      <h3 style="margin:0 0 4px;">Sync <span class="muted" style="font-size:13px;">optional · Firebase</span></h3>
+    <details class="card sync-card"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center"><span><b>Sync</b> <span class="muted" id="sync-summary">Firebase</span></span><span aria-hidden="true">›</span></summary><div style="margin-top:12px">
       <p class="muted" id="sync-status" style="margin:0 0 12px;">Offline only — data stays in this browser (IndexedDB).</p>
       <div class="sync-actions">
         <button type="button" class="secondary" id="sync-configure">Configure Firebase</button>
@@ -1042,8 +1041,7 @@
         <button type="button" class="secondary hidden" id="sync-signout">Sign out</button>
         <button type="button" class="secondary hidden" id="sync-clear">Remove config</button>
       </div>
-      <p class="muted" style="font-size:12px;margin:10px 0 0;">Setup: see FIREBASE.md in the repo. No config is bundled; nothing leaves this browser until you add yours and sign in.</p>
-    </section>
+</div></details>
   </div>
 
   <div id="view-library" class="hidden">

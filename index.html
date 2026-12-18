@@ -4,6 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Design Eval for UX Team</title>
+<meta name="description" content="UX critique stock-take: score screens and journeys, pin evidence, track fixes to verified Pass.">
+<meta name="theme-color" content="#0F766E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Design Eval">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
     --navy: #182642;
@@ -384,6 +393,12 @@
   .fast-capture button { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); background: #F8FAFC; color: var(--navy); border-radius: var(--radius-pill); font-size: 13px; font-weight: 700; cursor: pointer; }
   .fast-capture button:hover, .fast-capture button:focus-visible { border-color: var(--teal); background: #F0FDFA; color: var(--teal); }
   .fast-capture-hint { font-size: 12px; color: var(--muted); margin-top: var(--space-2); line-height: 1.5; }
+  .sync-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .sync-actions button { min-height: 44px; font-weight: 700; }
+  .sync-actions button:disabled { opacity: .45; cursor: default; }
+  .sync-actions button.hidden { display: none; }
+  .install-app { min-height: 44px; font-weight: 700; color: var(--teal); white-space: nowrap; flex: none; }
+  @media (max-width: 480px) { header h1 { font-size: 17px; } header .tagline { font-size: 12px; } .install-app { padding: 8px 10px; font-size: 13px; } }
   .home-capture-hint { font-size: 12px; color: var(--muted); margin: calc(-1 * var(--space-2)) 0 var(--space-4); }
   .drop-overlay { position: fixed; inset: 12px; z-index: 250; border: 2px dashed var(--teal); border-radius: var(--radius-card); background: rgba(240,253,250,0.92); display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; pointer-events: none; color: var(--navy); font-size: 20px; font-weight: 800; }
   .drop-overlay.hidden { display: none; }
@@ -613,6 +628,8 @@
   .board-toolbar button { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; color: var(--navy); cursor: pointer; }
   .board-toolbar button.on { background: var(--teal); border-color: var(--teal); color: #FFFFFF; }
   .board-toolbar button:disabled { opacity: .45; cursor: default; }
+  .board-include { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: #FFFFFF; font-size: 13px; font-weight: 700; color: var(--navy); cursor: pointer; }
+  .board-include input { width: 18px; height: 18px; accent-color: var(--teal); margin: 0; }
   .board-hint { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin: 0 0 var(--space-3); min-height: 18px; }
   .board-canvas { position: relative; height: 540px; background: #FFFFFF; border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: 0 16px 36px rgba(24,38,66,.10); background-image: radial-gradient(#DCE6F2 1.2px, transparent 1.2px); background-size: 22px 22px; overflow: hidden; }
   @media (min-width: 720px) { .board-canvas { height: 560px; } }
@@ -993,6 +1010,7 @@
       <div class="tagline">UX critique for the whole team</div>
     </div>
   </div>
+  <button type="button" id="install-app" class="secondary install-app">Install app</button>
 </header>
 <div class="container">
   <div class="nav">
@@ -1007,6 +1025,18 @@
     <div class="home-head"><h2 class="home-headline" id="home-headline">Evaluations</h2><button id="home-new-btn" class="primary" onclick="startBlankEvaluation()">+ New</button></div><p class="home-subline" id="home-subline">Calm stock-take for your UX team.</p><div id="home-stats"></div>
     <p class="home-capture-hint">Fast capture: paste or drop a screenshot anywhere to start.</p><div id="home-attention"></div>
     <div id="home-list"></div>
+    <section class="card sync-card" aria-label="Sync">
+      <h3 style="margin:0 0 4px;">Sync <span class="muted" style="font-size:13px;">optional · Firebase</span></h3>
+      <p class="muted" id="sync-status" style="margin:0 0 12px;">Offline only — data stays in this browser (IndexedDB).</p>
+      <div class="sync-actions">
+        <button type="button" class="secondary" id="sync-configure">Configure Firebase</button>
+        <button type="button" class="secondary" id="sync-signin" disabled>Sign in with Google</button>
+        <button type="button" class="secondary" id="sync-now" disabled>Sync now</button>
+        <button type="button" class="secondary hidden" id="sync-signout">Sign out</button>
+        <button type="button" class="secondary hidden" id="sync-clear">Remove config</button>
+      </div>
+      <p class="muted" style="font-size:12px;margin:10px 0 0;">Setup: see FIREBASE.md in the repo. No config is bundled; nothing leaves this browser until you add yours and sign in.</p>
+    </section>
   </div>
 
   <div id="view-library" class="hidden">
@@ -1096,6 +1126,7 @@
         <button type="button" id="board-seed">From steps</button>
         <button type="button" id="board-connect" aria-pressed="false">Arrow</button>
         <button type="button" id="board-export">Export PNG</button>
+        <label class="board-include"><input type="checkbox" id="board-include-report" checked> Include board in report</label>
       </div>
       <p class="board-hint" id="board-hint">Drag notes to arrange. Tap to edit, double-tap to change colour.</p>
       <div class="board-canvas" id="board-canvas"></div>
@@ -1185,6 +1216,111 @@
 <input type="file" id="research-camera" accept="image/*" capture="environment" style="display:none" onchange="addResearchPhoto(event)">
 
 <script>
+// Storage: IndexedDB primary (room for screenshots/documents), with a
+// synchronous in-memory cache seeded from localStorage for first paint.
+// Existing localStorage data migrates up on first load; small values stay
+// mirrored in localStorage, big values drop the mirror once IndexedDB
+// confirms the write. If IndexedDB is unavailable/fails (some file://
+// viewers), everything falls back to localStorage exactly as before.
+const STORE_KEYS = ["evalLoop", "evalLoopDraft", "evalLoopTemplates", "evalLoopPresets", "evalLoopQuarantine", "evalLoopPasscode", "evalLoopFirebaseConfig", "evalLoopSyncQueue"];
+const STORE_MIRROR_LIMIT = 1000000;
+const _storeCache = new Map();
+const _storeDirty = new Set();
+let _idb = null, _idbFailed = !window.indexedDB, _storeQueue = Promise.resolve();
+for (const key of STORE_KEYS) {
+  try { const v = localStorage.getItem(key); if (v !== null) _storeCache.set(key, v); } catch (e) {}
+}
+function storeGet(key) { return _storeCache.has(key) ? _storeCache.get(key) : null; }
+function _mirrorSet(key, value) {
+  try { localStorage.setItem(key, value); return true; } catch (e) { return false; }
+}
+function _idbTx(mode, run) {
+  return new Promise((resolve, reject) => {
+    if (!_idb) { reject(new Error("no idb")); return; }
+    const tx = _idb.transaction("kv", mode);
+    const req = run(tx.objectStore("kv"));
+    tx.oncomplete = () => resolve(req && req.result);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error("idb abort"));
+  });
+}
+function _queueStoreWrite(key) {
+  _storeQueue = _storeQueue.then(async () => {
+    if (_idbFailed || !_idb) return;
+    try {
+      if (_storeCache.has(key)) {
+        const value = _storeCache.get(key);
+        await _idbTx("readwrite", store => store.put(value, key));
+        // Big values live in IndexedDB only; a stale localStorage mirror
+        // must never resurrect older data.
+        if (value.length > STORE_MIRROR_LIMIT) { try { localStorage.removeItem(key); } catch (e) {} }
+      } else {
+        await _idbTx("readwrite", store => store.delete(key));
+      }
+      _storeDirty.delete(key);
+    } catch (e) {
+      _idbFailed = true;
+      if (typeof showToast === "function")
+        showToast("Storage full — export a backup or remove screenshots/documents, then try again.");
+    }
+  });
+  return _storeQueue;
+}
+function storeSet(key, value) {
+  _storeCache.set(key, value);
+  _storeDirty.add(key);
+  const mirrored = value.length <= STORE_MIRROR_LIMIT ? _mirrorSet(key, value) : false;
+  if (!_idbFailed) { _queueStoreWrite(key); return true; }
+  return mirrored || _mirrorSet(key, value);
+}
+function storeRemove(key) {
+  _storeCache.delete(key);
+  _storeDirty.add(key);
+  try { localStorage.removeItem(key); } catch (e) {}
+  if (!_idbFailed) _queueStoreWrite(key);
+}
+function storeReadIDB(key) {
+  return _storeQueue.then(() => _idbFailed || !_idb ? null : _idbTx("readonly", store => store.get(key)));
+}
+window.__storeFlush = () => _storeQueue;
+window.__storeState = () => ({ idb: !!_idb && !_idbFailed, failed: _idbFailed, dirty: [..._storeDirty] });
+window.__storeReady = (async () => {
+  if (_idbFailed) return false;
+  try {
+    _idb = await new Promise((resolve, reject) => {
+      const req = indexedDB.open("design-eval", 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("kv");
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+      req.onblocked = () => reject(new Error("idb blocked"));
+    });
+  } catch (e) { _idbFailed = true; return false; }
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  let changed = false;
+  try {
+    for (const key of STORE_KEYS) {
+      if (_storeDirty.has(key)) continue; // edited before hydrate: cache wins
+      const idbValue = await _idbTx("readonly", store => store.get(key));
+      if (typeof idbValue === "string") {
+        if (_storeCache.get(key) !== idbValue) { _storeCache.set(key, idbValue); changed = true; }
+      } else if (_storeCache.has(key)) {
+        await _idbTx("readwrite", store => store.put(_storeCache.get(key), key)); // migrate up
+        if (_storeCache.get(key).length > STORE_MIRROR_LIMIT) { try { localStorage.removeItem(key); } catch (e) {} }
+      }
+    }
+  } catch (e) { _idbFailed = true; return false; }
+  for (const key of [..._storeDirty]) _queueStoreWrite(key);
+  await _storeQueue;
+  if (changed && typeof loadEvaluations === "function") {
+    evaluations = loadEvaluations();
+    if (typeof updateHistoryBadge === "function") updateHistoryBadge();
+    if (typeof renderHome === "function") renderHome();
+    if (typeof renderHistory === "function") renderHistory();
+    if (typeof renderTemplates === "function") renderTemplates();
+    if (typeof updateEvalState === "function") updateEvalState();
+  }
+  return true;
+})();
 const LIBRARY = [
   { id: "anxiety", cat: "Research Alignment", title: "Addresses the primary user anxiety", desc: "The design directly acknowledges and reduces the main anxiety identified in research." },
   { id: "recovery", cat: "Research Alignment", title: "Recovery path is clear", desc: "When something goes wrong, the user can immediately see what to do next." },
@@ -1374,6 +1510,7 @@ let boardArrows = [];
 let boardSelectedId = "";
 let boardConnectMode = false;
 let boardConnectFrom = "";
+let includeBoardInReport = true; // Journey default: board in report
 let scoreFields = {};
 // Re-review carry-forward: { id, date, project } of the prior review, or null.
 let reReviewOf = null;
@@ -1534,7 +1671,7 @@ function setStepEmotion(emotion) {
 
 // Journey board: sticky notes (HTML, drag/edit) + arrows (one SVG layer,
 // endpoints recalculated from note centres). Stored on the evaluation
-// and in the draft, so it works fully offline in localStorage.
+// and in the draft, so it works fully offline in browser storage.
 const BOARD_COLORS = ["amber", "teal", "rose", "blue"];
 const BOARD_TAGS = ["", "Pass", "Fail", "Mixed", "Pain point", "Idea"];
 function newBoardId() { return "note-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7); }
@@ -1597,6 +1734,8 @@ function renderBoard() {
   if (connectBtn) { connectBtn.classList.toggle("on", boardConnectMode); connectBtn.setAttribute("aria-pressed", String(boardConnectMode)); }
   const exportBtn = document.getElementById("board-export");
   if (exportBtn) exportBtn.disabled = !boardNotes.length;
+  const includeToggle = document.getElementById("board-include-report");
+  if (includeToggle) includeToggle.checked = includeBoardInReport;
   const hint = document.getElementById("board-hint");
   if (hint) hint.textContent = boardConnectMode
     ? (boardConnectFrom ? "Now tap the note the arrow points to." : "Tap the first note, then the note it leads to.")
@@ -1646,6 +1785,10 @@ function updateBoardArrows() {
   });
 }
 window.addEventListener("resize", () => updateBoardArrows());
+document.getElementById("board-include-report")?.addEventListener("change", e => {
+  includeBoardInReport = !!e.target.checked;
+  saveDraftSoon();
+});
 function renderBoardEditor() {
   const editor = document.getElementById("board-editor");
   if (!editor) return;
@@ -2006,6 +2149,7 @@ function normalizeEvaluation(e) {
     supportingDocs: arr(e.supportingDocs).filter(d => d && typeof d === "object"),
     evalType: e.evalType === "journey" ? "journey" : "screen",
     board: normalizeBoard(e.board),
+    includeBoard: e.includeBoard !== false,
     journeySteps: arr(e.journeySteps).filter(x => x && typeof x === "object").map((x, i) => ({
       id: String(x.id || ("step-" + (i + 1))), name: String(x.name || ("Step " + (i + 1))),
       emotion: JOURNEY_EMOTIONS.includes(x.emotion) ? x.emotion : "",
@@ -2031,16 +2175,16 @@ function normalizeEvaluations(list) {
   return out;
 }
 function loadEvaluations() {
-  const raw = localStorage.getItem("evalLoop");
+  const raw = storeGet("evalLoop");
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) throw new Error("not a list");
     const clean = normalizeEvaluations(parsed);
-    if (clean.length !== parsed.length) localStorage.setItem("evalLoopQuarantine", raw);
+    if (clean.length !== parsed.length) storeSet("evalLoopQuarantine", raw);
     return clean;
   } catch (err) {
-    try { localStorage.setItem("evalLoopQuarantine", raw); } catch (e) {}
+    try { storeSet("evalLoopQuarantine", raw); } catch (e) {}
     window._dataRecovered = true;
     return [];
   }
@@ -2092,10 +2236,15 @@ function showToast(message) {
   setTimeout(() => t.remove(), 3200);
 }
 function persist(key, value) {
-  try { localStorage.setItem(key, value); return true; }
-  catch (e) { showToast("Storage full — export a backup or remove screenshots/documents, then try again."); return false; }
+  if (storeSet(key, value)) return true;
+  showToast("Storage full — export a backup or remove screenshots/documents, then try again.");
+  return false;
 }
-function persistEvaluations() { return persist("evalLoop", JSON.stringify(evaluations)); }
+function persistEvaluations() {
+  const ok = persist("evalLoop", JSON.stringify(evaluations));
+  if (ok && typeof enqueueSync === "function") enqueueSync();
+  return ok;
+}
 function evaluationKey(e) {
   return e.id || [e.date || "", e.project || "", (e.results || []).length].join("|");
 }
@@ -2104,7 +2253,7 @@ function ensureEvaluationId(e) {
   return e;
 }
 function storedDraft() {
-  try { return JSON.parse(localStorage.getItem("evalLoopDraft") || "null"); } catch (e) { return null; }
+  try { return JSON.parse(storeGet("evalLoopDraft") || "null"); } catch (e) { return null; }
 }
 function draftHasContent(d) {
   return !!(d && typeof d === "object" && (d.project || d.owner || d.projectOwner || d.dueDate || d.projectDueDate || d.notes || d.recommendation || d.nextReview || d.reviewer || d.designVersion ||
@@ -2294,7 +2443,7 @@ function collectDraft() {
     reviewer: val("reviewer"), designVersion: val("design-version"),
     nextReview: val("next-review"), selected, currentScores, fields, supportingDocs,
     screenshots: currentScreenshots, proposed: proposedScreenshots, currentNames, proposedNames, annotations,
-    evalType, journeySteps: JSON.parse(JSON.stringify(journeySteps)), activeJourneyStepId, reReviewOf, board: boardSnapshot(),
+    evalType, journeySteps: JSON.parse(JSON.stringify(journeySteps)), activeJourneyStepId, reReviewOf, board: boardSnapshot(), includeBoard: includeBoardInReport,
     scoringStarted: !document.getElementById("scoring-area").classList.contains("hidden")
   };
 }
@@ -2305,7 +2454,7 @@ function saveDraftSoon() {
   draftTimer = setTimeout(() => {
     const d = collectDraft();
     const ds = document.getElementById("draft-status");
-    if (!draftHasContent(d)) { localStorage.removeItem("evalLoopDraft"); if (ds) ds.textContent = ""; renderHome(); updateEvalState(); return; }
+    if (!draftHasContent(d)) { storeRemove("evalLoopDraft"); if (ds) ds.textContent = ""; renderHome(); updateEvalState(); return; }
     if (persist("evalLoopDraft", JSON.stringify(d))) {
       if (ds) ds.textContent = "Draft saved " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     } else if (ds) {
@@ -2314,7 +2463,7 @@ function saveDraftSoon() {
     renderHome(); updateEvalState();
   }, 400);
 }
-function clearDraft() { localStorage.removeItem("evalLoopDraft"); }
+function clearDraft() { storeRemove("evalLoopDraft"); }
 async function discardDraft() {
   if (window._editingId !== undefined) { cancelEdit(); return; }
   if (!await confirmDialog("Discard this draft? This cannot be undone.", "Discard", true)) return;
@@ -2344,6 +2493,7 @@ function restoreDraft() {
   reReviewOf = d.reReviewOf && d.reReviewOf.id ? d.reReviewOf : null;
   supportingDocs = d.supportingDocs || [];
   currentScreenshots = d.screenshots || []; proposedScreenshots = d.proposed || []; currentNames = d.currentNames || []; proposedNames = d.proposedNames || []; annotations = JSON.parse(JSON.stringify(d.annotations || []));
+  includeBoardInReport = d.includeBoard !== false;
   setBoard(d.board);
   ensureJourneySteps(); setEvalType(evalType);
   renderScreenshotPreviews(); renderProposedPreviews();
@@ -2383,7 +2533,7 @@ function updateStartBar() {
 }
 function clearForm() {
   reReviewOf = null;
-  boardNotes = []; boardArrows = []; boardSelectedId = ""; boardConnectMode = false; boardConnectFrom = "";
+  boardNotes = []; boardArrows = []; boardSelectedId = ""; boardConnectMode = false; boardConnectFrom = ""; includeBoardInReport = true;
   evalType = "screen"; journeySteps = []; activeJourneyStepId = ""; scoreFields = {};
   annotations = [];
   selected = [];
@@ -3225,7 +3375,7 @@ function templateCriteria(t) {
 }
 function loadCustomTemplates() {
   let saved = [];
-  try { saved = JSON.parse(localStorage.getItem("evalLoopTemplates") || "[]"); } catch (e) { saved = []; }
+  try { saved = JSON.parse(storeGet("evalLoopTemplates") || "[]"); } catch (e) { saved = []; }
   if (!Array.isArray(saved)) saved = [];
   const mine = saved.filter(t => t && t.name && Array.isArray(t.criteria))
     .map((t, i) => ({ id: "custom-" + i, name: t.name, desc: "Saved by you", icon: "star", custom: true, store: "evalLoopTemplates", storeIndex: i, criteria: t.criteria }));
@@ -3312,9 +3462,9 @@ function renderTemplates() {
       del.addEventListener("click", async () => {
         if (!await confirmDialog("Delete template \"" + t.name + "\"?", "Delete", true)) return;
         let all = [];
-        try { all = JSON.parse(localStorage.getItem(t.store) || "[]"); } catch (e) { all = []; }
+        try { all = JSON.parse(storeGet(t.store) || "[]"); } catch (e) { all = []; }
         all.splice(t.storeIndex, 1);
-        localStorage.setItem(t.store, JSON.stringify(all));
+        storeSet(t.store, JSON.stringify(all));
         if (previewTemplateKey === t.id) previewTemplateKey = "";
         renderTemplates(); showToast("Template deleted");
       });
@@ -3337,18 +3487,18 @@ function renderTemplates() {
     const name = await promptDialog("Template name");
     if (!name) return;
     let all = [];
-    try { all = JSON.parse(localStorage.getItem("evalLoopTemplates") || "[]"); } catch (e) { all = []; }
+    try { all = JSON.parse(storeGet("evalLoopTemplates") || "[]"); } catch (e) { all = []; }
     if (!Array.isArray(all)) all = [];
     const criteria = selected.map(c => ({ id: c.id, cat: c.cat || "Custom", title: c.title, desc: c.desc || "" }));
     const existing = all.findIndex(t => t && t.name === name);
     if (existing >= 0) all[existing] = { name, criteria }; else all.push({ name, criteria });
-    localStorage.setItem("evalLoopTemplates", JSON.stringify(all));
+    storeSet("evalLoopTemplates", JSON.stringify(all));
     renderTemplates(); showToast("Template saved");
   });
   row.append(save);
   renderTemplatePreview();
 }
-function loadCustomPresets() { try { return JSON.parse(localStorage.getItem("evalLoopPresets") || "[]"); } catch (e) { return []; } }
+function loadCustomPresets() { try { return JSON.parse(storeGet("evalLoopPresets") || "[]"); } catch (e) { return []; } }
 function renderCustomPresets() { renderTemplates(); }
 renderTemplates();
 
@@ -3856,6 +4006,7 @@ function generateAgenda(scroll = true) {
     evalType,
     journeySteps: isJourney() ? JSON.parse(JSON.stringify(ensureJourneySteps())) : [],
     board: isJourney() ? boardSnapshot() : { notes: [], arrows: [] },
+    includeBoard: includeBoardInReport,
     project,
     owner: document.getElementById("project-owner")?.value.trim().slice(0, 60) || "",
     dueDate: validDueDate(document.getElementById("project-due")?.value),
@@ -4012,6 +4163,7 @@ async function editEvaluation(idx) {
   document.getElementById("next-review").value = e.nextReview || ""; document.getElementById("reviewer").value = e.reviewer || ""; document.getElementById("design-version").value = e.designVersion || "";
   evalType = e.evalType === "journey" ? "journey" : "screen";
   journeySteps = JSON.parse(JSON.stringify(e.journeySteps || []));
+  includeBoardInReport = e.includeBoard !== false;
   setBoard(e.board);
   activeJourneyStepId = journeySteps[0] ? journeySteps[0].id : "";
   currentScreenshots = e.screenshots || (Array.isArray(e.screenshot) ? e.screenshot : (e.screenshot ? [e.screenshot] : []));
@@ -4085,6 +4237,7 @@ async function startReReview(idx) {
   document.getElementById("design-version").value = "";
   evalType = e.evalType === "journey" ? "journey" : "screen";
   journeySteps = JSON.parse(JSON.stringify(e.journeySteps || []));
+  includeBoardInReport = e.includeBoard !== false;
   setBoard(e.board);
   activeJourneyStepId = journeySteps[0] ? journeySteps[0].id : "";
   currentScreenshots = JSON.parse(JSON.stringify(e.screenshots || (Array.isArray(e.screenshot) ? e.screenshot : (e.screenshot ? [e.screenshot] : []))));
@@ -4470,6 +4623,35 @@ function generateReport() {
   const journeyStripReport = isJourneyReport
     ? journeyStripHTML(e.journeySteps, currentShots, firstIssueStep || e.journeySteps[0].id, { title: "Journey", sub: "pain points + emotion" }) : "";
   const stepLabel = item => displayJourneyStepName(item) ? `<div class="journey-group-head">${escapeHTML(displayJourneyStepName(item))}</div>` : "";
+  // Journey board in report: static snapshot + notes list. Toggle in the
+  // report (and the board section) includes/excludes it; default include.
+  const reportBoard = normalizeBoard(e.board);
+  const boardIncluded = e.includeBoard !== false;
+  const boardCentre = n => ({ x: n.x + 10, y: (n.y + 9) * 0.75 });
+  const boardReportHTML = (e.evalType === "journey" && reportBoard.notes.length) ? `
+    <section class="board-report" aria-label="Journey board">
+      <div class="board-report-head"><h2>Journey board</h2>
+      <label class="board-report-toggle"><input type="checkbox" data-board-report-toggle${boardIncluded ? " checked" : ""} onchange="document.querySelectorAll('.board-report-body').forEach(function(el){el.style.display=this.checked?'':'none';}.bind(this));document.querySelectorAll('[data-board-report-toggle]').forEach(function(el){el.checked=this.checked;}.bind(this))"> Include board in report</label></div>
+      <div class="board-report-body"${boardIncluded ? "" : ' style="display:none;"'}>
+        <div class="board-snapshot" role="img" aria-label="Journey board snapshot with ${reportBoard.notes.length} notes">
+          <svg class="board-snapshot-svg" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="board-report-arrow-head" markerWidth="4" markerHeight="4" refX="3.5" refY="1.5" orient="auto"><path d="M0 0L3.5 1.5L0 3z" fill="#94A3B8"/></marker></defs>${reportBoard.arrows.map(a => {
+            const from = reportBoard.notes.find(n => n.id === a.from);
+            const to = reportBoard.notes.find(n => n.id === a.to);
+            if (!from || !to) return "";
+            const f = boardCentre(from), t = boardCentre(to);
+            const mx = ((f.x + t.x) / 2).toFixed(1);
+            return `<path d="M ${f.x.toFixed(1)} ${f.y.toFixed(1)} C ${mx} ${f.y.toFixed(1)}, ${mx} ${t.y.toFixed(1)}, ${t.x.toFixed(1)} ${t.y.toFixed(1)}" fill="none" stroke="#94A3B8" stroke-width="0.45" marker-end="url(#board-report-arrow-head)"/>`;
+          }).join("")}</svg>
+          ${reportBoard.notes.map(n => `<div class="board-snapshot-note ${n.color}" style="left:${n.x}%;top:${n.y}%">
+            <div class="board-snapshot-title">${escapeHTML(n.title)}</div>
+            ${n.emotion ? `<div class="board-snapshot-emotion">${JOURNEY_EMOTION_EMOJI[n.emotion]} ${escapeHTML(n.emotion)}</div>` : ""}
+            ${n.body ? `<div class="board-snapshot-body">${escapeHTML(n.body)}</div>` : ""}
+            ${n.tag ? `<span class="board-snapshot-tag ${boardTagClass(n.tag)}">${escapeHTML(n.tag)}</span>` : ""}
+          </div>`).join("")}
+        </div>
+        <ul class="board-notes-list">${reportBoard.notes.map(n => `<li><b>${escapeHTML(n.title)}</b>${n.emotion ? " · " + JOURNEY_EMOTION_EMOJI[n.emotion] + " " + escapeHTML(n.emotion) : ""}${n.tag ? " · " + escapeHTML(n.tag) : ""}${n.body ? " — " + escapeHTML(n.body) : ""}</li>`).join("")}</ul>
+      </div>
+    </section>` : "";
   const evidence = (() => {
     const rankPin = { fail: 0, mixed: 1, pass: 2 };
     const pins = (e.annotations || []).filter(a => pinShotList(a)[pinIndex(a)])
@@ -4899,7 +5081,27 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
     .scorecard { grid-template-columns: 1fr; }
   }
   @page { size: A4; margin: 12mm; }
+  .board-report { margin-top: 16px; }
+  .board-report-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .board-report-head h2 { margin: 0; }
+  .board-report-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; font-weight: 700; color: var(--text-2); cursor: pointer; }
+  .board-report-toggle input { width: 18px; height: 18px; accent-color: #0F766E; margin: 0; }
+  .board-snapshot { position: relative; aspect-ratio: 4 / 3; background: #FFFFFF; border: 1px solid #D8DEE9; border-radius: var(--radius-card); background-image: radial-gradient(#DCE6F2 1.2px, transparent 1.2px); background-size: 22px 22px; overflow: hidden; margin-top: 12px; }
+  .board-snapshot-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .board-snapshot-note { position: absolute; width: 21%; min-width: 104px; padding: 10px; border-radius: var(--radius-card); box-shadow: 0 8px 20px rgba(24,38,66,.13); }
+  .board-snapshot-note.amber { background: #FFFBEB; } .board-snapshot-note.teal { background: #F0FDFA; }
+  .board-snapshot-note.rose { background: #FFF1F2; } .board-snapshot-note.blue { background: #EFF6FF; }
+  .board-snapshot-title { font-size: 14px; font-weight: 800; line-height: 1.3; color: #182642; overflow-wrap: anywhere; }
+  .board-snapshot-emotion { margin-top: 4px; font-size: 12px; font-weight: 700; color: #334155; }
+  .board-snapshot-body { margin-top: 4px; font-size: 12px; line-height: 1.4; color: #52607A; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .board-snapshot-tag { display: inline-block; margin-top: 8px; padding: 3px 8px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 800; background: #E2E8F0; color: #334155; }
+  .board-snapshot-tag.fail { background: #FFE4E6; color: #BE123C; }
+  .board-snapshot-tag.pass { background: #D1FAE5; color: #047857; }
+  .board-snapshot-tag.mixed { background: #FEF3C7; color: #92400E; }
+  .board-notes-list { margin: 12px 0 0; padding-left: 20px; color: var(--text-2); font-size: 14px; line-height: 1.55; }
   @media print {
+    .board-report-toggle { display: none !important; }
+    .board-report { break-inside: avoid; }
     body { background: #FFFFFF; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .scorecard { grid-template-columns: repeat(3, 1fr) !important; }
     body[data-view="verdict"] .page { padding: 0; }
@@ -4946,6 +5148,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
       <div class="tile"><span class="num c-pass">${passes.length}</span><span class="lbl">Pass</span></div>
     </div>
     ${journeyStripReport}
+    ${boardReportHTML}
     ${evidence}
     ${priority.length ? `<h2>Top issues</h2>${priority.slice(0, 3).map((item, itemIndex, topItems) => {
       const problem = problemHTML(item);
@@ -4971,6 +5174,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
       ${currentShots.length ? `<h2>Current design</h2>${currentShots.map((src, i) => `<figure style="display:inline-block;max-width:100%;margin:0 12px 12px 0;vertical-align:top;">${reportShotHTML(src, (e.currentNames || [])[i] || "Current design", (e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === i).map(reportPinHTML).join(""))}${(e.currentNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.currentNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => pinKind(a) === "current" && pinIndex(a) === i).map(reportPinCaptionHTML).join("")}</figure>`).join("")}` : ""}
       ${proposedShots.length ? `<h2>Proposed design</h2>${proposedShots.map((src, i) => `<figure style="display:inline-block;max-width:100%;margin:0 12px 12px 0;vertical-align:top;">${reportShotHTML(src, (e.proposedNames || [])[i] || "Proposed design", (e.annotations || []).filter(a => pinKind(a) === "proposed" && pinIndex(a) === i).map(reportPinHTML).join(""))}${(e.proposedNames || [])[i] ? `<figcaption style="font-size:13px;color:var(--text-2);text-align:center;margin-top:4px;">${escapeHTML(e.proposedNames[i])}</figcaption>` : ""}${(e.annotations || []).filter(a => pinKind(a) === "proposed" && pinIndex(a) === i).map(reportPinCaptionHTML).join("")}</figure>`).join("")}` : ""}
     </section>` : ""}
+    ${boardReportHTML}
     <section aria-label="Scorecard">
       <div class="scorecard">
         <a class="tile" href="${priority.length ? "#issues-h" : "#all-h"}" aria-label="Fail count, jump to issues">
@@ -7376,7 +7580,223 @@ updateHistoryBadge();
     if (next) showView(next);
   }, { passive: true });
 })();
-// Passcode gate (deterrent; website hash in localStorage, downloaded-file
+// Firebase sync scaffold (optional): Google sign-in + Firestore +
+// Storage with offline persistence, private per-user rules (FIREBASE.md).
+// No config/credentials are bundled. Until chun pastes a config and
+// signs in, IndexedDB remains the only source of truth and nothing is
+// sent anywhere. The SDK loads from Google's CDN only after config.
+let _fbApp = null, _fbAuth = null, _fbDb = null, _fbStorage = null, _fbUser = null, _fbLoading = null;
+function firebaseConfig() {
+  try {
+    const cfg = JSON.parse(storeGet("evalLoopFirebaseConfig") || "null");
+    return cfg && cfg.apiKey && cfg.projectId && cfg.authDomain ? cfg : null;
+  } catch (e) { return null; }
+}
+function parseFirebaseConfig(text) {
+  const raw = String(text || "").trim();
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.apiKey && parsed.projectId && parsed.authDomain) return parsed;
+    if (parsed && typeof parsed === "object") return null;
+  } catch (e) {}
+  // Accept the JS object literal Firebase console shows.
+  const cfg = {};
+  for (const key of ["apiKey", "authDomain", "projectId", "storageBucket", "messagingSenderId", "appId"]) {
+    const m = raw.match(new RegExp(key + "\\s*:\\s*[\"']([^\"']+)[\"']"));
+    if (m) cfg[key] = m[1];
+  }
+  return cfg.apiKey && cfg.projectId && cfg.authDomain ? cfg : null;
+}
+function syncQueue() {
+  try { const q = JSON.parse(storeGet("evalLoopSyncQueue") || "[]"); return Array.isArray(q) ? q : []; }
+  catch (e) { return []; }
+}
+function enqueueSync() {
+  if (!firebaseConfig()) return;
+  const q = syncQueue().filter(item => item && item.type !== "evaluations");
+  q.push({ type: "evaluations", at: Date.now() });
+  storeSet("evalLoopSyncQueue", JSON.stringify(q));
+  renderSyncUI();
+  if (_fbUser && navigator.onLine) syncNow().catch(() => {});
+}
+function renderSyncUI() {
+  const status = document.getElementById("sync-status");
+  if (!status) return;
+  const cfg = firebaseConfig();
+  const queued = syncQueue().length;
+  status.textContent = !cfg
+    ? "Offline only — data stays in this browser (IndexedDB)."
+    : _fbUser
+      ? "Signed in as " + (_fbUser.email || _fbUser.uid) + " · project " + cfg.projectId +
+        (queued ? " · " + queued + " change queued" : " · up to date")
+      : "Firebase configured (" + cfg.projectId + ") — sign in to sync." +
+        (queued ? " " + queued + " change queued." : "");
+  const signin = document.getElementById("sync-signin");
+  const signout = document.getElementById("sync-signout");
+  const now = document.getElementById("sync-now");
+  const clear = document.getElementById("sync-clear");
+  if (signin) { signin.disabled = !cfg || !!_fbUser; signin.classList.toggle("hidden", !!_fbUser); }
+  if (signout) signout.classList.toggle("hidden", !_fbUser);
+  if (now) now.disabled = !_fbUser;
+  if (clear) clear.classList.toggle("hidden", !cfg);
+}
+function loadScriptOnce(src) {
+  return new Promise((resolve, reject) => {
+    const el = document.createElement("script");
+    el.src = src; el.onload = resolve; el.onerror = () => reject(new Error("Could not load " + src));
+    document.head.appendChild(el);
+  });
+}
+async function initFirebase() {
+  const cfg = firebaseConfig();
+  if (!cfg) return null;
+  if (_fbApp) return _fbApp;
+  if (_fbLoading) return _fbLoading;
+  _fbLoading = (async () => {
+    const base = "https://www.gstatic.com/firebasejs/10.14.1/";
+    await loadScriptOnce(base + "firebase-app-compat.js");
+    await loadScriptOnce(base + "firebase-auth-compat.js");
+    await loadScriptOnce(base + "firebase-firestore-compat.js");
+    await loadScriptOnce(base + "firebase-storage-compat.js");
+    _fbApp = firebase.initializeApp(cfg);
+    _fbAuth = firebase.auth();
+    await _fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+    _fbDb = firebase.firestore();
+    // Offline persistence: Firestore cache survives reloads/offline.
+    await _fbDb.enablePersistence({ synchronizeTabs: true }).catch(err => {
+      if (err && err.code !== "failed-precondition" && err.code !== "unimplemented")
+        console.warn("Firestore persistence", err);
+    });
+    _fbStorage = firebase.storage();
+    _fbAuth.onAuthStateChanged(user => { _fbUser = user; renderSyncUI(); });
+    return _fbApp;
+  })();
+  try { return await _fbLoading; }
+  catch (e) { _fbLoading = null; throw e; }
+}
+async function firebaseSignIn() {
+  await initFirebase();
+  const provider = new firebase.auth.GoogleAuthProvider();
+  const result = await _fbAuth.signInWithPopup(provider);
+  _fbUser = result.user;
+  renderSyncUI();
+  showToast("Signed in — syncing");
+  await syncNow();
+}
+async function firebaseSignOut() {
+  if (_fbAuth) await _fbAuth.signOut();
+  _fbUser = null;
+  renderSyncUI();
+  showToast("Signed out — data stays in this browser");
+}
+function syncStateRef() {
+  return _fbDb.collection("users").doc(_fbUser.uid).collection("designEval").doc("state");
+}
+async function syncNow() {
+  if (!_fbUser || !_fbDb) return false;
+  const ref = syncStateRef();
+  const snap = await ref.get();
+  if (snap.exists) {
+    const remote = normalizeEvaluations(JSON.parse(snap.data().evaluations || "[]"));
+    const localIds = new Set(evaluations.map(e => e.id));
+    const fresh = remote.filter(e => !localIds.has(e.id));
+    if (fresh.length) {
+      evaluations = fresh.concat(evaluations);
+      persist("evalLoop", JSON.stringify(evaluations));
+      updateHistoryBadge(); renderHome(); renderHistory();
+    }
+  }
+  await ref.set({
+    evaluations: JSON.stringify(evaluations),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    device: navigator.userAgent.slice(0, 120)
+  }, { merge: true });
+  storeSet("evalLoopSyncQueue", "[]");
+  renderSyncUI();
+  showToast("Synced with Firebase");
+  return true;
+}
+// Screenshot/document upload scaffold: private per-user Storage path.
+async function uploadToFirebaseStorage(name, dataUrl) {
+  if (!_fbUser || !_fbStorage) return null;
+  const safe = String(name || "file").replace(/[^a-z0-9._-]+/gi, "-").slice(0, 80);
+  const ref = _fbStorage.ref("users/" + _fbUser.uid + "/design-eval/" + Date.now() + "-" + safe);
+  await ref.putString(dataUrl, "data_url");
+  return ref.getDownloadURL();
+}
+(function wireSyncUI() {
+  const configure = document.getElementById("sync-configure");
+  if (!configure) return;
+  configure.addEventListener("click", async () => {
+    const text = await promptDialog("Paste your Firebase web config (JSON or the console object). Stored only in this browser.");
+    if (!text) return;
+    const cfg = parseFirebaseConfig(text);
+    if (!cfg) { showToast("That config is missing apiKey, authDomain or projectId"); return; }
+    storeSet("evalLoopFirebaseConfig", JSON.stringify(cfg));
+    _fbApp = null; _fbLoading = null; _fbUser = null;
+    renderSyncUI();
+    showToast("Firebase configured — now sign in with Google");
+    initFirebase().then(renderSyncUI).catch(() => showToast("Could not load Firebase — check connection/config"));
+  });
+  document.getElementById("sync-signin")?.addEventListener("click", () =>
+    firebaseSignIn().catch(err => showToast("Sign-in failed: " + (err.message || err))));
+  document.getElementById("sync-signout")?.addEventListener("click", () =>
+    firebaseSignOut().catch(err => showToast("Sign-out failed: " + (err.message || err))));
+  document.getElementById("sync-now")?.addEventListener("click", () =>
+    syncNow().catch(err => showToast("Sync failed: " + (err.message || err))));
+  document.getElementById("sync-clear")?.addEventListener("click", async () => {
+    if (!await confirmDialog("Remove the Firebase config from this browser? Your evaluations stay saved here.", "Remove config", true)) return;
+    storeRemove("evalLoopFirebaseConfig");
+    storeSet("evalLoopSyncQueue", "[]");
+    _fbUser = null;
+    renderSyncUI();
+    showToast("Firebase config removed — offline only");
+  });
+  window.addEventListener("online", () => { if (_fbUser && syncQueue().length) syncNow().catch(() => {}); });
+  renderSyncUI();
+  if (firebaseConfig()) initFirebase().then(renderSyncUI).catch(() => {});
+})();
+// PWA: install prompt when the browser offers it, manual instructions
+// otherwise. Service worker registers only when sw.js is hosted beside
+// this file (single-file published copy simply no-ops).
+(function () {
+  const btn = document.getElementById("install-app");
+  let deferredPrompt = null;
+  const standalone = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  if (btn && standalone) btn.hidden = true;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (btn) btn.hidden = false;
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    if (btn) btn.hidden = true;
+    showToast("Design Eval installed");
+  });
+  if (btn) btn.addEventListener("click", async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice.catch(() => null);
+      deferredPrompt = null;
+      if (choice && choice.outcome === "accepted") btn.hidden = true;
+      return;
+    }
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const msg = ios
+      ? "Install Design Eval: tap Share, then Add to Home Screen."
+      : "Install Design Eval: open the browser menu (⋮) and tap Install app / Add to Home screen. If install is not offered, this copy is not hosted with its PWA files yet — bookmark it instead; your data still saves offline in this browser.";
+    if (typeof choiceDialog === "function") await choiceDialog(msg, [{ label: "Got it", value: "ok", primary: true }]);
+    else showToast(msg);
+  });
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+  }
+})();
+// Passcode gate (deterrent; website hash in browser storage, downloaded-file
 // hash in sessionStorage so each new offline session sets a fresh passcode)
 (async function () {
   const screen = document.getElementById("lock-screen");
@@ -7396,9 +7816,8 @@ updateHistoryBadge();
   // version saved permanently for downloaded files. The website keeps its
   // passcode on the device, with a reset link (evaluations are not deleted).
   const isFile = location.protocol === "file:";
-  if (isFile) localStorage.removeItem("evalLoopPasscode");
-  const passcodeStore = isFile ? sessionStorage : localStorage;
-  const stored = passcodeStore.getItem("evalLoopPasscode");
+  if (isFile) storeRemove("evalLoopPasscode");
+  const stored = isFile ? sessionStorage.getItem("evalLoopPasscode") : storeGet("evalLoopPasscode");
   const btn = document.getElementById("lock-btn");
   const reset = document.getElementById("lock-reset");
   if (!stored) {
@@ -7410,8 +7829,8 @@ updateHistoryBadge();
     reset.style.display = "";
     reset.addEventListener("click", () => {
       if (!confirm("Reset the passcode on this device?\n\nYour evaluations stay saved in this browser. You will be asked to set a new passcode.")) return;
-      passcodeStore.removeItem("evalLoopPasscode");
-      localStorage.removeItem("evalLoopPasscode");
+      sessionStorage.removeItem("evalLoopPasscode");
+      storeRemove("evalLoopPasscode");
       sessionStorage.removeItem("evalLoopUnlockedAt");
       location.reload();
     });
@@ -7433,7 +7852,7 @@ updateHistoryBadge();
     let h;
     try { h = await hash(v); }
     catch (e) { err.textContent = "This browser could not check the passcode. Try Chrome, Edge, or Safari."; return; }
-    if (!stored) { passcodeStore.setItem("evalLoopPasscode", h); }
+    if (!stored) { if (isFile) sessionStorage.setItem("evalLoopPasscode", h); else storeSet("evalLoopPasscode", h); }
     else if (h !== stored) { err.textContent = "Wrong passcode for this device. Use the reset link below if you set a different one here."; input.value = ""; return; }
     sessionStorage.setItem("evalLoopUnlockedAt", String(Date.now()));
     screen.remove();

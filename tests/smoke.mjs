@@ -1,6 +1,6 @@
 // Smoke test: render every view with realistic data and fail on any crash.
 // Run: node tests/smoke.mjs   (needs headless Chrome; set CHROME_BIN to override)
-import { execFileSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -190,7 +190,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (selected.some(x => x.id.startsWith("form-")) || !selected.some(x => x.id === "journey-trigger"))
     throw new Error("template remove kept others");
   selected = []; previewTemplateKey = ""; renderSelected(); renderCriteriaSelector();
-  // My template: save current criteria (incl. custom) to localStorage, apply, delete.
+  // My template: save current criteria (incl. custom) to storage, apply, delete.
   selected = [{ id: "custom-smoke-1", cat: "Custom", title: "My own criterion", desc: "Mine" },
               { ...LIBRARY.find(c => c.id === "form-label") }];
   renderSelected();
@@ -199,7 +199,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   document.getElementById("save-template").click();
   await new Promise(r => setTimeout(r, 0));
   promptDialog = realPromptDialog;
-  const savedTemplates = JSON.parse(localStorage.getItem("evalLoopTemplates") || "[]");
+  const savedTemplates = JSON.parse(storeGet("evalLoopTemplates") || "[]");
   if (savedTemplates.length !== 1 || savedTemplates[0].criteria.length !== 2 ||
       savedTemplates[0].criteria[0].title !== "My own criterion") throw new Error("my template saved");
   selected = []; renderSelected();
@@ -216,11 +216,11 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   document.querySelector(".custom-preset-delete").click();
   await new Promise(r => setTimeout(r, 0));
   confirmDialog = realConfirmForTemplate;
-  if (JSON.parse(localStorage.getItem("evalLoopTemplates") || "[]").length !== 0 ||
+  if (JSON.parse(storeGet("evalLoopTemplates") || "[]").length !== 0 ||
       [...document.querySelectorAll("[data-template]")].some(b => b.querySelector(".choice-card-name").textContent === "My template"))
     throw new Error("my template deleted");
   // Legacy custom preset still appears as a template and applies.
-  localStorage.setItem("evalLoopPresets", JSON.stringify([{ name: "My preset", ids: ["nextstep"] }]));
+  storeSet("evalLoopPresets", JSON.stringify([{ name: "My preset", ids: ["nextstep"] }]));
   renderTemplates();
   const legacyCard = [...document.querySelectorAll("[data-template]")]
     .find(b => b.querySelector(".choice-card-name").textContent === "My preset");
@@ -230,14 +230,14 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   document.querySelector("#template-preview [data-template-use]").click();
   await new Promise(r => setTimeout(r, 0));
   if (!selected.some(x => x.id === "nextstep")) throw new Error("legacy preset applied");
-  localStorage.removeItem("evalLoopPresets"); localStorage.removeItem("evalLoopTemplates");
+  storeRemove("evalLoopPresets"); storeRemove("evalLoopTemplates");
   selected = []; previewTemplateKey = ""; renderSelected(); renderCriteriaSelector();
   // Approved 10: buckets, safe-load, example, since-last, chips, fields, report, edit-by-ID.
   if (resultBucket({score:"mixed",comment:"ok",recommendedFix:""}) !== "accepted") throw new Error("accepted mixed bucket");
   if (resultBucket({score:"mixed",comment:"",recommendedFix:""}) !== "decision") throw new Error("decision bucket");
   if (resultBucket({score:"mixed",comment:"ok",recommendedFix:"fix"}) !== "action") throw new Error("mixed fix bucket");
-  localStorage.setItem("evalLoop", "{corrupt");
-  if (loadEvaluations().length !== 0 || localStorage.getItem("evalLoopQuarantine") !== "{corrupt") throw new Error("safe-load quarantine");
+  storeSet("evalLoop", "{corrupt");
+  if (loadEvaluations().length !== 0 || storeGet("evalLoopQuarantine") !== "{corrupt") throw new Error("safe-load quarantine");
   const norm = normalizeEvaluations([{id:"dup",project:"A",results:[{id:"x",title:"X",score:"bogus"}]},{id:"dup",project:"B",results:[]}]);
   if (norm[0].id === norm[1].id || norm[0].results[0].score !== "unscored") throw new Error("normalize ids/score");
   evaluations = []; renderHome(); showView("home");
@@ -732,7 +732,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   const mixedH = [...document.querySelectorAll("#mixed-decision-trust button")].map(b => Math.round(b.getBoundingClientRect().height));
   if (scoreH.join(",") !== "44,44,44" || priH.join(",") !== "44,44,44" || mixedH.join(",") !== "56,56") throw new Error("score/priority/mixed heights " + scoreH + " " + priH + " " + mixedH);
   // Edit by ID survives reorder.
-  localStorage.removeItem("evalLoopDraft");
+  storeRemove("evalLoopDraft");
   evaluations = normalizeEvaluations([
     { id: "keep-a", project: "Keep A", date: Date.now(), results: [{ id: "trust", title: "Trust", score: "pass", comment: "", recommendedFix: "" }] },
     { id: "edit-b", project: "Edit B", date: Date.now(), results: [{ id: "trust", title: "Trust", score: "fail", comment: "x", recommendedFix: "y" }] }
@@ -860,7 +860,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   homeTileFilter = "ready";
   // Resume draft pins first on Home: above heading, tiles, queue and projects,
   // sticky under the nav without covering it.
-  localStorage.setItem("evalLoopDraft", JSON.stringify({ project: "DraftProj" }));
+  storeSet("evalLoopDraft", JSON.stringify({ project: "DraftProj" }));
   window.scrollTo(0, 0);
   renderHome();
   const resumeEl = document.getElementById("home-resume");
@@ -875,7 +875,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (resumeStyle.position !== "sticky" || resumeStyle.top !== "70px" || resumeStyle.zIndex !== "55" ||
       document.querySelector(".nav").getBoundingClientRect().bottom > resumeEl.querySelector(".card").getBoundingClientRect().top)
     throw new Error("resume draft sticky under nav " + resumeStyle.position + " " + resumeStyle.top + " " + resumeStyle.zIndex);
-  localStorage.removeItem("evalLoopDraft"); renderHome();
+  storeRemove("evalLoopDraft"); renderHome();
   if (resumeEl.innerHTML !== "" || getComputedStyle(resumeEl).display !== "none") throw new Error("empty resume draft should hide");
   const queueTitles = () => [...document.querySelectorAll("#home-attention .attention-title")].map(t => t.textContent).join(",");
   if (queueTitles() !== "ActionOld,ActionNew,DecisionOld,DecisionNew") throw new Error("attention queue order " + queueTitles());
@@ -931,7 +931,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (!undoBtn) throw new Error("undo toast button missing");
   undoBtn.click();
   if (!tileCounts().includes("1Open fails") || !queueTitles().includes("DeleteProj")) throw new Error("tiles/queue not auto-updated on undo delete " + tileCounts() + " " + queueTitles());
-  localStorage.removeItem("evalLoopDraft");
+  storeRemove("evalLoopDraft");
   await editEvaluation(0);
   confirmDialog = async () => true;
   await removeSelected(0);
@@ -1138,7 +1138,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
       cres("stage", "pass"), cres("status", "pass")] },
     { id: "peek-transfer", project: "Transfer", date: now - day, results: [cres("trust", "mixed")] }
   ]);
-  clearTimeout(draftTimer); localStorage.removeItem("evalLoopDraft");
+  clearTimeout(draftTimer); storeRemove("evalLoopDraft");
   homeTileFilter = ""; pendingHomeProgress = null; showView("home"); renderHome();
   const press = (el, type) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: "touch", button: 0, clientX: 100, clientY: 200 }));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1863,7 +1863,7 @@ if (!(() => {
       throw new Error("re-review still-fail carries prior text");
     }
     // Draft keeps the link across restore.
-    localStorage.setItem("evalLoopDraft", JSON.stringify(collectDraft()));
+    storeSet("evalLoopDraft", JSON.stringify(collectDraft()));
     clearForm();
     if (reReviewOf !== null || !restoreDraft() || reReviewOf?.id !== "rr-prior") throw new Error("re-review draft link restore");
     // Score everything Pass (verified fixed) and save as a NEW review.
@@ -2814,12 +2814,12 @@ if (!(() => {
       throw new Error("project owner stays, overdue clears when all pass");
     // Draft: top-level pair saves/restores; legacy per-field draft
     // migrates most-common owner + earliest due and strips fields.
-    localStorage.setItem("evalLoopDraft", JSON.stringify(collectDraft()));
-    const savedDraft = JSON.parse(localStorage.getItem("evalLoopDraft"));
+    storeSet("evalLoopDraft", JSON.stringify(collectDraft()));
+    const savedDraft = JSON.parse(storeGet("evalLoopDraft"));
     if (savedDraft.owner !== "Mei" || savedDraft.dueDate !== exampleDue(-1) ||
         Object.values(savedDraft.fields || {}).some(f => "owner" in f || "dueDate" in f))
       throw new Error("draft project owner/due");
-    localStorage.setItem("evalLoopDraft", JSON.stringify({
+    storeSet("evalLoopDraft", JSON.stringify({
       project: "LegacyDraft", evalType: "screen", selectedIds: ["nextstep"],
       fields: { nextstep: { score: "fail", comment: "x", fix: "y", owner: "James", dueDate: exampleDue(2) },
                 trust: { score: "fail", owner: "Mei", dueDate: exampleDue(-3) },
@@ -3302,6 +3302,106 @@ if (!(() => {
     clearForm(); clearDraft(); showView("home");
   }
 
+
+  // IndexedDB storage + PWA install button.
+  await window.__storeReady;
+  const storeState = window.__storeState();
+  if (!storeState.idb) throw new Error("indexeddb not active " + JSON.stringify(storeState));
+  storeSet("evalLoopTemplates", JSON.stringify([{ name: "SmokeTpl", criteria: [] }]));
+  await window.__storeFlush();
+  const idbTpl = await storeReadIDB("evalLoopTemplates");
+  if (!idbTpl || !idbTpl.includes("SmokeTpl")) throw new Error("idb round-trip " + idbTpl);
+  if (storeGet("evalLoopTemplates") !== idbTpl) throw new Error("store cache mismatch");
+  if (localStorage.getItem("evalLoopTemplates") !== idbTpl) throw new Error("small value mirror missing");
+  // Big values: IndexedDB only, localStorage mirror dropped.
+  const bigValue = "x".repeat(1100000);
+  storeSet("evalLoopQuarantine", bigValue);
+  await window.__storeFlush();
+  const idbBig = await storeReadIDB("evalLoopQuarantine");
+  if (!idbBig || idbBig.length !== bigValue.length) throw new Error("idb big value " + (idbBig && idbBig.length));
+  if (localStorage.getItem("evalLoopQuarantine") !== null) throw new Error("big value mirror not dropped");
+  storeRemove("evalLoopQuarantine");
+  await window.__storeFlush();
+  if (await storeReadIDB("evalLoopQuarantine")) throw new Error("idb delete failed");
+  if (storeGet("evalLoopQuarantine") !== null) throw new Error("store remove cache");
+
+  // Board in report: default include for Journey, toggle excludes.
+  if (normalizeEvaluation({ project: "B", results: [] }).includeBoard !== true)
+    throw new Error("includeBoard default");
+  if (normalizeEvaluation({ project: "B", results: [], includeBoard: false }).includeBoard !== false)
+    throw new Error("includeBoard false preserved");
+  setEvalType("journey");
+  const boardToggle = document.getElementById("board-include-report");
+  if (!boardToggle || !boardToggle.checked) throw new Error("board include toggle default on");
+  boardToggle.click();
+  if (includeBoardInReport !== false) throw new Error("board include toggle off");
+  boardToggle.click();
+  if (includeBoardInReport !== true) throw new Error("board include toggle back on");
+  evaluations = [{ id: "board-report-1", project: "Board report", evalType: "journey",
+    date: Date.now(), journeySteps: [{ id: "step-1", name: "Start", emotion: "Calm" }],
+    screenshots: [], proposed: [], annotations: [], supportingDocs: [],
+    board: { notes: [
+      { id: "n1", title: "Start", body: "Clear entry", emotion: "Calm", tag: "Pass", color: "amber", x: 4, y: 6 },
+      { id: "n2", title: "Verify code", body: "Expiry unclear", emotion: "Anxious", tag: "Fail", color: "rose", x: 55, y: 40 }
+    ], arrows: [{ id: "a1", from: "n1", to: "n2" }] },
+    results: [{ id: "handoff", title: "Handoff is clear", cat: "Service Design", score: "fail", comment: "x", recommendedFix: "y" }] }];
+  let boardReport = ""; const realOpenForBoard = openHtmlDocument;
+  openHtmlDocument = h => { boardReport = h; };
+  generateReportFromHistory(0);
+  if (!boardReport.includes("board-snapshot") || !boardReport.includes("Verify code") ||
+      !boardReport.includes("😰 Anxious") || !boardReport.includes("board-notes-list") ||
+      !boardReport.includes("data-board-report-toggle checked") ||
+      boardReport.includes('class="board-report-body" style="display:none;"'))
+    throw new Error("board report included by default");
+  evaluations[0].includeBoard = false;
+  generateReportFromHistory(0);
+  openHtmlDocument = realOpenForBoard;
+  if (!boardReport.includes('class="board-report-body" style="display:none;"') ||
+      boardReport.includes("data-board-report-toggle checked"))
+    throw new Error("board report excluded when toggled off");
+  setEvalType("screen");
+
+
+  // Firebase scaffold: offline by default, config parse + sync queue.
+  const syncStatus = document.getElementById("sync-status");
+  if (!syncStatus || !syncStatus.textContent.includes("Offline only"))
+    throw new Error("sync offline status " + (syncStatus && syncStatus.textContent));
+  if (getComputedStyle(document.getElementById("sync-signout")).display !== "none" ||
+      getComputedStyle(document.getElementById("sync-clear")).display !== "none")
+    throw new Error("sync signout/clear should be hidden offline");
+  if (!document.getElementById("sync-signin").disabled || !document.getElementById("sync-now").disabled)
+    throw new Error("sync buttons should be disabled without config");
+  const parsedCfg = parseFirebaseConfig('const firebaseConfig = { apiKey: "AIza-test", authDomain: "demo.firebaseapp.com", projectId: "demo", storageBucket: "demo.appspot.com", appId: "1:2:web:3" };');
+  if (!parsedCfg || parsedCfg.projectId !== "demo" || parsedCfg.apiKey !== "AIza-test")
+    throw new Error("firebase config parse " + JSON.stringify(parsedCfg));
+  if (parseFirebaseConfig("{}") !== null) throw new Error("firebase empty config accepted");
+  storeSet("evalLoopFirebaseConfig", JSON.stringify(parsedCfg));
+  renderSyncUI();
+  if (!syncStatus.textContent.includes("sign in to sync") || document.getElementById("sync-signin").disabled)
+    throw new Error("sync configured status " + syncStatus.textContent);
+  enqueueSync();
+  if (syncQueue().length !== 1 || !syncStatus.textContent.includes("queued"))
+    throw new Error("sync queue " + JSON.stringify(syncQueue()));
+  storeRemove("evalLoopFirebaseConfig");
+  storeSet("evalLoopSyncQueue", "[]");
+  renderSyncUI();
+  if (!syncStatus.textContent.includes("Offline only")) throw new Error("sync back to offline");
+
+  // Install button: visible, 44px, fallback instructions dialog.
+  const installBtn = document.getElementById("install-app");
+  if (!installBtn || installBtn.hidden || installBtn.textContent.trim() !== "Install app" ||
+      installBtn.getBoundingClientRect().height < 44)
+    throw new Error("install button missing/small");
+  installBtn.click();
+  await new Promise(r => setTimeout(r, 100));
+  const installDialog = document.querySelector(".modal-backdrop .modal");
+  if (!installDialog || !installDialog.textContent.includes("Install Design Eval"))
+    throw new Error("install fallback dialog " + (installDialog && installDialog.textContent));
+  installDialog.querySelector('[data-choice="ok"]').click();
+  await new Promise(r => setTimeout(r, 50));
+  if (document.querySelector(".modal-backdrop")) throw new Error("install dialog not closed");
+  if (!document.querySelector('link[rel="manifest"]')) throw new Error("manifest link missing");
+
   document.title = "SMOKE-OK";
 } catch (e) { document.title = "SMOKE-FAIL:" + e.message; } })();
 </` + `script>`;
@@ -3311,8 +3411,103 @@ const candidates = [process.env.CHROME_BIN,
   join(homedir(), ".cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell"),
   "chromium", "google-chrome"].filter(Boolean);
 const bin = candidates.find(c => c.includes("/") ? existsSync(c) : true);
-const dom = execFileSync(bin, ["--disable-gpu", "--no-sandbox", "--virtual-time-budget=180000", "--dump-dom", "file:///tmp/design-eval-smoke.html?project=Checkout&preset=quick"], { encoding: "utf8" });
-const m = dom.match(/<title>(SMOKE-[^<]*)<\/title>/);
-if (!m || m[1] !== "SMOKE-OK") { console.error("FAIL", m ? m[1] : "no result"); process.exit(1); }
+
+// Real-time CDP runner: --virtual-time-budget races timers ahead of
+// IndexedDB's real async IO, so the scenario never finishes under it.
+// Poll document.title over DevTools protocol instead (waits are real).
+async function runSmokePage(url) {
+  const profile = "/tmp/design-eval-smoke-profile-" + Math.random().toString(36).slice(2);
+  const proc = spawn(bin, ["--disable-gpu", "--no-sandbox", "--remote-debugging-port=0",
+    "--user-data-dir=" + profile, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  try {
+    const wsUrl = await new Promise((resolve, reject) => {
+      let buf = "";
+      const timer = setTimeout(() => reject(new Error("chrome devtools timeout")), 30000);
+      proc.stderr.on("data", d => {
+        buf += d;
+        const m = buf.match(/DevTools listening on (ws:\/\/\S+)/);
+        if (m) { clearTimeout(timer); resolve(m[1]); }
+      });
+      proc.on("exit", () => { clearTimeout(timer); reject(new Error("chrome exited")); });
+    });
+    const ws = new WebSocket(wsUrl);
+    await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
+    let seq = 0;
+    const pending = new Map();
+    ws.onmessage = e => {
+      const msg = JSON.parse(e.data);
+      if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+    };
+    const send = (method, params = {}, sessionId) => new Promise(resolve => {
+      const id = ++seq;
+      pending.set(id, resolve);
+      ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+    });
+    const target = await send("Target.createTarget", { url });
+    const targetId = target.result.targetId;
+    const attached = await send("Target.attachToTarget", { targetId, flatten: true });
+    const sessionId = attached.result.sessionId;
+    const deadline = Date.now() + 180000;
+    let title = "";
+    while (Date.now() < deadline) {
+      const res = await send("Runtime.evaluate",
+        { expression: "document.title", returnByValue: true }, sessionId);
+      title = res.result?.result?.value || "";
+      if (title.startsWith("SMOKE-")) break;
+      await new Promise(r => setTimeout(r, 250));
+    }
+    ws.close();
+    return title;
+  } finally {
+    proc.kill("SIGKILL");
+  }
+}
+
+const title1 = await runSmokePage("file:///tmp/design-eval-smoke.html?project=Checkout&preset=quick");
+if (title1 !== "SMOKE-OK") { console.error("FAIL", title1 || "no result"); process.exit(1); }
+
+
+// PWA files ship beside index.html.
+const manifest = JSON.parse(readFileSync(new URL("../manifest.webmanifest", import.meta.url), "utf8"));
+if (manifest.short_name !== "Design Eval" || manifest.display !== "standalone" ||
+    !manifest.icons.some(i => i.sizes === "192x192") || !manifest.icons.some(i => i.sizes === "512x512"))
+  { console.error("FAIL manifest"); process.exit(1); }
+const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+if (!sw.includes("design-eval-v1") || !sw.includes("index.html") || !sw.includes("manifest.webmanifest"))
+  { console.error("FAIL service worker"); process.exit(1); }
+for (const icon of ["icon-192.png", "icon-512.png"]) {
+  const bytes = readFileSync(new URL("../" + icon, import.meta.url));
+  if (bytes.length < 100 || bytes[0] !== 0x89 || bytes[1] !== 0x50)
+    { console.error("FAIL " + icon); process.exit(1); }
+}
+
+const firebaseDoc = readFileSync(new URL("../FIREBASE.md", import.meta.url), "utf8");
+if (!firebaseDoc.includes("request.auth.uid == uid") || !firebaseDoc.includes("Google") ||
+    !firebaseDoc.includes("Authorized domains"))
+  { console.error("FAIL FIREBASE.md"); process.exit(1); }
+
+// Migration: pre-existing localStorage data loads and migrates to IndexedDB.
+const seed = `<script>
+localStorage.setItem("evalLoop", JSON.stringify([{ project: "Migrated", date: Date.now(),
+  results: [{ id: "handoff", title: "Handoff is clear", cat: "Service Design", score: "fail", comment: "x", recommendedFix: "y" }] }]));
+localStorage.setItem("evalLoopTemplates", JSON.stringify([{ name: "LegacyTpl", criteria: [] }]));
+</` + `script>`;
+const migrationScenario = `
+<script>
+(async () => { try {
+  await window.__storeReady;
+  if (!evaluations.length || evaluations[0].project !== "Migrated")
+    throw new Error("migrated evaluations " + JSON.stringify(evaluations.map(e => e.project)));
+  const idbEval = await storeReadIDB("evalLoop");
+  if (!idbEval || !idbEval.includes("Migrated")) throw new Error("evalLoop not migrated to idb");
+  const idbTpl2 = await storeReadIDB("evalLoopTemplates");
+  if (!idbTpl2 || !idbTpl2.includes("LegacyTpl")) throw new Error("templates not migrated to idb");
+  document.title = "SMOKE-OK";
+} catch (e) { document.title = "SMOKE-FAIL:" + e.message; } })();
+</` + `script>`;
+writeFileSync("/tmp/design-eval-smoke-migration.html",
+  src.replace("<script>\n// Storage:", seed + "<script>\n// Storage:") + migrationScenario);
+const title2 = await runSmokePage("file:///tmp/design-eval-smoke-migration.html");
+if (title2 !== "SMOKE-OK") { console.error("FAIL migration", title2 || "no result"); process.exit(1); }
 
 console.log("SMOKE-OK: all views render, filter and template tap works");

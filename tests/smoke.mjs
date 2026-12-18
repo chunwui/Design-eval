@@ -64,6 +64,8 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
     const tCards = [...tDoc.querySelectorAll(".template-card")];
     const tRects = tCards.map(el => el.getBoundingClientRect());
     const twoCol = Math.abs(tRects[0].top - tRects[1].top) < 1 && tRects[2].top > tRects[0].bottom - 1 &&
+      Math.abs(tRects[1].left - tRects[0].right - 12) < 1 &&
+      getComputedStyle(tDoc.querySelector(".template-cards")).gap === "12px" &&
       tDoc.documentElement.scrollWidth <= tWidth + 1;
     if (!twoCol) throw new Error("template cards not 2-col phone " + tWidth);
     for (const card of tCards) {
@@ -78,9 +80,9 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
     }
     tFrame.remove();
   }
-  // Spacing audit fix: 24 between groups / 12 within / 8 grid, phone
-  // card inset 16 everywhere, Criteria nesting trimmed, header aligned
-  // to the 960 container, History meta 12 / actions 16.
+  // Grouping spacing: 32 between groups / 16 within / 12 grids, phone
+  // horizontal inset 16 with 20px vertical breathing, Criteria nesting
+  // trimmed, header aligned to the 960 container.
   for (const sWidth of [360, 390, 1100]) {
     const sFrame = document.createElement("iframe");
     sFrame.style.cssText = "width:" + sWidth + "px;height:900px;border:0;";
@@ -90,11 +92,20 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
     sDoc.write("<style>" + tStyles + "</style>" +
       "<header><div class='brand'><div class='logo'></div><div><h1>Design Eval</h1></div></div></header>" +
       "<div class='container'>" +
-      "<p class='home-subline'>Sub</p><div class='home-hero'>Hero</div>" +
+      "<p class='home-subline'>Sub</p><div class='home-hero'>Hero" +
+      "<div class='home-filters'><button class='home-filter-chip'>A</button>" +
+      "<button class='home-filter-chip'>B</button></div></div>" +
       "<div class='card attention-card'><div class='attention-subrow'>x</div></div>" +
       "<div class='group-head'><div class='group-head-title'>Group</div></div>" +
       "<div class='card' id='s-card'>Card</div><div class='card search-results'>Search</div>" +
-      "<section class='eval-section'><div id='criteria-selector' class='card'></div>" +
+      "<section class='eval-section'><div class='eval-section-head'><h3>Criteria</h3></div><div></div>" +
+      "<label class='field-label-main'>Field</label>" +
+      "<div class='choice-cards template-cards'><button class='choice-card template-card'>A</button>" +
+      "<button class='choice-card template-card'>B</button></div>" +
+      "<div class='eval-type-cards'><button class='eval-type-card'>A</button>" +
+      "<button class='eval-type-card'>B</button></div>" +
+      "<div class='thumb-grid'><div></div><div></div><div></div></div>" +
+      "<div id='criteria-selector' class='card'></div>" +
       "<div id='selected-criteria' class='card'></div>" +
       "<div class='template-preview'><div class='template-preview-row'>r</div></div>" +
       "<span class='template-count'>5 criteria</span></section>" +
@@ -114,24 +125,37 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
       headerAlign: Math.abs(header.getBoundingClientRect().left - container.getBoundingClientRect().left) < 1 &&
         Math.abs(brand.getBoundingClientRect().left -
           (container.getBoundingClientRect().left + parseFloat(cs(container).paddingLeft))) < 1,
-      cardInset: cs(q("#s-card")).paddingLeft === inset && cs(q(".home-hero")).paddingLeft === inset &&
-        cs(q(".search-results")).paddingLeft === inset && cs(q(".eval-section")).paddingLeft === inset &&
+      cardInset: cs(q("#s-card")).paddingLeft === inset &&
+        cs(q(".home-hero")).paddingLeft === (phone ? "16px" : "24px") &&
+        cs(q(".search-results")).paddingLeft === (phone ? "16px" : "24px") &&
+        cs(q(".eval-section")).paddingLeft === (phone ? "16px" : "24px") &&
         cs(q(".attention-card")).paddingLeft === "16px",
       textEdge: !phone || Math.abs((q("#s-card").getBoundingClientRect().left + 16) -
         (q(".attention-card").getBoundingClientRect().left + 16)) < 1,
       criteriaTrim: cs(q("#criteria-selector")).paddingLeft === "12px" &&
         cs(q("#selected-criteria")).paddingLeft === "16px" &&
-        cs(q(".template-preview")).marginTop === "12px",
-      groupGaps: cs(q(".group-head")).marginTop === "24px" && cs(q(".group-head")).marginBottom === "12px" &&
-        cs(q("#s-card")).marginBottom === "12px" && cs(q(".eval-section")).marginBottom === "24px" &&
-        cs(q(".home-hero")).marginBottom === "24px" && cs(q(".home-subline")).marginBottom === "24px",
-      snapped: cs(q(".attention-subrow")).marginTop === "8px" &&
-        cs(q(".template-count")).marginTop === "4px" &&
-        cs(q(".template-preview-row")).paddingTop === "8px",
-      historyGroup: cs(q(".history-meta")).marginTop === "12px" &&
-        cs(q(".history-notes")).marginTop === "12px" &&
-        cs(q(".history-expand-btn")).marginTop === "12px" &&
-        cs(q(".history-actions")).marginTop === "16px"
+        cs(q(".template-preview")).marginTop === "16px",
+      groupGaps: cs(q(".group-head")).marginTop === "32px" && cs(q(".group-head")).marginBottom === "16px" &&
+        cs(q("#s-card")).marginBottom === "16px" && cs(q(".eval-section")).marginBottom === "32px" &&
+        cs(q(".home-hero")).marginBottom === "32px" && cs(q(".home-subline")).marginBottom === "32px" &&
+        cs(q(".attention-card")).marginBottom === "32px",
+      gridGaps: cs(q(".home-filters")).gap === "12px" &&
+        cs(q(".template-cards")).gap === "12px" &&
+        cs(q(".eval-type-cards")).gap === "12px" &&
+        cs(q(".thumb-grid")).gap === "12px" &&
+        cs(q(".history-actions")).gap === "12px",
+      sectionBreathing: cs(q(".eval-section")).paddingTop === (phone ? "20px" : "24px") &&
+        cs(q("#s-card")).paddingTop === "20px" &&
+        cs(q(".eval-section-head")).marginBottom === "20px" &&
+        cs(q(".field-label-main")).marginTop === "20px" &&
+        cs(q(".template-preview")).paddingTop === "20px",
+      snapped: cs(q(".attention-subrow")).marginTop === "12px" &&
+        cs(q(".template-count")).marginTop === "8px" &&
+        cs(q(".template-preview-row")).paddingTop === "12px",
+      historyGroup: cs(q(".history-meta")).marginTop === "16px" &&
+        cs(q(".history-notes")).marginTop === "16px" &&
+        cs(q(".history-expand-btn")).marginTop === "16px" &&
+        cs(q(".history-actions")).marginTop === "20px"
     };
     sFrame.remove();
     if (Object.values(checks).some(v => !v))
@@ -289,10 +313,10 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
       gaps: Math.abs(steps[1].left - steps[0].right - 12) < 1 && Math.abs(steps[2].top - steps[0].bottom - 16) < 1,
       labelsAligned: Math.abs(names[0].top - names[1].top) < 1 && Math.abs(names[2].top - names[3].top) < 1 &&
         Math.abs(emotions[0].top - emotions[1].top) < 1 && Math.abs(emotions[2].top - emotions[3].top) < 1,
-      spacing: getComputedStyle(card.querySelector(".history-status-row")).marginTop === "8px" &&
-        getComputedStyle(card.querySelector(".history-meta")).marginTop === "12px" &&
-        getComputedStyle(journeyCard).paddingTop === "12px" &&
-        getComputedStyle(card.querySelector(".journey-card-hint")).marginTop === "4px",
+      spacing: getComputedStyle(card.querySelector(".history-status-row")).marginTop === "12px" &&
+        getComputedStyle(card.querySelector(".history-meta")).marginTop === "16px" &&
+        getComputedStyle(journeyCard).paddingTop === "16px" &&
+        getComputedStyle(card.querySelector(".journey-card-hint")).marginTop === "8px",
       hint: card.querySelector(".journey-card-hint").textContent.trim() === "Tap image to enlarge"
     };
     frame.remove();
@@ -332,10 +356,10 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
       getComputedStyle(exampleCard.querySelector(".since-last")).backgroundColor !== "rgba(0, 0, 0, 0)") throw new Error("quiet since-last line");
   const homeHero = document.querySelector(".home-hero");
   if (!homeHero || document.querySelector(".home-tiles, .home-tile") ||
-      getComputedStyle(homeHero).marginBottom !== "24px" ||
-      getComputedStyle(exampleCard).paddingTop !== "20px" || getComputedStyle(exampleCard).marginBottom !== "12px" ||
-      getComputedStyle(exampleSummary).marginTop !== "12px" ||
-      getComputedStyle(exampleCard.querySelector(".since-last")).marginTop !== "8px") {
+      getComputedStyle(homeHero).marginBottom !== "32px" ||
+      getComputedStyle(exampleCard).paddingTop !== "20px" || getComputedStyle(exampleCard).marginBottom !== "16px" ||
+      getComputedStyle(exampleSummary).marginTop !== "16px" ||
+      getComputedStyle(exampleCard.querySelector(".since-last")).marginTop !== "12px") {
     throw new Error("home spacing scale/grouping");
   }
   if (!exampleReportBtn.querySelector('svg path[d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"]') ||
@@ -634,12 +658,12 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   const commentLabel = () => document.getElementById("comment-label-trust").textContent;
   if (commentLabel() !== "Comment") throw new Error("unscored label " + commentLabel());
   const trustRow = document.querySelector('.eval-row[data-id="trust"]');
-  if (getComputedStyle(trustRow.querySelector(".score-btns")).gap !== "8px" ||
-      getComputedStyle(trustRow.querySelector(".score-btns")).marginTop !== "12px" ||
-      getComputedStyle(trustRow.querySelector(".score-btns")).marginBottom !== "8px" ||
-      getComputedStyle(document.getElementById("comment-label-trust")).marginTop !== "12px" ||
+  if (getComputedStyle(trustRow.querySelector(".score-btns")).gap !== "12px" ||
+      getComputedStyle(trustRow.querySelector(".score-btns")).marginTop !== "16px" ||
+      getComputedStyle(trustRow.querySelector(".score-btns")).marginBottom !== "12px" ||
+      getComputedStyle(document.getElementById("comment-label-trust")).marginTop !== "16px" ||
       getComputedStyle(trustRow.querySelector(".priority-label")).marginBottom !== "4px" ||
-      getComputedStyle(trustRow.querySelector(".priority-row")).marginBottom !== "12px") {
+      getComputedStyle(trustRow.querySelector(".priority-row")).marginBottom !== "16px") {
     throw new Error("scoring spacing scale/grouping");
   }
   const progressIcon = () => document.querySelector("#score-progress .score-progress-icon");
@@ -1387,7 +1411,7 @@ if (!(() => {
     emotions: Math.abs(pEmotions[0].top - pEmotions[1].top) < 1 && Math.abs(pEmotions[2].top - pEmotions[3].top) < 1,
     title: Math.abs(pTitle.left - pStrip.getBoundingClientRect().left) < 1,
     progressLeft: Math.abs(pProgress.left - pStrip.getBoundingClientRect().left) < 1,
-    progressTop: Math.abs(pProgress.top - pStrip.getBoundingClientRect().bottom - 12) < 1,
+    progressTop: Math.abs(pProgress.top - pStrip.getBoundingClientRect().bottom - 16) < 1,
     cardRight: pCard.getBoundingClientRect().right <= 390
   };
   const phoneAudit = Object.values(phoneAuditParts).every(Boolean);
@@ -1417,17 +1441,17 @@ if (!(() => {
       dSteps[1].left > dSteps[0].left && dSteps[3].left > dSteps[2].left &&
       Math.abs(dStrip.width - 688) < 1 && Math.abs(dTitle.left - dStrip.left) < 1 &&
       Math.abs(dProgress.left - dStrip.left) < 1 &&
-      dSteps.every(r => Math.abs(r.width - 160) < 1) &&
-      dShots.every((r, i) => Math.abs(r.width - 160) < 1 && Math.abs(r.width - dSelects[i].width) < 1 &&
+      dSteps.every(r => Math.abs(r.width - 163) < 1) &&
+      dShots.every((r, i) => Math.abs(r.width - 163) < 1 && Math.abs(r.width - dSelects[i].width) < 1 &&
         Math.abs(r.left - dSelects[i].left) < 1 && Math.abs(dSelects[i].top - r.bottom - 4) < 1) &&
       dNames.every(r => Math.abs(r.top - dNames[0].top) < 1) &&
       dEmotions.every(r => Math.abs(r.top - dEmotions[0].top) < 1) &&
-      Math.abs(dSteps[1].left - dSteps[0].right - 16) < 1;
+      Math.abs(dSteps[1].left - dSteps[0].right - 12) < 1;
     host.remove();
   }
   window.__gridAudit = { phoneAuditParts, phone2x2, desktop4 };
   return phone2x2 && desktop4 &&
-    styleText.includes("@media (min-width: 641px) { .journey-strip.grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 16px; } }");
+    styleText.includes("@media (min-width: 641px) { .journey-strip.grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 12px; } }");
 })()) throw new Error("journey layout: 4-step A grid phone 2x2 desktop 4 across, 5+ scroll " + JSON.stringify(window.__gridAudit));
 if (!(() => {
   document.querySelectorAll("#scoring-area [data-journey-select]")[2].click();
@@ -1504,14 +1528,14 @@ if (!(() => {
   }
   const journeyCardEl = document.querySelector("#scoring-area .journey-card");
   const journeyProgressEl = document.querySelector("#scoring-area .journey-progress");
-  if (getComputedStyle(journeyCardEl).paddingTop !== "12px" ||
-      getComputedStyle(journeyCardEl).marginBottom !== "12px" ||
+  if (getComputedStyle(journeyCardEl).paddingTop !== "16px" ||
+      getComputedStyle(journeyCardEl).marginBottom !== "16px" ||
       getComputedStyle(journeyCardEl.querySelector(".journey-card-sub")).marginTop !== "4px" ||
-      getComputedStyle(journeyCardEl.querySelector(".journey-card-sub")).marginBottom !== "12px" ||
+      getComputedStyle(journeyCardEl.querySelector(".journey-card-sub")).marginBottom !== "16px" ||
       getComputedStyle(journeyProgressEl).gap !== "8px" ||
-      getComputedStyle(journeyProgressEl).marginTop !== "12px" ||
-      getComputedStyle(document.querySelector("#scoring-area .emotion-row")).marginTop !== "12px" ||
-      getComputedStyle(document.querySelector("#scoring-area .emotion-row")).marginBottom !== "8px") {
+      getComputedStyle(journeyProgressEl).marginTop !== "16px" ||
+      getComputedStyle(document.querySelector("#scoring-area .emotion-row")).marginTop !== "16px" ||
+      getComputedStyle(document.querySelector("#scoring-area .emotion-row")).marginBottom !== "12px") {
     throw new Error("journey spacing scale/grouping");
   }
   overallRow.querySelector(".research-toggle").click();
@@ -1606,11 +1630,11 @@ if (!(() => {
   closeLightbox();
   const historyFindingEl = card.querySelector(".history-finding");
   const historyGradientEl = card.querySelector(".history-gradient-evidence, .journey-card");
-  if (getComputedStyle(card).paddingTop !== "20px" || getComputedStyle(card).marginBottom !== "12px" ||
-      getComputedStyle(card.querySelector(".history-expand-btn")).marginTop !== "12px" ||
-      getComputedStyle(card.querySelector(".history-expand-btn")).paddingTop !== "12px" ||
-      (historyFindingEl && getComputedStyle(historyFindingEl).paddingTop !== "16px") ||
-      (historyGradientEl && !["12px", "16px"].includes(getComputedStyle(historyGradientEl).paddingTop))) {
+  if (getComputedStyle(card).paddingTop !== "20px" || getComputedStyle(card).marginBottom !== "16px" ||
+      getComputedStyle(card.querySelector(".history-expand-btn")).marginTop !== "16px" ||
+      getComputedStyle(card.querySelector(".history-expand-btn")).paddingTop !== "16px" ||
+      (historyFindingEl && getComputedStyle(historyFindingEl).paddingTop !== "20px") ||
+      (historyGradientEl && !["16px", "20px"].includes(getComputedStyle(historyGradientEl).paddingTop))) {
     throw new Error("history spacing scale/grouping");
   }
   return card.textContent.includes("Journey") && strip &&

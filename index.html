@@ -3904,6 +3904,7 @@ function generateSimpleSuggestions() {
   return suggestions;
 }
 
+function jumpToCriterion(id){ const row=document.querySelector(`.eval-row[data-criterion-id="${CSS.escape(id)}"]`); if(!row) return; row.scrollIntoView({behavior:"smooth",block:"center"}); row.style.outline="3px solid #F59E0B"; setTimeout(()=>row.style.outline="",2500); }
 function generateAgenda(scroll = true) {
   const project = document.getElementById("project-name").value.trim() || "Untitled";
   const notesEl = document.getElementById("project-notes");
@@ -3949,6 +3950,7 @@ function generateAgenda(scroll = true) {
       ${proposedScreenshots.map((src, i) => `<figure onclick="openLightbox('proposed', ${i})"><img src="${escapeHTML(src)}" alt="${escapeHTML(proposedNames[i] || "Proposed design")}">${proposedNames[i] ? `<figcaption>${escapeHTML(proposedNames[i])}</figcaption>` : ""}</figure>`).join("")}
     </div>` : ""}
     ${suggestions.length ? `<div class="agenda-suggestions">${suggestions.map(s => escapeHTML(s)).join(" ")}</div>` : ""}
+    ${missingFix.length ? `<div class="agenda-suggestions" style="background:#FFFBEB;border-color:#F59E0B;color:#92400E;"><b>⚠ Need decision · ${missingFix.length} criteria</b><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">${missingFix.map((r,i)=>`<button type="button" class="secondary" onclick="jumpToCriterion('${escapeHTML(r.id)}')">${i+1} · ${escapeHTML(r.title)} ›</button>`).join("")}</div></div>` : ""}
     ${(unscored.length || missingFix.length) ? `<div class="agenda-suggestions" style="background:#FFFBEB;border-color:#F59E0B;color:#92400E;"><b>Not finished yet:</b> ${[unscored.length ? unscored.length + " unscored" : "", missingFix.length ? missingFix.length + " need a fix or reviewer decision" : ""].filter(Boolean).join(" · ")}. ${reReviewOf && unscored.length ? "Re-review cannot be saved until every criterion has a new score — unscored never counts as Pass. Your draft is autosaved." : "You can save as incomplete, but this is not a completed evaluation."}</div>` : ""}
     ${agenda.length ? agenda.map(item => `
       <div class="agenda-item ${escapeHTML(item.score)}">

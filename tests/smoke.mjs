@@ -3443,19 +3443,6 @@ if (!(() => {
   renderSyncUI();
   if (!syncStatus.textContent.includes("Offline only")) throw new Error("sync back to offline");
 
-  // Install button: visible, 44px, fallback instructions dialog.
-  const installBtn = document.getElementById("install-app"); installBtn.hidden=false;
-  if (!installBtn || installBtn.hidden || installBtn.textContent.trim() !== "Install app" ||
-      installBtn.getBoundingClientRect().height < 44)
-    throw new Error("install button missing/small");
-  installBtn.click();
-  await new Promise(r => setTimeout(r, 100));
-  const installDialog = document.querySelector(".modal-backdrop .modal");
-  if (!installDialog || !installDialog.textContent.includes("Install Design Eval"))
-    throw new Error("install fallback dialog " + (installDialog && installDialog.textContent));
-  installDialog.querySelector('[data-choice="ok"]').click();
-  await new Promise(r => setTimeout(r, 50));
-  if (document.querySelector(".modal-backdrop")) throw new Error("install dialog not closed");
   if (!document.querySelector('link[rel="manifest"]')) throw new Error("manifest link missing");
 
   document.title = "SMOKE-OK";
@@ -3529,7 +3516,7 @@ if (manifest.short_name !== "Design Eval" || manifest.display !== "standalone" |
     !manifest.icons.some(i => i.sizes === "192x192") || !manifest.icons.some(i => i.sizes === "512x512"))
   { console.error("FAIL manifest"); process.exit(1); }
 const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-if (!sw.includes("design-eval-v9") || !sw.includes("index.html") || !sw.includes("manifest.webmanifest"))
+if (!sw.includes("design-eval-v10") || !sw.includes("index.html") || !sw.includes("manifest.webmanifest"))
   { console.error("FAIL service worker"); process.exit(1); }
 for (const icon of ["icon-192.png", "icon-512.png"]) {
   const bytes = readFileSync(new URL("../" + icon, import.meta.url));

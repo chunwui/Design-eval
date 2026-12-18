@@ -1017,7 +1017,6 @@
       <div class="tagline">UX critique for the whole team</div>
     </div>
   </div>
-  <button type="button" id="install-app" class="secondary install-app" hidden>Install app</button>
 </header>
 <div class="container">
   <div class="nav">
@@ -7758,46 +7757,8 @@ async function uploadToFirebaseStorage(name, dataUrl) {
   renderSyncUI();
   if (firebaseConfig()) initFirebase().then(renderSyncUI).catch(() => {});
 })();
-// PWA: install prompt when the browser offers it, manual instructions
-// otherwise. Service worker registers only when sw.js is hosted beside
-// this file (single-file published copy simply no-ops).
-(function () {
-  const btn = document.getElementById("install-app");
-  let deferredPrompt = null;
-  const standalone = ["standalone","fullscreen","minimal-ui"].some(m=>window.matchMedia("(display-mode: "+m+")").matches) || window.navigator.standalone || document.referrer.startsWith("android-app://") || new URLSearchParams(location.search).has("pwa");
-  if (btn && standalone) btn.hidden = true;
-  if(navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(apps=>{if(apps.length&&btn)btn.hidden=true;}).catch(()=>{});
-  window.addEventListener("beforeinstallprompt", e => {
-    e.preventDefault();
-    deferredPrompt = e;
-    if (btn && !standalone) btn.hidden = false;
-  });
-  window.addEventListener("appinstalled", () => {
-    deferredPrompt = null;
-    if (btn) btn.hidden = true;
-    showToast("Design Eval installed");
-  });
-  if (btn) btn.addEventListener("click", async () => {
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice.catch(() => null);
-      deferredPrompt = null;
-      if (choice && choice.outcome === "accepted") btn.hidden = true;
-      return;
-    }
-    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    const msg = ios
-      ? "Install Design Eval: tap Share, then Add to Home Screen."
-      : "Install Design Eval: open the browser menu (⋮) and tap Install app / Add to Home screen. If install is not offered, this copy is not hosted with its PWA files yet — bookmark it instead; your data still saves offline in this browser.";
-    if (typeof choiceDialog === "function") await choiceDialog(msg, [{ label: "Got it", value: "ok", primary: true }]);
-    else showToast(msg);
-  });
-  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js").catch(() => {});
-    });
-  }
-})();
+// PWA service worker (install via Chrome menu).
+(function(){ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{})); })();
 // Passcode gate (deterrent; website hash in browser storage, downloaded-file
 // hash in sessionStorage so each new offline session sets a fresh passcode)
 (async function () {

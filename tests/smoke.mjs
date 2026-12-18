@@ -762,7 +762,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   menuBtn.click();
   if (menu.classList.contains("hidden") || menuBtn.getAttribute("aria-expanded") !== "true") throw new Error("history menu did not open");
   const menuLabels = [...menu.querySelectorAll("button")].map(b => b.textContent.trim()).join("|");
-  if (menuLabels !== "Start re-review|Duplicate review|Export review|Import AI updates|Delete review") throw new Error("history menu labels " + menuLabels);
+  if (menuLabels !== "Start re-review|Duplicate review|Share read-only link|Export review|Import AI updates|Delete review") throw new Error("history menu labels " + menuLabels);
   if (getComputedStyle(menu).width !== "196px" || getComputedStyle(menu.querySelector("button")).fontWeight !== "400") throw new Error("history menu style");
   if (!menu.querySelector(".history-menu-divider") || getComputedStyle(menu.querySelector(".menu-danger")).color !== "rgb(220, 38, 38)") throw new Error("history menu divider/delete");
   document.body.click();
@@ -3415,6 +3415,29 @@ if (!(() => {
   if (!boardReport.includes('class="board-report-body" style="display:none;"') ||
       boardReport.includes("data-board-report-toggle"))
     throw new Error("board report excluded when toggled off");
+  // Board description: field round-trips, description-only board still
+  // appears in the report, and excluding the board hides it too.
+  const descField = document.getElementById("board-description");
+  if (!descField) throw new Error("board description field missing");
+  descField.value = "Completion journey: start to confirmation.";
+  descField.dispatchEvent(new Event("input", { bubbles: true }));
+  if (boardDescription !== descField.value || boardSnapshot().description !== descField.value)
+    throw new Error("board description not captured");
+  evaluations[0].board = { notes: [], arrows: [], description: "Completion journey only." };
+  evaluations[0].includeBoard = true;
+  openHtmlDocument = h => { boardReport = h; };
+  generateReportFromHistory(0);
+  if (!boardReport.includes("Completion journey only.") || boardReport.includes('class="board-snapshot"'))
+    throw new Error("description-only board missing from report");
+  evaluations[0].includeBoard = false;
+  generateReportFromHistory(0);
+  openHtmlDocument = realOpenForBoard;
+  const hiddenAt = boardReport.indexOf('class="board-report-body" style="display:none;"');
+  if (hiddenAt < 0 || boardReport.indexOf("Completion journey only.") < hiddenAt)
+    throw new Error("excluded board description should be inside hidden body");
+  // Need-decision jump: agenda names the criterion and tapping its chip
+  // highlights that criterion row.
+  if (typeof jumpToCriterion !== "function") throw new Error("jumpToCriterion missing");
   setEvalType("screen");
 
 
@@ -3516,7 +3539,7 @@ if (manifest.short_name !== "Design Eval" || manifest.display !== "standalone" |
     !manifest.icons.some(i => i.sizes === "192x192") || !manifest.icons.some(i => i.sizes === "512x512"))
   { console.error("FAIL manifest"); process.exit(1); }
 const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-if (!sw.includes("design-eval-v12") || !sw.includes("index.html") || !sw.includes("manifest.webmanifest"))
+if (!sw.includes("design-eval-v13") || !sw.includes("index.html") || !sw.includes("manifest.webmanifest"))
   { console.error("FAIL service worker"); process.exit(1); }
 for (const icon of ["icon-192.png", "icon-512.png"]) {
   const bytes = readFileSync(new URL("../" + icon, import.meta.url));

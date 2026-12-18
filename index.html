@@ -4635,11 +4635,12 @@ function generateReport() {
   const reportBoard = normalizeBoard(e.board);
   const boardIncluded = e.includeBoard !== false;
   const boardCentre = n => ({ x: n.x + 10, y: (n.y + 9) * 0.75 });
-  const boardReportHTML = (e.evalType === "journey" && reportBoard.notes.length) ? `
+  const boardReportHTML = (e.evalType === "journey" && (reportBoard.notes.length || reportBoard.description)) ? `
     <section class="board-report" aria-label="Journey board">
       <div class="board-report-head"><h2>Journey board</h2></div>
-      ${reportBoard.description ? `<p>${escapeHTML(reportBoard.description)}</p>` : ""}<div class="board-report-body"${boardIncluded ? "" : ' style="display:none;"'}>
-        <div class="board-snapshot" role="img" aria-label="Journey board snapshot with ${reportBoard.notes.length} notes">
+      <div class="board-report-body"${boardIncluded ? "" : ' style="display:none;"'}>
+        ${reportBoard.description ? `<p>${escapeHTML(reportBoard.description)}</p>` : ""}
+        ${reportBoard.notes.length ? `<div class="board-snapshot" role="img" aria-label="Journey board snapshot with ${reportBoard.notes.length} notes">
           <svg class="board-snapshot-svg" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="board-report-arrow-head" markerWidth="4" markerHeight="4" refX="3.5" refY="1.5" orient="auto"><path d="M0 0L3.5 1.5L0 3z" fill="#94A3B8"/></marker></defs>${reportBoard.arrows.map(a => {
             const from = reportBoard.notes.find(n => n.id === a.from);
             const to = reportBoard.notes.find(n => n.id === a.to);
@@ -4655,7 +4656,7 @@ function generateReport() {
             ${n.tag ? `<span class="board-snapshot-tag ${boardTagClass(n.tag)}">${escapeHTML(n.tag)}</span>` : ""}
           </div>`).join("")}
         </div>
-        <ul class="board-notes-list">${reportBoard.notes.map(n => `<li><b>${escapeHTML(n.title)}</b>${n.emotion ? " · " + JOURNEY_EMOTION_EMOJI[n.emotion] + " " + escapeHTML(n.emotion) : ""}${n.tag ? " · " + escapeHTML(n.tag) : ""}${n.body ? " — " + escapeHTML(n.body) : ""}</li>`).join("")}</ul>
+        <ul class="board-notes-list">${reportBoard.notes.map(n => `<li><b>${escapeHTML(n.title)}</b>${n.emotion ? " · " + JOURNEY_EMOTION_EMOJI[n.emotion] + " " + escapeHTML(n.emotion) : ""}${n.tag ? " · " + escapeHTML(n.tag) : ""}${n.body ? " — " + escapeHTML(n.body) : ""}</li>`).join("")}</ul>` : ""}
       </div>
     </section>` : "";
   const evidence = (() => {
@@ -6451,6 +6452,7 @@ function historyMenuHTML(idx, isLatest = false) {
     <div class="history-menu hidden" role="menu">
       ${isLatest ? `<button type="button" role="menuitem" data-history-action="rereview" data-idx="${idx}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>Start re-review</button>` : ""}
       <button type="button" role="menuitem" data-history-action="duplicate" data-idx="${idx}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Duplicate review</button>
+      <button type="button" role="menuitem" data-history-action="share" data-idx="${idx}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2M8.6 13.4l6.8 4.2"/></svg>Share read-only link</button>
       <button type="button" role="menuitem" data-history-action="export" data-idx="${idx}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Export review</button>
       <button type="button" role="menuitem" data-history-action="ai-import" data-idx="${idx}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0 4 4m-4-4L8 7"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Import AI updates</button>
       <div class="history-menu-divider"></div>
@@ -7210,6 +7212,7 @@ function renderHistory() {
       if (btn.dataset.historyAction === "duplicate") duplicateEvaluation(i);
       if (btn.dataset.historyAction === "rereview") startReReview(i);
       if (btn.dataset.historyAction === "export") exportReview(i);
+      if (btn.dataset.historyAction === "share") shareReview(i);
       if (btn.dataset.historyAction === "ai-import") pickAiUpdates();
     });
   });
@@ -7700,6 +7703,25 @@ async function firebaseSignIn() {
   showToast("Signed in — syncing");
   await syncNow();
 }
+async function shareReview(i){
+ if(!_fbUser){ showToast("Sign in with Google first to share"); return; }
+ const e=evaluations[i]; const json=JSON.stringify(e);
+ if(json.length>900000){ showToast("Review too large to share — screenshots kept local"); return; }
+ const token=[...crypto.getRandomValues(new Uint8Array(18))].map(b=>b.toString(16).padStart(2,"0")).join("");
+ await _fbDb.collection("shares").doc(token).set({evaluation:json,owner:_fbUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+ const url=location.origin+location.pathname+"?share="+token;
+ await navigator.clipboard?.writeText(url).catch(()=>{});
+ if(typeof choiceDialog==="function") await choiceDialog("Read-only link copied:\n"+url,[{label:"Done",value:"ok",primary:true}]); else showToast("Share link copied");
+}
+async function loadSharedReview(){
+ const token=new URLSearchParams(location.search).get("share"); if(!token) return false;
+ document.getElementById("lock-screen")?.remove();
+ await initFirebase();
+ const snap=await _fbDb.collection("shares").doc(token).get();
+ if(!snap.exists){ showToast("Share link revoked or not found"); return true; }
+ const e=normalizeEvaluations([JSON.parse(snap.data().evaluation)])[0];
+ evaluations=[e]; generateReportFromHistory(0); showToast("Read-only shared review"); return true;
+}
 async function firebaseSignOut() {
   if (_fbAuth) await _fbAuth.signOut();
   _fbUser = null;
@@ -7768,6 +7790,7 @@ async function uploadToFirebaseStorage(name, dataUrl) {
   const input = document.getElementById("lock-input");
   const msg = document.getElementById("lock-msg");
   const err = document.getElementById("lock-error");
+  if (new URLSearchParams(location.search).has("share")) { loadSharedReview().catch(()=>showToast("Could not load share link")); return; }
   const unlockedAt = Number(sessionStorage.getItem("evalLoopUnlockedAt") || 0);
   if (unlockedAt && Date.now() - unlockedAt < 30 * 60 * 1000) {
     screen.remove();

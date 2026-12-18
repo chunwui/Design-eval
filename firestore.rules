@@ -2,6 +2,11 @@ rules_version='2';
 service cloud.firestore {
  match /databases/{database}/documents {
   function allowed(){ return request.auth != null && request.auth.token.email == 'lim.chunwui@gmail.com'; }
+  match /shares/{token} {
+   allow read: if true;
+   allow create, delete: if allowed() && request.resource.data.owner == request.auth.uid || allowed() && resource.data.owner == request.auth.uid;
+   allow update: if false;
+  }
   match /users/{uid}/{document=**} {
    allow read, write: if allowed() && request.auth.uid == uid;
   }

@@ -7598,11 +7598,12 @@ updateHistoryBadge();
 // signs in, IndexedDB remains the only source of truth and nothing is
 // sent anywhere. The SDK loads from Google's CDN only after config.
 let _fbApp = null, _fbAuth = null, _fbDb = null, _fbStorage = null, _fbUser = null, _fbLoading = null;
+const DEFAULT_FIREBASE_CONFIG = location.hostname.endsWith("design-eval.web.app") || location.hostname.endsWith("design-eval.firebaseapp.com") ? {apiKey:"AIzaSyBH5X4UNI1FM0zG1yP_rFA-cXNsE_M8k5Q",authDomain:"design-eval.firebaseapp.com",projectId:"design-eval",storageBucket:"design-eval.firebasestorage.app",messagingSenderId:"699773872584",appId:"1:699773872584:web:66b6ebc847f3f4656478fd"} : null;
 function firebaseConfig() {
   try {
     const cfg = JSON.parse(storeGet("evalLoopFirebaseConfig") || "null");
-    return cfg && cfg.apiKey && cfg.projectId && cfg.authDomain ? cfg : null;
-  } catch (e) { return null; }
+    return cfg && cfg.apiKey && cfg.projectId && cfg.authDomain ? cfg : DEFAULT_FIREBASE_CONFIG;
+  } catch (e) { return DEFAULT_FIREBASE_CONFIG; }
 }
 function parseFirebaseConfig(text) {
   const raw = String(text || "").trim();
@@ -7691,6 +7692,7 @@ async function firebaseSignIn() {
   await initFirebase();
   const provider = new firebase.auth.GoogleAuthProvider();
   const result = await _fbAuth.signInWithPopup(provider);
+  if ((result.user.email || "").toLowerCase() !== "lim.chunwui@gmail.com") { await _fbAuth.signOut(); throw new Error("This account is not on the allowlist"); }
   _fbUser = result.user;
   renderSyncUI();
   showToast("Signed in — syncing");

@@ -590,7 +590,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   menuBtn.click();
   if (menu.classList.contains("hidden") || menuBtn.getAttribute("aria-expanded") !== "true") throw new Error("history menu did not open");
   const menuLabels = [...menu.querySelectorAll("button")].map(b => b.textContent.trim()).join("|");
-  if (menuLabels !== "Duplicate review|Export review|Import AI updates|Delete review") throw new Error("history menu labels " + menuLabels);
+  if (menuLabels !== "Start re-review|Duplicate review|Export review|Import AI updates|Delete review") throw new Error("history menu labels " + menuLabels);
   if (getComputedStyle(menu).width !== "196px" || getComputedStyle(menu.querySelector("button")).fontWeight !== "400") throw new Error("history menu style");
   if (!menu.querySelector(".history-menu-divider") || getComputedStyle(menu.querySelector(".menu-danger")).color !== "rgb(220, 38, 38)") throw new Error("history menu divider/delete");
   document.body.click();
@@ -1549,6 +1549,151 @@ if (!(() => {
   clearForm(); clearDraft(); showView("history");
   return ok;
 })()) throw new Error("journey edit restores type, steps, step scores");
+
+
+  // Re-review carry-forward: Home button tap -> prior Fail/Mixed carried,
+  // scores cleared, save as new linked review; History menu latest-only.
+  if (!await (async () => {
+    const shot = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'></svg>");
+    evaluations = [
+      { id: "rr-prior", project: "Re-review journey", evalType: "journey", date: "2026-12-14T00:00:00.000Z",
+        reviewer: "Chun", designVersion: "v1", notes: "prior notes", recommendation: "old rec", nextReview: "2026-12-20",
+        journeySteps: [
+          { id: "rr-step-1", name: "Start", emotion: "Calm", eventStart: "start_begin", eventComplete: "start_done" },
+          { id: "rr-step-2", name: "Verify", emotion: "Anxious", eventStart: "verify_start", eventComplete: "verify_complete" }],
+        screenshots: [shot, shot], proposed: [], currentNames: ["Start", "Verify"], proposedNames: [],
+        annotations: [{ kind: "current", index: 1, x: 50, y: 40, criterionId: "nextstep@rr-step-2",
+          criterionIds: ["nextstep@rr-step-2"], title: "Next-step clarity", note: "Fee hidden", score: "fail" }],
+        supportingDocs: [],
+        results: [
+          { id: "nextstep@rr-step-1", criterionId: "nextstep", stepId: "rr-step-1", stepName: "Start",
+            title: "Next-step clarity", cat: "Research Alignment", score: "pass", priority: "high", comment: "fine", recommendedFix: "" },
+          { id: "nextstep@rr-step-2", criterionId: "nextstep", stepId: "rr-step-2", stepName: "Verify",
+            title: "Next-step clarity", cat: "Research Alignment", score: "fail", priority: "high",
+            comment: "Fee hidden until final step", recommendedFix: "Show fee at Details" },
+          { id: "journey-continuity@journey", criterionId: "journey-continuity", stepId: "journey", stepName: "Overall journey",
+            title: "Flow continuity", cat: "Journey", score: "mixed", priority: "med",
+            comment: "Verify feels disconnected", recommendedFix: "Add progress cue" }] },
+      { id: "rr-older", project: "Re-review journey", evalType: "journey", date: "2026-12-01T00:00:00.000Z",
+        journeySteps: [], screenshots: [], results: [] },
+      { id: "rr-screen", project: "Screen only", date: "2026-12-10T00:00:00.000Z", screenshots: [],
+        results: [{ id: "trust", criterionId: "trust", title: "Trust signals are present", cat: "Clarity & Trust",
+          score: "mixed", priority: "med", comment: "No fee note", recommendedFix: "Add fee note" }] }
+    ];
+    clearDraft(); clearForm(); renderHome(); showView("home");
+    const homeBtn = document.querySelector("[data-home-rereview]");
+    if (!homeBtn || homeBtn.textContent.trim() !== "Re-review →" ||
+        homeBtn.getBoundingClientRect().height < 44 ||
+        getComputedStyle(homeBtn).backgroundColor !== "rgba(0, 0, 0, 0)" ||
+        getComputedStyle(homeBtn).borderTopWidth !== "0px") throw new Error("home re-review quiet text action");
+    const trendEl = homeBtn.closest(".home-card").querySelector(".home-trend");
+    if (trendEl) {
+      const tr = trendEl.getBoundingClientRect(), br = homeBtn.getBoundingClientRect();
+      if (tr.right > br.left && tr.bottom > br.top && tr.top < br.bottom) throw new Error("home re-review button overlaps trend");
+    }
+    homeBtn.click();
+    await new Promise(r => setTimeout(r, 80));
+    const failKey = "rr-step-2::nextstep";
+    const carriedOk = document.getElementById("eval-title").textContent === "Re-review" &&
+      document.getElementById("eval-state-text").textContent.includes("Re-review of Re-review journey") &&
+      document.getElementById("eval-state-text").textContent.includes("2 prior issues carried forward. Pass only when verified fixed.") &&
+      getComputedStyle(document.getElementById("eval-state-banner")).backgroundColor === "rgb(240, 253, 250)" &&
+      getComputedStyle(document.getElementById("eval-state-banner")).borderLeftWidth === "3px" &&
+      document.getElementById("project-name").value === "Re-review journey" &&
+      evalType === "journey" && journeySteps.length === 2 &&
+      journeySteps[1].emotion === "Anxious" && journeySteps[1].eventStart === "verify_start" &&
+      currentScreenshots.length === 2 && annotations.length === 1 && annotations[0].note === "Fee hidden" &&
+      selected.map(c => c.id).join(",") === "nextstep" &&
+      allScoringItems().every(item => !currentScores[item.key]?.score) &&
+      scoreFields[failKey]?.priorScore === "fail" &&
+      scoreFields[failKey]?.priorComment === "Fee hidden until final step" &&
+      scoreFields[failKey]?.priorFix === "Show fee at Details" &&
+      scoreFields[failKey]?.comment === "" && scoreFields[failKey]?.fix === "" &&
+      scoreFields["rr-step-1::nextstep"]?.comment === "" &&
+      scoreFields["journey::journey-continuity"]?.priorScore === "mixed" &&
+      reReviewOf?.id === "rr-prior" && reReviewOf?.date === "2026-12-14T00:00:00.000Z" &&
+      window._editingId === undefined;
+    if (!carriedOk) throw new Error("re-review carry-forward state");
+    // Scoring UI (web-ui-taste): prior issue as evidence block, quoted
+    // problem/fix, fields empty with update-only placeholder, no pill.
+    setActiveJourneyStep("rr-step-2");
+    const row = document.querySelector('.eval-row[data-id="rr-step-2::nextstep"]');
+    const priorBlock = row?.querySelector(".prior-issue");
+    if (!row || !priorBlock || priorBlock.querySelector(".score-badge") ||
+        !row.textContent.includes("Prior Fail") ||
+        !row.textContent.includes("verify fixed — Pass closes it") ||
+        !row.textContent.includes("“Fee hidden until final step”") ||
+        !row.textContent.includes("Fix: Show fee at Details") ||
+        getComputedStyle(priorBlock).borderLeftWidth !== "3px" ||
+        getComputedStyle(priorBlock).backgroundColor !== "rgb(254, 242, 242)" ||
+        document.getElementById("comment-" + failKey).value !== "" ||
+        document.getElementById("comment-" + failKey).placeholder !== "Update only if it changed" ||
+        document.getElementById("comment-label-" + failKey).textContent !== "Problem" ||
+        document.getElementById("fix-" + failKey).value !== "" ||
+        !document.getElementById("fix-wrap-" + failKey).classList.contains("hidden")) {
+      throw new Error("re-review prior issue evidence UI");
+    }
+    // Taste geometry at 360 / 390 / desktop: banner + prior block fit.
+    for (const width of [360, 390, 1100]) {
+      const frame = document.createElement("iframe");
+      frame.style.cssText = "width:" + width + "px;height:600px;border:0;";
+      document.body.appendChild(frame);
+      const fdoc = frame.contentDocument;
+      const styleText = [...document.querySelectorAll("style")].map(el => el.textContent).join(" ");
+      fdoc.open();
+      fdoc.write("<style>" + styleText + "</style><div class='container'>" +
+        document.getElementById("eval-state-banner").outerHTML + row.outerHTML + "</div>");
+      fdoc.close();
+      const overflow = fdoc.documentElement.scrollWidth > width + 1;
+      const bannerRect = fdoc.querySelector(".eval-state-banner").getBoundingClientRect();
+      const priorRect = fdoc.querySelector(".prior-issue").getBoundingClientRect();
+      frame.remove();
+      if (overflow || bannerRect.width > width || priorRect.width > width) {
+        throw new Error("re-review taste geometry " + width);
+      }
+    }
+    // Still Fail with untouched fields carries prior problem/fix forward.
+    row.querySelector("button.fail").click();
+    generateAgenda(false);
+    const stillFail = window._pendingEval.results.find(r => r.id === "nextstep@rr-step-2");
+    if (!stillFail || stillFail.comment !== "Fee hidden until final step" ||
+        stillFail.recommendedFix !== "Show fee at Details") {
+      throw new Error("re-review still-fail carries prior text");
+    }
+    // Draft keeps the link across restore.
+    localStorage.setItem("evalLoopDraft", JSON.stringify(collectDraft()));
+    clearForm();
+    if (reReviewOf !== null || !restoreDraft() || reReviewOf?.id !== "rr-prior") throw new Error("re-review draft link restore");
+    // Score everything Pass (verified fixed) and save as a NEW review.
+    allScoringItems().forEach(item => { currentScores[item.key] = { ...(currentScores[item.key] || {}), score: "pass" }; });
+    const beforeCount = evaluations.length;
+    await saveEvaluation();
+    const saved = evaluations[0];
+    if (evaluations.length !== beforeCount + 1 || saved.id === "rr-prior" ||
+        saved.reReviewOfId !== "rr-prior" || saved.reReviewOfDate !== "2026-12-14T00:00:00.000Z" ||
+        !saved.results.every(r => r.score === "pass") ||
+        saved.results.some(r => r.comment === "Fee hidden until final step") ||
+        evaluations.find(e => e.id === "rr-prior").results[1].score !== "fail" ||
+        reReviewOf !== null) throw new Error("re-review saves new linked review");
+    // History: meta shows link; Start re-review only on latest per project.
+    showView("history");
+    const latestCard = document.querySelector('.history-card[data-eval-id="' + saved.id + '"]');
+    const olderCard = document.querySelector('.history-card[data-eval-id="rr-prior"]');
+    if (!latestCard.textContent.includes("Re-review of 14 Dec") ||
+        !latestCard.querySelector('[data-history-action="rereview"]') ||
+        olderCard.querySelector('[data-history-action="rereview"]')) {
+      throw new Error("history re-review menu latest-only / meta");
+    }
+    clearDraft();
+    latestCard.querySelector("[data-history-menu]").click();
+    latestCard.querySelector('[data-history-action="rereview"]').click();
+    await new Promise(r => setTimeout(r, 80));
+    if (reReviewOf?.id !== saved.id ||
+        allScoringItems().some(item => currentScores[item.key]?.score) ||
+        scoreFields[failKey]?.comment !== "") throw new Error("history menu re-review tap path");
+    clearForm(); clearDraft(); showView("history");
+    return true;
+  })()) throw new Error("re-review carry-forward");
 
   document.title = "SMOKE-OK";
 } catch (e) { document.title = "SMOKE-FAIL:" + e.message; } })();

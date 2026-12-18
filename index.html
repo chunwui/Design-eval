@@ -162,11 +162,31 @@
   .home-card-meta { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .home-card-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
   .home-card-summary .status-pill { height: 24px; padding: 0 10px; margin-top: 0; font-size: 12px; white-space: nowrap; flex-shrink: 0; }
-  .home-card-counts { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; line-height: 1.3; }
-  .home-trend { font-size: 13px; font-weight: 800; white-space: nowrap; }
+  .home-card-counts { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; line-height: 1.3; flex-shrink: 0; }
+  .home-trend { font-size: 13px; font-weight: 800; white-space: nowrap; flex-shrink: 0; padding-right: 3px; }
   .home-trend.improving { color: #059669; }
   .home-trend.worse { color: #DC2626; }
   .home-trend.same { color: #64748B; }
+  /* Re-review entry: quiet text action so the status pill stays the one
+     filled element in the summary row (hierarchy before detail). */
+  .home-rereview-btn { margin-left: auto; flex-shrink: 0; min-height: 44px; padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3); border: 0; background: none; color: var(--teal); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .home-rereview-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .home-rereview-btn:focus-visible, .eval-state-banner .text-link:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; border-radius: 6px; }
+  /* Calm state banner: teal rule, two type levels, no warning amber. */
+  .eval-state-banner { background: #F0FDFA; border: 1px solid #CCFBF1; border-left: 3px solid var(--teal); border-radius: 12px; padding: var(--space-3) var(--space-4); margin: var(--space-3) 0 var(--space-4); display: flex; justify-content: space-between; gap: var(--space-4); align-items: center; }
+  .eval-state-title { display: block; font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--navy); }
+  .eval-state-sub { display: block; font-size: 13px; line-height: 1.45; color: var(--muted); margin-top: 2px; }
+  .eval-state-banner .text-link { flex-shrink: 0; min-height: 44px; }
+  /* Prior issue as evidence, not a pill: score-coloured rule + quoted
+     problem/fix. The fields below start empty; scoring Fail/Mixed
+     carries this text forward, Pass closes it. */
+  .prior-issue { border-left: 3px solid var(--red); background: #FEF2F2; border-radius: 0 10px 10px 0; padding: 10px var(--space-3); margin: var(--space-3) 0 var(--space-1); }
+  .prior-issue.mixed { border-left-color: #F59E0B; background: #FFFBEB; }
+  .prior-issue-head { font-size: 13px; font-weight: 700; line-height: 1.35; color: #B91C1C; }
+  .prior-issue.mixed .prior-issue-head { color: #92400E; }
+  .prior-issue-head span { font-weight: 600; color: var(--muted); }
+  .prior-issue-text { font-size: 14px; line-height: 1.45; color: var(--navy); margin-top: var(--space-1); overflow-wrap: anywhere; }
+  .prior-issue-fix { font-size: 13px; line-height: 1.45; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
   .home-report-btn { border: 1px solid var(--border); background: white; border-radius: 10px; width: 38px; height: 38px; display: grid; place-items: center; color: var(--teal); cursor: pointer; flex-shrink: 0; }
   .home-report-btn:hover { border-color: var(--teal); background: #F0FDF9; }
   .home-head { display: flex; justify-content: space-between; align-items: baseline; }
@@ -561,7 +581,7 @@
 
   <div id="view-eval" class="hidden">
     <h2 id="eval-title" style="margin-bottom:2px;">New Evaluation</h2>
-    <div id="eval-state-banner" class="hidden" style="background:#FFFBEB;border:1px solid #F59E0B;border-radius:10px;padding:8px 12px;margin:12px 0;display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:13px;line-height:1.4;"><span id="eval-state-text"></span><button type="button" class="text-link" onclick="cancelEdit()">Cancel edit</button></div>
+    <div id="eval-state-banner" class="eval-state-banner hidden"><span id="eval-state-text"></span><button type="button" id="eval-state-cancel" class="text-link" onclick="cancelEdit()">Cancel edit</button></div>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
       <div class="muted" id="draft-status" style="font-size:12px;"></div>
       <button type="button" id="discard-draft" class="text-link" style="color:#DC2626;">Discard draft</button>
@@ -806,6 +826,8 @@ let evalType = "screen";
 let journeySteps = [];
 let activeJourneyStepId = "";
 let scoreFields = {};
+// Re-review carry-forward: { id, date, project } of the prior review, or null.
+let reReviewOf = null;
 const JOURNEY_EMOTIONS = ["Calm", "Confused", "Anxious", "Frustrated", "Delighted"];
 const JOURNEY_EMOTION_EMOJI = { Calm: "😌", Confused: "😕", Anxious: "😰", Frustrated: "😖", Delighted: "😊" };
 const OVERALL_JOURNEY_LABEL = "Overall journey";
@@ -869,6 +891,7 @@ function captureScoreFields() {
     const comment = document.getElementById("comment-" + item.key);
     if (!comment) return;
     scoreFields[item.key] = {
+      ...(scoreFields[item.key]?.priorScore ? { priorScore: scoreFields[item.key].priorScore, priorComment: scoreFields[item.key].priorComment || "", priorFix: scoreFields[item.key].priorFix || "" } : {}),
       comment: comment.value || "",
       fix: document.getElementById("fix-" + item.key)?.value || "",
       research: document.getElementById("research-" + item.key)?.value || ""
@@ -990,6 +1013,7 @@ function normalizeEvaluation(e) {
   const out = { ...e, project: String(e.project || "Untitled"), notes: String(e.notes || ""),
     recommendation: String(e.recommendation || ""), nextReview: String(e.nextReview || ""),
     reviewer: String(e.reviewer || ""), designVersion: String(e.designVersion || ""),
+    reReviewOfId: String(e.reReviewOfId || ""), reReviewOfDate: String(e.reReviewOfDate || ""),
     date: e.date || new Date().toISOString(),
     results: e.results.map(normalizeResult).filter(Boolean),
     screenshots: arr(e.screenshots).filter(x => typeof x === "string"),
@@ -1090,22 +1114,32 @@ function storedDraft() {
 }
 function draftHasContent(d) {
   return !!(d && typeof d === "object" && (d.project || d.notes || d.recommendation || d.nextReview || d.reviewer || d.designVersion ||
-    (d.selected || []).length || (d.screenshots || []).length || d.evalType === "journey" ||
+    (d.selected || []).length || (d.screenshots || []).length || d.evalType === "journey" || d.reReviewOf ||
     (d.proposed || []).length || (d.supportingDocs || []).length));
 }
 function updateEvalState() {
   const banner = document.getElementById("eval-state-banner");
   const title = document.getElementById("eval-title");
   const editing = window._editingId !== undefined;
-  if (title) title.textContent = editing ? "Edit Evaluation" : "New Evaluation";
+  if (title) title.textContent = editing ? "Edit Evaluation" : reReviewOf ? "Re-review" : "New Evaluation";
   if (banner) {
-    banner.classList.toggle("hidden", !editing);
-    banner.style.display = editing ? "flex" : "none";
+    const show = editing || !!reReviewOf;
+    banner.classList.toggle("hidden", !show);
+    banner.style.display = show ? "flex" : "none";
     const text = document.getElementById("eval-state-text");
     if (text && editing) {
       const name = document.getElementById("project-name").value.trim() || "this evaluation";
-      text.textContent = "Editing " + name + ". Your draft is safe.";
+      text.innerHTML = `<span class="eval-state-title">Editing ${escapeHTML(name)}</span><span class="eval-state-sub">Your draft is safe.</span>`;
+    } else if (text && reReviewOf) {
+      const prior = (reReviewOf.project || "prior review") + (reReviewOf.date ? " · " + formatDateShort(reReviewOf.date) : "");
+      const carried = Object.values(scoreFields).filter(f => ["fail", "mixed"].includes(f?.priorScore)).length;
+      const sub = carried
+        ? carried + " prior issue" + (carried === 1 ? "" : "s") + " carried forward. Pass only when verified fixed."
+        : "Scores cleared. Pass only when verified fixed.";
+      text.innerHTML = `<span class="eval-state-title">Re-review of ${escapeHTML(prior)}</span><span class="eval-state-sub">${escapeHTML(sub)}</span>`;
     }
+    const cancel = document.getElementById("eval-state-cancel");
+    if (cancel) { cancel.textContent = editing ? "Cancel edit" : "Discard re-review"; cancel.onclick = editing ? cancelEdit : discardDraft; }
   }
   const discard = document.getElementById("discard-draft");
   if (discard) { discard.textContent = "Discard draft"; discard.style.display = editing ? "none" : ""; }
@@ -1233,7 +1267,7 @@ function collectDraft() {
     reviewer: val("reviewer"), designVersion: val("design-version"),
     nextReview: val("next-review"), selected, currentScores, fields, supportingDocs,
     screenshots: currentScreenshots, proposed: proposedScreenshots, currentNames, proposedNames, annotations,
-    evalType, journeySteps: JSON.parse(JSON.stringify(journeySteps)), activeJourneyStepId,
+    evalType, journeySteps: JSON.parse(JSON.stringify(journeySteps)), activeJourneyStepId, reReviewOf,
     scoringStarted: !document.getElementById("scoring-area").classList.contains("hidden")
   };
 }
@@ -1273,6 +1307,7 @@ function restoreDraft() {
   journeySteps = Array.isArray(d.journeySteps) ? d.journeySteps : [];
   activeJourneyStepId = d.activeJourneyStepId || "";
   scoreFields = d.fields || {};
+  reReviewOf = d.reReviewOf && d.reReviewOf.id ? d.reReviewOf : null;
   supportingDocs = d.supportingDocs || [];
   currentScreenshots = d.screenshots || []; proposedScreenshots = d.proposed || []; currentNames = d.currentNames || []; proposedNames = d.proposedNames || []; annotations = JSON.parse(JSON.stringify(d.annotations || []));
   ensureJourneySteps(); setEvalType(evalType);
@@ -1287,6 +1322,7 @@ function restoreDraft() {
     });
     restoreScoreButtons();
   }
+  updateEvalState();
   const ds = document.getElementById("draft-status");
   if (ds) ds.textContent = "Draft restored";
   showToast("Draft restored");
@@ -1307,6 +1343,7 @@ function updateStartBar() {
     .map(n => `<option value="${escapeHTML(n)}">`).join("");
 }
 function clearForm() {
+  reReviewOf = null;
   evalType = "screen"; journeySteps = []; activeJourneyStepId = ""; scoreFields = {};
   annotations = [];
   selected = [];
@@ -2183,9 +2220,9 @@ function commentFieldPlaceholder(score) { return score === "fail" || score === "
 function updateCommentField(id) {
   const score = currentScores[id]?.score;
   const label = document.getElementById("comment-label-" + id);
-  if (label) label.textContent = commentFieldLabel(score);
+  if (label) label.textContent = commentFieldLabel(score || scoreFields[id]?.priorScore);
   const field = document.getElementById("comment-" + id);
-  if (field) field.placeholder = commentFieldPlaceholder(score);
+  if (field) field.placeholder = scoreFields[id]?.priorScore ? "Update only if it changed" : commentFieldPlaceholder(score);
 }
 function startScoring(restoring = false) {
   const project = document.getElementById("project-name").value.trim();
@@ -2224,6 +2261,7 @@ function startScoring(restoring = false) {
       ${items.map(item => { const c = item.criterion; const key = item.key; return `
         <div class="eval-row" data-id="${escapeHTML(key)}" data-criterion-id="${escapeHTML(c.id)}" data-step-id="${escapeHTML(item.stepId)}">
           <b>${escapeHTML(c.title)}</b>
+          ${["fail", "mixed"].includes(scoreFields[key]?.priorScore) ? `<div class="prior-issue ${scoreFields[key].priorScore}"><div class="prior-issue-head">Prior ${scoreFields[key].priorScore === "fail" ? "Fail" : "Mixed"} <span>· verify fixed — Pass closes it</span></div>${scoreFields[key].priorComment ? `<div class="prior-issue-text">“${escapeHTML(scoreFields[key].priorComment)}”</div>` : ""}${scoreFields[key].priorFix ? `<div class="prior-issue-fix">Fix: ${escapeHTML(scoreFields[key].priorFix)}</div>` : ""}</div>` : ""}
           <div class="muted">${descHTML(c.desc || "")}</div>${GUIDES[c.id] ? `<div class="muted" style="font-size:12px; margin-top:4px;">${escapeHTML(GUIDES[c.id])}</div>` : ""}
           <div class="score-btns">
             <button class="pass" onclick="setScore(this.closest('.eval-row').dataset.id,'pass', this)">Pass</button>
@@ -2243,11 +2281,11 @@ function startScoring(restoring = false) {
               <button type="button" data-priority="low" onclick="setPriority(this.closest('.eval-row').dataset.id,'low',this)">Low</button>
             </div>
           </div>
-          <label class="field-label" id="comment-label-${escapeHTML(key)}" for="comment-${escapeHTML(key)}">${commentFieldLabel(currentScores[key]?.score)}</label>
-          <textarea placeholder="${commentFieldPlaceholder(currentScores[key]?.score)}" rows="2" id="comment-${escapeHTML(key)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
+          <label class="field-label" id="comment-label-${escapeHTML(key)}" for="comment-${escapeHTML(key)}">${commentFieldLabel(currentScores[key]?.score || scoreFields[key]?.priorScore)}</label>
+          <textarea placeholder="${scoreFields[key]?.priorScore ? "Update only if it changed" : commentFieldPlaceholder(currentScores[key]?.score)}" rows="2" id="comment-${escapeHTML(key)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
           <div id="fix-wrap-${escapeHTML(key)}" class="hidden">
             <label class="field-label" for="fix-${escapeHTML(key)}">Recommended fix</label>
-            <textarea rows="2" id="fix-${escapeHTML(key)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
+            <textarea placeholder="${scoreFields[key]?.priorFix ? "Update only if it changed" : "What should change?"}" rows="2" id="fix-${escapeHTML(key)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
           </div>
           <button type="button" class="research-toggle" onclick="document.getElementById('research-wrap-${escapeHTML(key)}').classList.toggle('hidden')">+ Research note</button>
           <div id="research-wrap-${escapeHTML(key)}" class="hidden">
@@ -2284,6 +2322,7 @@ function startScoring(restoring = false) {
   Object.entries(scoreFields).forEach(([id, f]) => {
     const setF = (fid, v) => { const el = document.getElementById(fid); if (el && v) el.value = v; };
     setF("comment-" + id, f.comment); setF("fix-" + id, f.fix); setF("research-" + id, f.research);
+    if (f.fix) { const w = document.getElementById("fix-wrap-" + id); if (w) w.classList.remove("hidden"); }
     if (f.research) { const r = document.getElementById("research-wrap-" + id); if (r) r.classList.remove("hidden"); }
   });
   loadRichEditors();
@@ -2383,6 +2422,12 @@ function setScore(id, score, btn) {
   btn.classList.add("selected", score);
   const fixWrap = document.getElementById("fix-wrap-" + id);
   if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass");
+  if (score === "pass" && scoreFields[id]?.priorScore) {
+    const commentEl = document.getElementById("comment-" + id);
+    if (commentEl && commentEl.value === (scoreFields[id].priorComment || "")) commentEl.value = "";
+    const fixEl = document.getElementById("fix-" + id);
+    if (fixEl && fixEl.value === (scoreFields[id].priorFix || "")) fixEl.value = "";
+  }
   updateCommentField(id);
   updateMixedChips(id);
   updateScoreProgress();
@@ -2426,9 +2471,9 @@ function generateAgenda(scroll = true) {
       stepName: item.stepName || "",
       score: currentScores[item.key]?.score || "unscored",
       priority: currentScores[item.key]?.priority || "med",
-      comment: f.comment || "",
+      comment: ["fail", "mixed"].includes(currentScores[item.key]?.score) ? (f.comment || f.priorComment || "") : (f.comment || ""),
       researchNote: f.research || "",
-      recommendedFix: f.fix || ""
+      recommendedFix: ["fail", "mixed"].includes(currentScores[item.key]?.score) ? (f.fix || f.priorFix || "") : (f.fix || "")
     };
   });
   const unscored = results.filter(r => resultBucket(r) === "unscored");
@@ -2507,6 +2552,8 @@ function generateAgenda(scroll = true) {
   `;
   if (scroll) area.scrollIntoView({ behavior: "smooth", block: "start" });
   window._pendingEval = {
+    reReviewOfId: reReviewOf ? reReviewOf.id : "",
+    reReviewOfDate: reReviewOf ? reReviewOf.date : "",
     evalType,
     journeySteps: isJourney() ? JSON.parse(JSON.stringify(ensureJourneySteps())) : [],
     project,
@@ -2558,6 +2605,7 @@ async function saveEvaluationInternal(options = {}) {
   else evaluations.unshift(window._pendingEval);
   if (!persistEvaluations()) { evaluations = before; return -1; }
   window._editingId = undefined;
+  reReviewOf = null;
   if (!wasEditing) clearDraft();
   updateEvalState();
   const homeAfter = homeSnapshot(evaluations);
@@ -2620,7 +2668,7 @@ function duplicateEvaluation(idx) {
   const copy = JSON.parse(JSON.stringify(evaluations[idx]));
   copy.date = new Date().toISOString();
   copy.annotations = []; copy.results = (copy.results || []).map(r => ({ ...r, score: "", comment: "", researchNote: "", recommendedFix: "" }));
-  copy.agenda = []; delete copy.id; ensureEvaluationId(copy);
+  copy.agenda = []; copy.reReviewOfId = ""; copy.reReviewOfDate = ""; delete copy.id; ensureEvaluationId(copy);
   evaluations.unshift(copy);
   persistEvaluations();
   updateHistoryBadge(); renderHistory(); renderHome();
@@ -2664,6 +2712,7 @@ async function editEvaluation(idx) {
     scoreFields[key] = { comment: r.comment || "", fix: r.recommendedFix || "", research: r.researchNote || "" };
   });
   ensureJourneySteps(); setEvalType(evalType);
+  reReviewOf = e.reReviewOfId ? { id: e.reReviewOfId, date: e.reReviewOfDate || "", project: e.project || "" } : null;
   ensureEvaluationId(e); window._editingId = e.id;
   showView("eval");
   updateEvalState();
@@ -2676,6 +2725,79 @@ async function editEvaluation(idx) {
       generateAgenda();
     }
   }
+}
+
+// Re-review carry-forward: start a NEW review from the latest one —
+// project/type/criteria/screenshots/journey steps/pins carried, prior
+// Fail+Mixed problems and fixes prefilled, every score cleared so Pass
+// means verified fixed. Saved as a new review linked to the prior id/date.
+async function startReReview(idx) {
+  const e = evaluations[idx];
+  if (!e) return;
+  if (window._editingId !== undefined || draftHasContent(storedDraft())) {
+    const ok = await confirmDialog(
+      "Start re-review of " + (e.project || "this review") + "? Your current draft or unsaved edits will be replaced.",
+      "Start re-review", true);
+    if (!ok) return;
+  }
+  clearDraft();
+  window._editingId = undefined;
+  window._pendingEval = null;
+  // Clear stale scoring DOM first: setEvalType/startScoring capture field
+  // values from it and would resurrect the previous review's text.
+  document.getElementById("scoring-area").innerHTML = "";
+  document.getElementById("scoring-area").classList.add("hidden");
+  ensureEvaluationId(e);
+  reReviewOf = { id: e.id, date: e.date || "", project: e.project || "" };
+  document.getElementById("project-name").value = (e.project && e.project !== "Untitled") ? e.project : "";
+  document.getElementById("project-notes").value = e.notes || "";
+  document.getElementById("recommendation").value = "";
+  document.getElementById("next-review").value = "";
+  document.getElementById("reviewer").value = e.reviewer || "";
+  document.getElementById("design-version").value = "";
+  evalType = e.evalType === "journey" ? "journey" : "screen";
+  journeySteps = JSON.parse(JSON.stringify(e.journeySteps || []));
+  activeJourneyStepId = journeySteps[0] ? journeySteps[0].id : "";
+  currentScreenshots = JSON.parse(JSON.stringify(e.screenshots || (Array.isArray(e.screenshot) ? e.screenshot : (e.screenshot ? [e.screenshot] : []))));
+  proposedScreenshots = JSON.parse(JSON.stringify(e.proposed || []));
+  currentNames = (e.currentNames || []).slice();
+  proposedNames = (e.proposedNames || []).slice();
+  supportingDocs = JSON.parse(JSON.stringify(e.supportingDocs || []));
+  annotations = JSON.parse(JSON.stringify(e.annotations || [])).map(a => ({ ...a, score: "" }));
+  renderScreenshotPreviews();
+  renderProposedPreviews();
+  renderDocsList();
+  const seenCriteria = new Set();
+  selected = (e.results || []).filter(r => {
+    const cid = r.criterionId || String(r.id || "").split("@")[0];
+    if (JOURNEY_CRITERIA.some(c => c.id === cid) || seenCriteria.has(cid)) return false;
+    seenCriteria.add(cid); return true;
+  }).map(r => ({ id: r.criterionId || String(r.id || "").split("@")[0], title: r.title, desc: r.desc || "", cat: r.cat || "Custom" }));
+  currentScores = {};
+  scoreFields = {};
+  (e.results || []).forEach(r => {
+    const cid = r.criterionId || String(r.id || "").split("@")[0];
+    const key = evalType === "journey" ? (r.stepId || "journey") + "::" + cid : (r.id || cid);
+    currentScores[key] = { priority: r.priority || "med" };
+    scoreFields[key] = ["fail", "mixed"].includes(r.score)
+      ? { priorScore: r.score, priorComment: r.comment || "", priorFix: r.recommendedFix || "", comment: "", fix: "", research: "" }
+      : { comment: "", fix: "", research: "" };
+  });
+  ensureJourneySteps(); setEvalType(evalType);
+  // Clear stale scoring DOM so captureScoreFields cannot resurrect old text.
+  document.getElementById("scoring-area").innerHTML = "";
+  document.getElementById("agenda-area").classList.add("hidden");
+  window._draftRestored = true;
+  showView("eval");
+  updateEvalState();
+  renderSelected();
+  renderCriteriaSelector();
+  if (selected.length && document.getElementById("project-name").value.trim()) startScoring(true);
+  saveDraftSoon();
+  const carried = (e.results || []).filter(r => ["fail", "mixed"].includes(r.score)).length;
+  showToast(carried
+    ? "Re-review started — " + carried + " prior issue" + (carried === 1 ? "" : "s") + " carried forward"
+    : "Re-review started — scores cleared");
 }
 
 function openHtmlDocument(html) {
@@ -4636,13 +4758,17 @@ function renderHome() {
         </div>
         <div class="home-report-wrap"><button type="button" class="home-report-btn" aria-label="View report for ${escapeHTML(e.project)}" title="View report" onclick="event.stopPropagation(); generateReportFromHistory(${group.items[0].idx});"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8"/></svg></button><div>Report</div></div>
       </div>
-      <div class="home-card-summary">${statusPill(e)}<span class="home-card-counts">${countDetail}</span>${trend ? `<span class="home-trend ${trend[0]}">${trend[1]}</span>` : ""}</div>
+      <div class="home-card-summary">${statusPill(e)}<span class="home-card-counts">${countDetail}</span>${trend ? `<span class="home-trend ${trend[0]}">${trend[1]}</span>` : ""}<button type="button" class="home-rereview-btn" data-home-rereview="${group.items[0].idx}" aria-label="Start re-review of ${escapeHTML(e.project)}">Re-review →</button></div>
       ${sinceLast}
     </div>`;
   }).join("") : `<div class="card"><p class="muted" style="margin:0;">No projects match this filter. Tap the tile again to show all.</p></div>`;
+  el.querySelectorAll("[data-home-rereview]").forEach(btn => btn.addEventListener("click", event => {
+    event.stopPropagation();
+    startReReview(Number(btn.dataset.homeRereview));
+  }));
   el.querySelectorAll("[data-home-eval-idx]").forEach(card => {
     const open = event => {
-      if (event.target.closest(".home-report-btn")) return;
+      if (event.target.closest(".home-report-btn, .home-rereview-btn")) return;
       openEvaluationInHistory(card.dataset.homeEvalId, Number(card.dataset.homeEvalIdx));
     };
     card.addEventListener("click", open);
@@ -4694,10 +4820,11 @@ function historyShotsHTML(e, idx, kind) {
   </div>`;
 }
 
-function historyMenuHTML(idx) {
+function historyMenuHTML(idx, isLatest = false) {
   return `<div class="history-menu-wrap">
     <button type="button" class="history-menu-btn" data-history-menu="${idx}" aria-label="More actions" aria-haspopup="menu" aria-expanded="false">⋯</button>
     <div class="history-menu hidden" role="menu">
+      ${isLatest ? `<button type="button" role="menuitem" data-history-action="rereview" data-idx="${idx}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>Start re-review</button>` : ""}
       <button type="button" role="menuitem" data-history-action="duplicate" data-idx="${idx}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Duplicate review</button>
       <button type="button" role="menuitem" data-history-action="export" data-idx="${idx}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Export review</button>
       <button type="button" role="menuitem" data-history-action="ai-import" data-idx="${idx}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0 4 4m-4-4L8 7"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Import AI updates</button>
@@ -4866,19 +4993,19 @@ function renderHistory() {
   });
   const visibleGroups = historyProjectFilter ? groups.filter(g => g.project.trim().toLowerCase() === historyProjectFilter.trim().toLowerCase()) : groups;
   const historyEntries = visibleGroups.flatMap(group =>
-    group.items.map((item, pos) => ({ ...item, group, showHead: pos === 0 && group.items.length > 1 })));
-  el.innerHTML = historyEntries.map(({ e, idx, group, showHead }) => { try {
+    group.items.map((item, pos) => ({ ...item, group, isLatest: pos === 0, showHead: pos === 0 && group.items.length > 1 })));
+  el.innerHTML = historyEntries.map(({ e, idx, group, showHead, isLatest }) => { try {
     const groupHead = showHead ? `<div class="group-head"><div class="group-head-title">${escapeHTML(group.project)} · ${group.items.length} reviews</div></div>` : "";
     const results = e.results || []; const fails = results.filter(r => r.score === "fail").length;
     const mixed = results.filter(r => r.score === "mixed").length;
     const passes = results.filter(r => r.score === "pass").length;
     const scoreBadge = (score) => `<span class="score-badge ${["pass","fail","mixed"].includes(score) ? score : "unscored"}"${["pass","fail","mixed"].includes(score) ? "" : ' data-score-state="incomplete"'}>${["pass","fail","mixed"].includes(score) ? escapeHTML(score) : "◷ Unscored"}</span>`;
-    return groupHead + `<div class="card history-card${historyExpandedId && e.id === historyExpandedId ? " paper-open" : ""}" tabindex="0" title="Tap to expand findings · Long-press or Space to peek" data-eval-id="${escapeHTML(e.id || "")}" data-eval-idx="${idx}">${historyMenuHTML(idx)}
+    return groupHead + `<div class="card history-card${historyExpandedId && e.id === historyExpandedId ? " paper-open" : ""}" tabindex="0" title="Tap to expand findings · Long-press or Space to peek" data-eval-id="${escapeHTML(e.id || "")}" data-eval-idx="${idx}">${historyMenuHTML(idx, isLatest)}
       <div class="history-head">
         <div class="history-title">${escapeHTML(e.project)}</div>
         <div class="history-status-row">${e.evalType === "journey" ? `<span class="journey-badge">Journey</span>` : ""}${statusPill(e)}<span class="history-counts" aria-label="Score counts">${fails ? `<span class="stat-fail">${fails} Fail</span>` : ""}${mixed ? `<span class="stat-mixed">${mixed} Mixed</span>` : ""}${passes ? `<span style="color:#059669; font-weight:600;">${passes} Pass</span>` : ""}</span></div>
         <div class="history-meta">
-          <span class="history-meta-primary muted">${formatDateTime(e.date)}${e.reviewer ? ` · ${escapeHTML(e.reviewer)}` : ""}</span>
+          <span class="history-meta-primary muted">${formatDateTime(e.date)}${e.reviewer ? ` · ${escapeHTML(e.reviewer)}` : ""}${e.reReviewOfDate ? ` · Re-review of ${escapeHTML(formatDateShort(e.reReviewOfDate))}` : ""}</span>
           ${(e.nextReview || e.designVersion) ? `<span class="history-meta-secondary">${e.nextReview ? `Next ${escapeHTML(formatCalendarDate(e.nextReview) || e.nextReview)}` : ""}${e.nextReview && e.designVersion ? " · " : ""}${e.designVersion ? linkifyText(e.designVersion) : ""}</span>` : ""}
         </div>
       </div>
@@ -4952,6 +5079,7 @@ function renderHistory() {
       if (btn.dataset.historyAction === "report") generateReportFromHistory(i);
       if (btn.dataset.historyAction === "delete") deleteEvaluation(i);
       if (btn.dataset.historyAction === "duplicate") duplicateEvaluation(i);
+      if (btn.dataset.historyAction === "rereview") startReReview(i);
       if (btn.dataset.historyAction === "export") exportReview(i);
       if (btn.dataset.historyAction === "ai-import") pickAiUpdates();
     });

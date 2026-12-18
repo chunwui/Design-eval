@@ -5167,12 +5167,12 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
     ${recommendation ? `<h2>Recommendation</h2><p>${escapeHTML(recommendation)}</p>` : ""}
     <div class="next-card"><p class="next-title">Next review · ${reviewDate ? escapeHTML(reviewDate) : "not set"}</p><p>${nextBody}</p></div>
   </section>
-  <div class="header-actions">
+  ${new URLSearchParams(location.search).has("share") ? "" : `<div class="header-actions">
     <button type="button" class="btn-pdf primary" onclick="copyVerdict()">Copy verdict</button>
     <button type="button" class="btn-pdf" onclick="saveAsPDF()">PDF</button>
     <button type="button" class="btn-pdf" onclick="downloadReport()">HTML</button>
     <button type="button" class="btn-pdf" onclick="emailReport()">Email</button>
-  </div>
+  </div>`}
   <main id="full-view" style="display:none;">
     ${(notes || recommendation || docs.length || currentShots.length || proposedShots.length || reviewDate) ? `<section class="context" aria-label="Evaluation context">
       ${reviewDate ? `<p><strong>Next review:</strong> ${escapeHTML(reviewDate)}</p>` : ""}

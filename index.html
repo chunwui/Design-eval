@@ -572,6 +572,25 @@
   .custom-preset-delete { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
   .custom-preset-delete:focus-visible { outline: 3px solid var(--teal); outline-offset: 1px; }
   .save-preset-card { border-style: dashed; color: var(--teal); }
+
+  /* Templates: card options, one simple line-icon style throughout. */
+  .template-cards { grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+  @media (min-width: 720px) { .template-cards { grid-template-columns: repeat(4, 1fr); } }
+  .template-card { min-height: 128px; padding: var(--space-4); border-radius: 20px; box-shadow: 0 10px 28px rgba(24,38,66,0.08); }
+  .template-icon { width: 40px; height: 40px; border-radius: 12px; background: #F0FDFA; color: var(--teal); display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+  .template-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .template-card .choice-card-name { font-size: 17px; }
+  .template-count { display: block; color: var(--muted); font-size: 12px; font-weight: 700; margin-top: 6px; }
+  .template-preview { background: #FFFFFF; border: 1px solid var(--border); border-radius: 20px; box-shadow: 0 10px 28px rgba(24,38,66,0.08); padding: var(--space-4); margin-bottom: var(--space-3); }
+  .template-preview h4 { margin: 0; font-size: 18px; color: var(--navy); }
+  .template-preview .template-preview-desc { color: var(--muted); font-size: 13px; margin: 2px 0 var(--space-2); }
+  .template-preview-row { display: flex; gap: var(--space-2); align-items: flex-start; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .template-preview-row:last-of-type { border-bottom: none; }
+  .template-preview-check { color: var(--teal); font-weight: 900; flex-shrink: 0; }
+  .template-preview-row small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.4; margin-top: 1px; }
+  .template-preview-actions { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+  .template-preview-actions .primary { flex: 1; min-height: 48px; }
+  .template-preview-actions .secondary { min-height: 48px; border-radius: 12px; font-weight: 700; }
   .emotion-cards { margin: var(--space-2) 0 var(--space-3); }
   .emotion-card { min-height: 56px; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
   .emotion-card .choice-card-name { font-size: 15px; }
@@ -712,22 +731,9 @@
         <button id="criteria-eye" aria-label="Hide criteria list" title="Hide criteria list" style="margin-left:auto; border:none; background:none; color:#475569; padding:6px; cursor:pointer; display:flex;" onclick="toggleCriteriaSelector()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
       <div id="criteria-selector-wrap">
-        <p class="muted" style="margin-top:0;">Start from a preset, or select criteria below.</p>
-        <div id="preset-row" class="choice-cards preset-cards" role="group" aria-label="Criteria preset">
-          <button type="button" class="choice-card preset-btn" data-preset aria-pressed="false">
-            <span class="choice-card-name">Quick review</span>
-            <span class="choice-card-desc">4 criteria</span>
-          </button>
-          <button type="button" class="choice-card preset-btn" data-preset aria-pressed="false">
-            <span class="choice-card-name">Service flow</span>
-            <span class="choice-card-desc">4 criteria</span>
-          </button>
-          <span id="custom-presets" style="display:contents;"></span>
-          <button type="button" class="choice-card save-preset-card" id="save-preset">
-            <span class="choice-card-name">+ Save preset</span>
-            <span class="choice-card-desc">Current selection</span>
-          </button>
-        </div>
+        <p class="muted" style="margin-top:0;">Start from a template, or select criteria below.</p>
+        <div id="template-row" class="choice-cards template-cards" role="group" aria-label="Templates"></div>
+        <div id="template-preview" class="template-preview hidden" aria-live="polite"></div>
         <input type="search" class="search-input" id="criteria-search" placeholder="Search criteria…" oninput="renderCriteriaSelector()">
         <div id="criteria-selector" class="card">
           <!-- populated by renderCriteriaSelector -->
@@ -794,6 +800,62 @@ const LIBRARY = [
   { id: "terms", cat: "Consistency", title: "Terminology is consistent", desc: "The same concepts use the same words." },
   { id: "options", cat: "Decision Making", title: "Options are comparable", desc: "The user has the information needed to compare choices." },
   { id: "recommend", cat: "Decision Making", title: "Recommended option is clear when appropriate", desc: "A clear recommendation exists when users need guidance." },
+  // Template criteria: each template owns its set, no shared generic repeats.
+  { id: "quick-purpose", cat: "Quick review", title: "Purpose is clear at a glance", desc: "A first-time user can say what this screen is for within seconds." },
+  { id: "quick-action", cat: "Quick review", title: "Primary action stands out", desc: "One main action is obvious; secondary actions do not compete with it." },
+  { id: "quick-scan", cat: "Quick review", title: "Key information scans quickly", desc: "The facts needed for the decision are findable without reading everything." },
+  { id: "quick-reassurance", cat: "Quick review", title: "Risks and reassurance are visible", desc: "Cost, commitment, and safety cues appear before the user commits." },
+  { id: "quick-wayforward", cat: "Quick review", title: "Problems offer a clear way forward", desc: "Dead ends are avoided; every problem state suggests a next move." },
+  { id: "service-stage", cat: "Service flow", title: "Stage in the service is clear", desc: "The user knows where they are in the overall service, not just this screen." },
+  { id: "service-responsibility", cat: "Service flow", title: "Responsibility is clear at each handoff", desc: "It is obvious who acts next — user, team, or system — and by when." },
+  { id: "service-wait", cat: "Service flow", title: "Waiting time and status are explained", desc: "Waits show what is happening, how long it may take, and how updates arrive." },
+  { id: "service-channel", cat: "Service flow", title: "Channel changes keep context", desc: "Moving between app, email, counter, or phone never loses progress or details." },
+  { id: "service-help", cat: "Service flow", title: "Help route fits the service stage", desc: "Support offered matches the stage and urgency, not a generic contact page." },
+  { id: "journey-step-purpose", cat: "Journey", title: "Each step has a clear purpose", desc: "Every step earns its place; no step asks for effort without visible value." },
+  { id: "journey-transition", cat: "Journey", title: "Transitions explain what changed", desc: "Moving between steps confirms progress and what carries over." },
+  { id: "journey-emotion-shift", cat: "Journey", title: "Emotion shifts are eased", desc: "Anxiety or confusion peaks are met with reassurance at that exact step." },
+  { id: "journey-trigger", cat: "Journey", title: "Event triggers sit at the right moments", desc: "Start and complete triggers are placed where the interaction truly begins and ends." },
+  { id: "journey-exit", cat: "Journey", title: "Back and exit paths stay available", desc: "Users can go back, pause, or leave without losing entered work." },
+  { id: "form-label", cat: "Forms", title: "Labels stay visible and specific", desc: "Every field keeps a clear label; placeholders never carry the meaning alone." },
+  { id: "form-required", cat: "Forms", title: "Required and optional are obvious", desc: "Users can tell what must be filled before they start typing." },
+  { id: "form-format", cat: "Forms", title: "Expected format is shown upfront", desc: "Examples or input hints prevent format errors before submission." },
+  { id: "form-error", cat: "Forms", title: "Errors point to the exact field", desc: "Each error names the field, the problem, and how to fix it, in place." },
+  { id: "form-submit", cat: "Forms", title: "Submit feedback confirms the result", desc: "After submitting, success or failure is unmistakable and next steps are given." },
+  { id: "dash-priority", cat: "Dashboard", title: "Most important number leads", desc: "The headline metric answers the main question before any detail." },
+  { id: "dash-scan", cat: "Dashboard", title: "Scan path follows the decision", desc: "Layout order matches how users decide: summary, change, cause, action." },
+  { id: "dash-freshness", cat: "Dashboard", title: "Data freshness is stated", desc: "Users can see when data was updated and whether it can be trusted now." },
+  { id: "dash-action", cat: "Dashboard", title: "Insights lead to an action", desc: "Every alert or chart offers the obvious next action beside it." },
+  { id: "dash-empty", cat: "Dashboard", title: "Empty and no-data states explain themselves", desc: "Blank areas say why there is no data and what would populate them." },
+  { id: "mobile-thumb", cat: "Mobile", title: "Primary actions sit in thumb reach", desc: "Main actions are reachable one-handed without stretching or regripping." },
+  { id: "mobile-target", cat: "Mobile", title: "Tap targets are large and separated", desc: "Targets are at least 44px with enough spacing to avoid mis-taps." },
+  { id: "mobile-loading", cat: "Mobile", title: "Loading states keep orientation", desc: "Skeletons or progress show what is coming; the screen never feels stuck." },
+  { id: "mobile-offline", cat: "Mobile", title: "Poor connection degrades gracefully", desc: "Offline or slow states explain what still works and retry without data loss." },
+  { id: "mobile-keyboard", cat: "Mobile", title: "Keyboard does not hide the task", desc: "The field, its label, and the action stay visible while typing." },
+  { id: "content-headline", cat: "Content", title: "Headline carries the main point", desc: "Headings alone tell the story when scanned top to bottom." },
+  { id: "content-jargon", cat: "Content", title: "Jargon is explained or removed", desc: "Specialist terms are defined in place or replaced with everyday words." },
+  { id: "content-voice", cat: "Content", title: "Voice fits the moment", desc: "Tone matches the stakes: calm for problems, brief for confirmations." },
+  { id: "content-link", cat: "Content", title: "Link text says where it goes", desc: "Links describe their destination; no vague 'click here' or bare URLs." },
+  { id: "content-numbers", cat: "Content", title: "Numbers show units and meaning", desc: "Figures carry units, dates, and comparisons so they can be judged." },
+  { id: "onboard-value", cat: "Onboarding", title: "Value is shown before sign-up effort", desc: "Users see what they gain before being asked for details or permissions." },
+  { id: "onboard-firsttask", cat: "Onboarding", title: "First task is small and completable", desc: "The first step can be finished quickly and gives a sense of progress." },
+  { id: "onboard-permission", cat: "Onboarding", title: "Permissions are asked in context", desc: "Each permission request explains why, at the moment it is needed." },
+  { id: "onboard-skip", cat: "Onboarding", title: "Skipping is allowed without penalty", desc: "Optional setup can be skipped and found again later." },
+  { id: "onboard-resume", cat: "Onboarding", title: "Setup progress is resumable", desc: "Leaving mid-setup returns the user to the same place, not the start." },
+  { id: "checkout-price", cat: "Checkout", title: "Total price is clear before payment", desc: "The full amount, including charges, is visible before card details are asked." },
+  { id: "checkout-fees", cat: "Checkout", title: "Fees are itemised, never surprising", desc: "Every extra charge is named and shown before the final step." },
+  { id: "checkout-payment-error", cat: "Checkout", title: "Payment errors preserve entered details", desc: "A declined or failed payment keeps the basket and explains how to retry." },
+  { id: "checkout-confirm", cat: "Checkout", title: "Confirmation proves the order landed", desc: "Order reference, amount, and what happens next are confirmed on screen and by message." },
+  { id: "checkout-guest", cat: "Checkout", title: "Guest path is not blocked", desc: "Buying without an account is possible, or the account benefit is honestly explained." },
+  { id: "search-query", cat: "Search", title: "Search box invites the right query", desc: "Placeholder and suggestions show what can be searched, in user words." },
+  { id: "search-suggest", cat: "Search", title: "Suggestions help before submitting", desc: "Autocomplete corrects spelling and offers likely intents as the user types." },
+  { id: "search-filter", cat: "Search", title: "Filters match how users narrow down", desc: "Filter options use user language and show counts or clear effects." },
+  { id: "search-results", cat: "Search", title: "Results are ranked and scannable", desc: "Best matches lead, with enough detail to choose without opening each one." },
+  { id: "search-noresults", cat: "Search", title: "No-results state offers a way onward", desc: "Empty results suggest broader terms, popular items, or a human route." },
+  { id: "ai-capability", cat: "AI chat", title: "Capabilities and limits are honest", desc: "Users can tell what the assistant can and cannot do before relying on it." },
+  { id: "ai-source", cat: "AI chat", title: "Answers show their sources", desc: "Claims that matter link to evidence the user can check." },
+  { id: "ai-control", cat: "AI chat", title: "User stays in control", desc: "Suggestions can be edited, rejected, or undone; nothing sends itself." },
+  { id: "ai-correct", cat: "AI chat", title: "Wrong answers can be corrected", desc: "Users can flag, retry, or steer when the assistant misunderstands." },
+  { id: "ai-privacy", cat: "AI chat", title: "Data use is explained before sharing", desc: "What is stored or shared is stated plainly before sensitive input." },
   // DSS — Accessibility. Official GovTech Digital Service Standards WCAG controls.
   // Catalog: https://info.standards.tech.gov.sg/control-catalog/dss/
   // Perceivable: https://info.standards.tech.gov.sg/control-catalog/dss/wp/
@@ -2166,65 +2228,171 @@ function renderSelected() {
   `).join("");
 }
 
-const PRESETS = [["nextstep","trust","handoff","error"],["stage","handoff","status","support"]];
-async function applyPreset(ids) {
-  const allOn = ids.every(id => selected.some(x => x.id === id));
-  if (allOn) {
-    const keep = new Set(PRESETS.filter(other => other.join() !== ids.join() && other.every(id => selected.some(x => x.id === id))).flat());
-    const removing = selected.filter(x => ids.includes(x.id) && !keep.has(x.id));
-    await removeCriteria(removing);
+const TEMPLATE_ICONS = {
+  quick: '<circle cx="12" cy="12" r="9"/><path d="M13 7l-4 6h3l-1 4 4-6h-3z"/>',
+  service: '<circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 12h8M12 8l3 4-3 4"/>',
+  journey: '<circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 19h7a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8"/>',
+  forms: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+  dashboard: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/>',
+  mobile: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+  content: '<path d="M5 5h14M5 10h14M5 15h9M5 20h6"/>',
+  onboarding: '<path d="M4 19V6a2 2 0 0 1 2-2h4v17H6a2 2 0 0 1-2-2z"/><path d="M10 4h4a2 2 0 0 1 2 2v13h-6"/><path d="m17 8 3 3-3 3"/>',
+  checkout: '<path d="M3 4h2l2 12h11l2-8H7"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  ai: '<path d="M12 3l1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7z"/>',
+  star: '<path d="m12 4 2.3 4.7L19 9.4l-3.5 3.4.8 4.9L12 15.4l-4.3 2.3.8-4.9L5 9.4l4.7-.7z"/>',
+  save: '<path d="M12 5v14M5 12h14"/>'
+};
+function templateIcon(name) {
+  return '<span class="template-icon" aria-hidden="true"><svg viewBox="0 0 24 24">' + (TEMPLATE_ICONS[name] || TEMPLATE_ICONS.star) + '</svg></span>';
+}
+const TEMPLATES = [
+  { id: "quick", name: "Quick review", desc: "Purpose, action, scan", icon: "quick", ids: ["quick-purpose","quick-action","quick-scan","quick-reassurance","quick-wayforward"] },
+  { id: "service", name: "Service flow", desc: "Stage, handoff, status", icon: "service", ids: ["service-stage","service-responsibility","service-wait","service-channel","service-help"] },
+  { id: "journey", name: "Journey", desc: "Pain, emotion, triggers", icon: "journey", ids: ["journey-step-purpose","journey-transition","journey-emotion-shift","journey-trigger","journey-exit"] },
+  { id: "forms", name: "Forms", desc: "Labels, errors, recovery", icon: "forms", ids: ["form-label","form-required","form-format","form-error","form-submit"] },
+  { id: "dashboard", name: "Dashboard", desc: "Hierarchy, scan, action", icon: "dashboard", ids: ["dash-priority","dash-scan","dash-freshness","dash-action","dash-empty"] },
+  { id: "mobile", name: "Mobile", desc: "Thumb, tap, loading", icon: "mobile", ids: ["mobile-thumb","mobile-target","mobile-loading","mobile-offline","mobile-keyboard"] },
+  { id: "content", name: "Content", desc: "Headlines, jargon, numbers", icon: "content", ids: ["content-headline","content-jargon","content-voice","content-link","content-numbers"] },
+  { id: "onboarding", name: "Onboarding", desc: "Value, first task, skip", icon: "onboarding", ids: ["onboard-value","onboard-firsttask","onboard-permission","onboard-skip","onboard-resume"] },
+  { id: "checkout", name: "Checkout", desc: "Price, trust, payment", icon: "checkout", ids: ["checkout-price","checkout-fees","checkout-payment-error","checkout-confirm","checkout-guest"] },
+  { id: "search", name: "Search", desc: "Find, filter, results", icon: "search", ids: ["search-query","search-suggest","search-filter","search-results","search-noresults"] },
+  { id: "ai", name: "AI chat", desc: "Trust, control, recovery", icon: "ai", ids: ["ai-capability","ai-source","ai-control","ai-correct","ai-privacy"] }
+];
+const PRESETS = [TEMPLATES[0].ids, TEMPLATES[1].ids];
+let previewTemplateKey = "";
+function templateCriteria(t) {
+  if (Array.isArray(t.criteria)) return t.criteria.map(c => ({ id: c.id, cat: c.cat || "Custom", title: c.title, desc: c.desc || "" }));
+  return (t.ids || []).map(id => LIBRARY.find(x => x.id === id)).filter(Boolean).map(c => ({ ...c }));
+}
+function loadCustomTemplates() {
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem("evalLoopTemplates") || "[]"); } catch (e) { saved = []; }
+  if (!Array.isArray(saved)) saved = [];
+  const mine = saved.filter(t => t && t.name && Array.isArray(t.criteria))
+    .map((t, i) => ({ id: "custom-" + i, name: t.name, desc: "Saved by you", icon: "star", custom: true, store: "evalLoopTemplates", storeIndex: i, criteria: t.criteria }));
+  // Legacy custom presets (ids only) stay available as My templates.
+  loadCustomPresets().forEach((preset, i) => {
+    if (preset && preset.name && Array.isArray(preset.ids))
+      mine.push({ id: "legacy-" + i, name: preset.name, desc: "Saved by you", icon: "star", custom: true, store: "evalLoopPresets", storeIndex: i, ids: preset.ids });
+  });
+  return mine;
+}
+function allTemplates() { return TEMPLATES.concat(loadCustomTemplates()); }
+function templateIsOn(t) {
+  const crit = templateCriteria(t);
+  return crit.length > 0 && crit.every(c => selected.some(x => x.id === c.id));
+}
+async function applyTemplate(t) {
+  const crit = templateCriteria(t);
+  if (templateIsOn(t)) {
+    await removeCriteria(selected.filter(x => crit.some(c => c.id === x.id)));
     return;
   }
-  ids.forEach(id => {
+  crit.forEach(c => { if (!selected.some(x => x.id === c.id)) selected.push({ ...c }); });
+  if (t.id === "journey") setEvalType("journey");
+  renderSelected(); renderCriteriaSelector(); syncAfterCriteriaChange();
+  showToast(t.name + " template applied");
+}
+async function applyPreset(ids) {
+  (ids || []).forEach(id => {
     const c = LIBRARY.find(x => x.id === id);
     if (c && !selected.some(x => x.id === id)) selected.push({ ...c });
   });
   renderSelected(); renderCriteriaSelector(); syncAfterCriteriaChange();
 }
-document.querySelectorAll("[data-preset]").forEach((btn, i) => {
-  btn.addEventListener("click", () => applyPreset(PRESETS[i]));
-});
-function loadCustomPresets() { try { return JSON.parse(localStorage.getItem("evalLoopPresets") || "[]"); } catch (e) { return []; } }
-function renderCustomPresets() {
-  const wrap = document.getElementById("custom-presets"); if (!wrap) return;
-  wrap.innerHTML = "";
-  loadCustomPresets().forEach((preset, i) => {
-    const item = document.createElement("span");
-    item.className = "custom-preset";
-    const btn = document.createElement("button");
-    btn.type = "button"; btn.className = "choice-card preset-btn custom-preset-btn";
-    const name = document.createElement("span");
-    name.className = "choice-card-name"; name.textContent = preset.name;
-    const desc = document.createElement("span");
-    desc.className = "choice-card-desc";
-    desc.textContent = preset.ids.length + (preset.ids.length === 1 ? " criterion" : " criteria");
-    btn.append(name, desc);
-    const on = preset.ids.length && preset.ids.every(id => selected.some(x => x.id === id));
-    if (on) btn.classList.add("preset-on");
-    btn.setAttribute("aria-pressed", on ? "true" : "false");
-    btn.addEventListener("click", () => applyPreset(preset.ids));
-    const del = document.createElement("button");
-    del.type = "button"; del.className = "custom-preset-delete"; del.textContent = "×";
-    del.title = "Delete preset " + preset.name;
-    del.setAttribute("aria-label", "Delete preset " + preset.name);
-    del.addEventListener("click", async () => {
-      if (!await confirmDialog("Delete preset \"" + preset.name + "\"?", "Delete", true)) return;
-      const all = loadCustomPresets(); all.splice(i, 1);
-      localStorage.setItem("evalLoopPresets", JSON.stringify(all)); renderCustomPresets();
-    });
-    item.append(btn, del);
-    wrap.append(item);
-  });
+function renderTemplatePreview() {
+  const panel = document.getElementById("template-preview");
+  if (!panel) return;
+  const t = allTemplates().find(x => x.id === previewTemplateKey);
+  if (!t) { panel.classList.add("hidden"); panel.innerHTML = ""; return; }
+  const crit = templateCriteria(t);
+  const on = templateIsOn(t);
+  panel.classList.remove("hidden");
+  panel.innerHTML =
+    '<h4>' + escapeHTML(t.name) + '</h4>' +
+    '<p class="template-preview-desc">' + escapeHTML(t.desc) + ' · ' + crit.length + (crit.length === 1 ? ' criterion' : ' criteria') + '</p>' +
+    crit.map(c => '<div class="template-preview-row"><span class="template-preview-check" aria-hidden="true">✓</span><span><b>' +
+      escapeHTML(c.title) + '</b>' + (c.desc ? '<small>' + escapeHTML(c.desc) + '</small>' : '') + '</span></div>').join("") +
+    '<div class="template-preview-actions">' +
+      '<button type="button" class="primary" data-template-use>' + (on ? 'Remove template' : 'Use ' + escapeHTML(t.name)) + '</button>' +
+      '<button type="button" class="secondary" data-template-close>Close</button>' +
+    '</div>';
+  panel.querySelector("[data-template-use]").addEventListener("click", async () => { await applyTemplate(t); renderTemplates(); });
+  panel.querySelector("[data-template-close]").addEventListener("click", () => { previewTemplateKey = ""; renderTemplates(); });
 }
-document.getElementById("save-preset").addEventListener("click", async () => {
-  if (!selected.length) { showToast("Select criteria first"); return; }
-  const name = await promptDialog("Preset name");
-  if (!name) return;
-  const all = loadCustomPresets();
-  all.push({ name, ids: selected.map(x => x.id) });
-  localStorage.setItem("evalLoopPresets", JSON.stringify(all));
-  renderCustomPresets(); showToast("Preset saved");
-});
+function renderTemplates() {
+  const row = document.getElementById("template-row");
+  if (!row) return;
+  row.innerHTML = "";
+  allTemplates().forEach(t => {
+    const crit = templateCriteria(t);
+    const on = templateIsOn(t);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "choice-card template-card" + (on ? " preset-on" : "");
+    btn.dataset.template = t.id;
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.setAttribute("aria-expanded", previewTemplateKey === t.id ? "true" : "false");
+    btn.innerHTML = templateIcon(t.icon) +
+      '<span class="choice-card-name">' + escapeHTML(t.name) + '</span>' +
+      '<span class="choice-card-desc">' + escapeHTML(t.desc) + '</span>' +
+      '<span class="template-count">' + crit.length + (crit.length === 1 ? ' criterion' : ' criteria') + '</span>';
+    btn.addEventListener("click", () => {
+      previewTemplateKey = previewTemplateKey === t.id ? "" : t.id;
+      renderTemplates();
+      if (previewTemplateKey) document.getElementById("template-preview")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+    if (t.custom) {
+      const item = document.createElement("span");
+      item.className = "custom-preset";
+      btn.classList.add("custom-preset-btn");
+      const del = document.createElement("button");
+      del.type = "button"; del.className = "custom-preset-delete"; del.textContent = "×";
+      del.title = "Delete template " + t.name;
+      del.setAttribute("aria-label", "Delete template " + t.name);
+      del.addEventListener("click", async () => {
+        if (!await confirmDialog("Delete template \"" + t.name + "\"?", "Delete", true)) return;
+        let all = [];
+        try { all = JSON.parse(localStorage.getItem(t.store) || "[]"); } catch (e) { all = []; }
+        all.splice(t.storeIndex, 1);
+        localStorage.setItem(t.store, JSON.stringify(all));
+        if (previewTemplateKey === t.id) previewTemplateKey = "";
+        renderTemplates(); showToast("Template deleted");
+      });
+      item.append(btn, del);
+      row.append(item);
+    } else {
+      row.append(btn);
+    }
+  });
+  const save = document.createElement("button");
+  save.type = "button";
+  save.className = "choice-card template-card save-preset-card";
+  save.id = "save-template";
+  save.innerHTML = templateIcon("save") +
+    '<span class="choice-card-name">My template</span>' +
+    '<span class="choice-card-desc">Save current criteria</span>' +
+    '<span class="template-count">' + selected.length + ' selected</span>';
+  save.addEventListener("click", async () => {
+    if (!selected.length) { showToast("Select criteria first"); return; }
+    const name = await promptDialog("Template name");
+    if (!name) return;
+    let all = [];
+    try { all = JSON.parse(localStorage.getItem("evalLoopTemplates") || "[]"); } catch (e) { all = []; }
+    if (!Array.isArray(all)) all = [];
+    const criteria = selected.map(c => ({ id: c.id, cat: c.cat || "Custom", title: c.title, desc: c.desc || "" }));
+    const existing = all.findIndex(t => t && t.name === name);
+    if (existing >= 0) all[existing] = { name, criteria }; else all.push({ name, criteria });
+    localStorage.setItem("evalLoopTemplates", JSON.stringify(all));
+    renderTemplates(); showToast("Template saved");
+  });
+  row.append(save);
+  renderTemplatePreview();
+}
+function loadCustomPresets() { try { return JSON.parse(localStorage.getItem("evalLoopPresets") || "[]"); } catch (e) { return []; } }
+function renderCustomPresets() { renderTemplates(); }
+renderTemplates();
 
 const RICH_ICONS = {
   bold: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 4h8a4 4 0 0 1 0 8H6z"/><path d="M6 12h9a4 4 0 0 1 0 8H6z"/></svg>',
@@ -2323,16 +2491,7 @@ function promptDialog(label) {
     input.addEventListener("keydown", e => { if (e.key === "Enter") wrap.querySelector('[data-act="ok"]').click(); });
   });
 }
-function updatePresetStates() {
-  renderCustomPresets();
-  document.querySelectorAll("[data-preset]").forEach((btn, i) => {
-    const ids = PRESETS[i] || [];
-    const onCount = ids.filter(id => selected.some(x => x.id === id)).length;
-    const on = ids.length && onCount === ids.length;
-    btn.classList.toggle("preset-on", !!on);
-    btn.setAttribute("aria-pressed", on ? "true" : "false");
-  });
-}
+function updatePresetStates() { renderTemplates(); }
 function quickAddCriterion(input) {
   const title = input.value.trim();
   if (!title) return;

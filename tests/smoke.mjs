@@ -12,9 +12,9 @@ const scenario = `
 <script>
 window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
 (async () => { try {
-  // URL prefill (?project=Checkout&preset=quick): name set, 4 criteria selected.
+  // URL prefill (?project=Checkout&preset=quick): name set, 5 criteria selected.
   if (document.getElementById("project-name").value !== "Checkout") throw new Error("prefill project missing");
-  if (selected.length !== 4) throw new Error("prefill preset selected " + selected.length);
+  if (selected.length !== 5) throw new Error("prefill template selected " + selected.length);
   evaluations = [
     { project: "Good", date: Date.now(), nextReview: "2026-12-20", notes: "see www.example.com",
       results: [{ id: "handoff", title: "Handoff is clear", cat: "Service Design", score: "fail", priority: "high", comment: "x", recommendedFix: "y" }],
@@ -27,40 +27,109 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (document.querySelectorAll("#history-list .card").length !== 1) throw new Error("filter failed");
   setProjectFilter("");
   showView("library"); showView("eval");
-  // Preset tap path: clicking Quick review must select all 4, clicking again clears them.
+  // Template tap path: card -> preview criteria -> Use applies; Remove clears.
   selected = []; renderSelected(); renderCriteriaSelector();
-  const presetBtns = document.querySelectorAll("[data-preset]");
-  if (presetBtns.length !== 2) throw new Error("preset buttons missing");
-  if (![...presetBtns].every(b => b.classList.contains("choice-card") &&
-      b.querySelector(".choice-card-desc").textContent === "4 criteria" &&
-      b.getBoundingClientRect().height >= 72)) throw new Error("preset choice cards/counts");
-  if (presetBtns[0].querySelector(".choice-card-name").textContent !== "Quick review" ||
-      presetBtns[1].querySelector(".choice-card-name").textContent !== "Service flow") throw new Error("preset card names");
-  presetBtns[0].click();
-  const presetIds = selected.map(x => x.id).sort().join(",");
-  if (presetIds !== "error,handoff,nextstep,trust") throw new Error("quick review preset selected " + presetIds);
-  if (presetBtns[0].getAttribute("aria-pressed") !== "true" ||
-      getComputedStyle(presetBtns[0]).borderColor !== "rgb(15, 118, 110)" ||
-      getComputedStyle(presetBtns[0]).backgroundColor !== "rgb(240, 253, 249)") throw new Error("quick review preset card not marked on");
-  presetBtns[0].click();
-  if (selected.length !== 0) throw new Error("quick review preset did not toggle off");
-  // Shared criterion: both presets on, Quick review off must keep Service flow's 4.
-  presetBtns[0].click(); presetBtns[1].click();
-  presetBtns[0].click();
-  const keptIds = selected.map(x => x.id).sort().join(",");
-  if (keptIds !== "handoff,stage,status,support") throw new Error("shared preset unselect kept " + keptIds);
+  const templateCards = [...document.querySelectorAll("[data-template]")];
+  const templateNames = templateCards.map(b => b.querySelector(".choice-card-name").textContent).join("|");
+  if (templateNames !== "Quick review|Service flow|Journey|Forms|Dashboard|Mobile|Content|Onboarding|Checkout|Search|AI chat")
+    throw new Error("template card names " + templateNames);
+  if (!templateCards.every(b => b.classList.contains("template-card") &&
+      b.querySelector(".template-icon svg") &&
+      getComputedStyle(b.querySelector(".template-icon svg")).strokeWidth === "1.8px" &&
+      b.querySelector(".template-count").textContent === "5 criteria" &&
+      b.getBoundingClientRect().height >= 128)) throw new Error("template cards/icons/counts");
+  // Distinct criteria: no id shared between templates, none generic library ids.
+  const templateIdList = TEMPLATES.flatMap(t => t.ids);
+  if (new Set(templateIdList).size !== templateIdList.length) throw new Error("template criteria repeat");
+  if (templateIdList.some(id => ["nextstep","trust","handoff","error","stage","status","support"].includes(id)))
+    throw new Error("template criteria generic");
+  if (!templateIdList.every(id => LIBRARY.some(c => c.id === id))) throw new Error("template criteria missing from library");
+  // 2-col phone geometry in a 390px frame.
+  const tFrame = document.createElement("iframe");
+  tFrame.style.cssText = "width:390px;height:900px;border:0;";
+  document.body.appendChild(tFrame);
+  const tDoc = tFrame.contentDocument;
+  const tStyles = [...document.querySelectorAll("style")].map(el => el.textContent).join(" ");
+  tDoc.open();
+  tDoc.write("<style>" + tStyles + "</style><div class='container'><div class='choice-cards template-cards'>" +
+    templateCards.slice(0, 4).map(b => b.outerHTML).join("") + "</div></div>");
+  tDoc.close();
+  const tRects = [...tDoc.querySelectorAll(".template-card")].map(el => el.getBoundingClientRect());
+  const twoCol = Math.abs(tRects[0].top - tRects[1].top) < 1 && tRects[2].top > tRects[0].bottom - 1 &&
+    tDoc.documentElement.scrollWidth <= 391;
+  tFrame.remove();
+  if (!twoCol) throw new Error("template cards not 2-col phone");
+  // Preview before use: tapping Forms shows its criteria, selects nothing yet.
+  document.querySelector('[data-template="forms"]').click();
+  const tPreview = document.getElementById("template-preview");
+  if (tPreview.classList.contains("hidden") || !tPreview.textContent.includes("Label") ||
+      tPreview.querySelectorAll(".template-preview-row").length !== 5 || selected.length !== 0)
+    throw new Error("template preview before use");
+  tPreview.querySelector("[data-template-use]").click();
+  await new Promise(r => setTimeout(r, 0));
+  const formIds = selected.map(x => x.id).sort().join(",");
+  if (formIds !== "form-error,form-format,form-label,form-required,form-submit")
+    throw new Error("forms template applied " + formIds);
+  if (document.querySelector('[data-template="forms"]').getAttribute("aria-pressed") !== "true" ||
+      getComputedStyle(document.querySelector('[data-template="forms"]')).borderColor !== "rgb(15, 118, 110)")
+    throw new Error("forms template card not marked on");
+  // Journey template switches evaluation type.
+  document.querySelector('[data-template="journey"]').click();
+  document.querySelector("#template-preview [data-template-use]").click();
+  await new Promise(r => setTimeout(r, 0));
+  if (evalType !== "journey" || !selected.some(x => x.id === "journey-trigger")) throw new Error("journey template type/criteria");
+  setEvalType("screen");
+  // Remove via preview clears only that template's criteria.
+  document.querySelector('[data-template="forms"]').click();
+  if (!document.querySelector("#template-preview [data-template-use]").textContent.includes("Remove"))
+    throw new Error("template preview remove label");
+  document.querySelector("#template-preview [data-template-use]").click();
+  await new Promise(r => setTimeout(r, 0));
+  if (selected.some(x => x.id.startsWith("form-")) || !selected.some(x => x.id === "journey-trigger"))
+    throw new Error("template remove kept others");
+  selected = []; previewTemplateKey = ""; renderSelected(); renderCriteriaSelector();
+  // My template: save current criteria (incl. custom) to localStorage, apply, delete.
+  selected = [{ id: "custom-smoke-1", cat: "Custom", title: "My own criterion", desc: "Mine" },
+              { ...LIBRARY.find(c => c.id === "form-label") }];
+  renderSelected();
+  const realPromptDialog = promptDialog;
+  promptDialog = async () => "My template";
+  document.getElementById("save-template").click();
+  await new Promise(r => setTimeout(r, 0));
+  promptDialog = realPromptDialog;
+  const savedTemplates = JSON.parse(localStorage.getItem("evalLoopTemplates") || "[]");
+  if (savedTemplates.length !== 1 || savedTemplates[0].criteria.length !== 2 ||
+      savedTemplates[0].criteria[0].title !== "My own criterion") throw new Error("my template saved");
+  selected = []; renderSelected();
+  const myCard = [...document.querySelectorAll("[data-template]")]
+    .find(b => b.querySelector(".choice-card-name").textContent === "My template");
+  if (!myCard || !document.querySelector(".custom-preset-delete")) throw new Error("my template card/delete");
+  myCard.click();
+  document.querySelector("#template-preview [data-template-use]").click();
+  await new Promise(r => setTimeout(r, 0));
+  if (!selected.some(x => x.id === "custom-smoke-1" && x.title === "My own criterion"))
+    throw new Error("my template custom criterion applied");
+  const realConfirmForTemplate = confirmDialog;
+  confirmDialog = async () => true;
+  document.querySelector(".custom-preset-delete").click();
+  await new Promise(r => setTimeout(r, 0));
+  confirmDialog = realConfirmForTemplate;
+  if (JSON.parse(localStorage.getItem("evalLoopTemplates") || "[]").length !== 0 ||
+      [...document.querySelectorAll("[data-template]")].some(b => b.querySelector(".choice-card-name").textContent === "My template"))
+    throw new Error("my template deleted");
+  // Legacy custom preset still appears as a template and applies.
   localStorage.setItem("evalLoopPresets", JSON.stringify([{ name: "My preset", ids: ["nextstep"] }]));
-  renderCustomPresets();
-  const customCard = document.querySelector(".custom-preset-btn");
-  if (!customCard || !customCard.classList.contains("choice-card") ||
-      customCard.querySelector(".choice-card-name").textContent !== "My preset" ||
-      customCard.querySelector(".choice-card-desc").textContent !== "1 criterion" ||
-      !document.querySelector(".custom-preset-delete")) throw new Error("custom preset choice card");
-  customCard.click();
-  if (!selected.some(x => x.id === "nextstep") || document.querySelector(".custom-preset-btn").getAttribute("aria-pressed") !== "true") throw new Error("custom preset card tap on");
-  document.querySelector(".custom-preset-btn").click();
-  if (selected.some(x => x.id === "nextstep")) throw new Error("custom preset card tap off");
-  localStorage.removeItem("evalLoopPresets"); renderCustomPresets();
+  renderTemplates();
+  const legacyCard = [...document.querySelectorAll("[data-template]")]
+    .find(b => b.querySelector(".choice-card-name").textContent === "My preset");
+  if (!legacyCard) throw new Error("legacy preset template card");
+  selected = []; renderSelected();
+  legacyCard.click();
+  document.querySelector("#template-preview [data-template-use]").click();
+  await new Promise(r => setTimeout(r, 0));
+  if (!selected.some(x => x.id === "nextstep")) throw new Error("legacy preset applied");
+  localStorage.removeItem("evalLoopPresets"); localStorage.removeItem("evalLoopTemplates");
+  selected = []; previewTemplateKey = ""; renderSelected(); renderCriteriaSelector();
   // Approved 10: buckets, safe-load, example, since-last, chips, fields, report, edit-by-ID.
   if (resultBucket({score:"mixed",comment:"ok",recommendedFix:""}) !== "accepted") throw new Error("accepted mixed bucket");
   if (resultBucket({score:"mixed",comment:"",recommendedFix:""}) !== "decision") throw new Error("decision bucket");
@@ -603,8 +672,8 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   showView("home"); renderHome();
   if (btnH(document.getElementById("home-new-btn")) !== 44) throw new Error("home primary height " + btnH(document.getElementById("home-new-btn")));
   showView("eval");
-  const presetH = [...document.querySelectorAll("[data-preset]")].map(btnH);
-  if (presetH.some(h => h < 72)) throw new Error("preset card heights " + presetH);
+  const presetH = [...document.querySelectorAll("[data-template]")].map(btnH);
+  if (presetH.some(h => h < 128)) throw new Error("template card heights " + presetH);
   confirmDialog = realConfirmDialog;
   const modalPromise = confirmDialog("Delete this?", "Delete", true);
   const modalH = [...document.querySelectorAll(".modal-actions button")].map(btnH);
@@ -1117,7 +1186,7 @@ if (!(() => {
   const names = ["Start","Details","Verify","Review","Pay","Done"];
   names.forEach((name, i) => { currentScreenshots.push(svg(name)); currentNames.push(name); });
   ensureJourneySteps(); renderScreenshotPreviews();
-  selected = []; document.querySelectorAll("[data-preset]")[0].click();
+  selected = []; applyTemplate(TEMPLATES[0]);
   startScoring(true);
   const stripSteps = [...document.querySelectorAll("#scoring-area [data-journey-step]")];
   const labels = stripSteps.map(el => el.querySelector(".journey-step-name").textContent);
@@ -1547,7 +1616,7 @@ if (!(() => {
   const idx = evaluations.findIndex(x => x.project === "Journey smoke");
   editEvaluation(idx);
   const ok = evalType === "journey" && journeySteps.length === 6 &&
-    currentScores[journeySteps[2].id + "::nextstep"]?.score === "fail";
+    currentScores[journeySteps[2].id + "::quick-purpose"]?.score === "fail";
   clearForm(); clearDraft(); showView("history");
   return ok;
 })()) throw new Error("journey edit restores type, steps, step scores");
@@ -2060,4 +2129,4 @@ const dom = execFileSync(bin, ["--disable-gpu", "--no-sandbox", "--virtual-time-
 const m = dom.match(/<title>(SMOKE-[^<]*)<\/title>/);
 if (!m || m[1] !== "SMOKE-OK") { console.error("FAIL", m ? m[1] : "no result"); process.exit(1); }
 
-console.log("SMOKE-OK: all views render, filter and preset tap works");
+console.log("SMOKE-OK: all views render, filter and template tap works");

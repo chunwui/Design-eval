@@ -1229,7 +1229,7 @@
 // mirrored in localStorage, big values drop the mirror once IndexedDB
 // confirms the write. If IndexedDB is unavailable/fails (some file://
 // viewers), everything falls back to localStorage exactly as before.
-const STORE_KEYS = ["evalLoop", "evalLoopDraft", "evalLoopTemplates", "evalLoopPresets", "evalLoopQuarantine", "evalLoopPasscode", "evalLoopFirebaseConfig", "evalLoopSyncQueue", "evalLoopSyncStamps"];
+const STORE_KEYS = ["evalLoop", "evalLoopDraft", "evalLoopTemplates", "evalLoopPresets", "evalLoopQuarantine", "evalLoopPasscode", "evalLoopFirebaseConfig", "evalLoopSyncQueue", "evalLoopSyncStamps", "evalLoopLastSynced"];
 const STORE_MIRROR_LIMIT = 1000000;
 const _storeCache = new Map();
 const _storeDirty = new Set();
@@ -7642,7 +7642,7 @@ function renderSyncUI() {
     ? "Offline only — data stays in this browser (IndexedDB)."
     : _fbUser
       ? "Signed in as " + (_fbUser.email || _fbUser.uid) + " · project " + cfg.projectId +
-        (queued ? " · " + queued + " change queued" : " · up to date")
+        (queued ? " · " + queued + " change queued" : " · up to date") + (storeGet("evalLoopLastSynced") ? " · Last synced " + new Date(+storeGet("evalLoopLastSynced")).toLocaleString() : "")
       : "Firebase configured (" + cfg.projectId + ") — sign in to sync." +
         (queued ? " " + queued + " change queued." : "");
   const signin = document.getElementById("sync-signin");
@@ -7717,7 +7717,7 @@ async function syncNow(){
  let skipped=0; const batch=_fbDb.batch(); let writes=0;
  for(const e of evaluations){ const json=JSON.stringify(e); if(json.length>900000){skipped++;continue;} if(stamps[e.id]?.hash!==json){ const at=Date.now(); batch.set(syncReviewsRef().doc(e.id),{evaluation:json,clientUpdatedAt:at,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}); stamps[e.id]={at,hash:json}; writes++; } }
  if(writes) await batch.commit();
- storeSet("evalLoopSyncStamps",JSON.stringify(stamps)); storeSet("evalLoopSyncQueue","[]"); renderSyncUI();
+ storeSet("evalLoopSyncStamps",JSON.stringify(stamps)); storeSet("evalLoopLastSynced",String(Date.now())); storeSet("evalLoopSyncQueue","[]"); renderSyncUI();
  showToast(skipped?("Synced — "+skipped+" large review(s) kept local only"):"Synced with Firebase"); return true;
 }
 // Screenshot/document upload scaffold: private per-user Storage path.

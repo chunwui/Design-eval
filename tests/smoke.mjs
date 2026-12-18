@@ -2323,6 +2323,39 @@ if (!(() => {
     if (!cameraInputTapped || researchCameraKey !== "nextstep" ||
         document.getElementById("research-wrap-nextstep").classList.contains("hidden"))
       throw new Error("research camera exact tap");
+    // Research UI polish (chun screenshot): Owner/Due labels quiet,
+    // Camera aligned on the Research row at exactly 44px, toolbar
+    // compact + even with a soft mint active state (no solid block).
+    const researchRow = document.querySelector(".eval-row[data-id='nextstep']");
+    const ownerLabel = researchRow.querySelector("label[for='owner-nextstep']");
+    const dueLabel = researchRow.querySelector("label[for='due-nextstep']");
+    if (!ownerLabel.querySelector(".muted") || !dueLabel.querySelector(".muted") ||
+        ownerLabel.getBoundingClientRect().height > 20 ||
+        dueLabel.getBoundingClientRect().height > 20)
+      throw new Error("owner/due labels");
+    const ownerInput = document.getElementById("owner-nextstep");
+    const dueInput = document.getElementById("due-nextstep");
+    if (Math.round(ownerInput.getBoundingClientRect().height) !== 48 ||
+        Math.round(dueInput.getBoundingClientRect().height) !== 48 ||
+        Math.abs(ownerInput.getBoundingClientRect().top - dueInput.getBoundingClientRect().top) > 1)
+      throw new Error("owner/due input alignment");
+    const researchToggle = researchRow.querySelector(".research-toggle");
+    if (Math.round(cameraBtn.getBoundingClientRect().height) !== 44 ||
+        researchToggle.getBoundingClientRect().height < 44 ||
+        Math.abs((cameraBtn.getBoundingClientRect().top + 22) -
+                 (researchToggle.getBoundingClientRect().top + researchToggle.getBoundingClientRect().height / 2)) > 2)
+      throw new Error("research actions alignment");
+    const toolbarBtns = [...researchRow.querySelectorAll(".rich-toolbar button")];
+    const widths = toolbarBtns.map(b => b.getBoundingClientRect().width);
+    if (toolbarBtns.length !== 6 ||
+        toolbarBtns.some(b => Math.round(b.getBoundingClientRect().height) !== 44) ||
+        Math.max(...widths) - Math.min(...widths) > 1)
+      throw new Error("rich toolbar even 44px " + widths.join(","));
+    toolbarBtns[0].classList.add("on");
+    const activeBg = getComputedStyle(toolbarBtns[0]).backgroundColor;
+    toolbarBtns[0].classList.remove("on");
+    if (activeBg !== "rgb(204, 251, 241)")
+      throw new Error("rich toolbar active mint " + activeBg);
     const photoCanvas = document.createElement("canvas");
     photoCanvas.width = 80; photoCanvas.height = 60;
     const photoCtx = photoCanvas.getContext("2d");

@@ -7583,7 +7583,7 @@ updateHistoryBadge();
   let startX = null, startY = null;
   // Board drags (and form/scroll surfaces) are not segment swipes:
   // dragging a sticky right must never jump to Home.
-  const swipeIgnore = "input, textarea, select, .board-canvas, .agenda-shots, .journey-strip, .modal-backdrop, .peek-backdrop, .lightbox";
+  const swipeIgnore = "input, textarea, select, .board-canvas, .board-cols, .agenda-shots, .journey-strip, .modal-backdrop, .peek-backdrop, .lightbox";
   document.addEventListener("touchstart", e => {
     if (e.target.closest(swipeIgnore)) { startX = null; startY = null; return; }
     const t = e.changedTouches[0]; startX = t.clientX; startY = t.clientY;

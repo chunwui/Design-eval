@@ -1124,7 +1124,7 @@
 
     <section class="eval-section hidden" id="board-section" aria-label="Journey board">
       <div class="eval-section-head"><span class="step-num" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="M11 7h6a2 2 0 0 1 2 2v4"/></svg></span><h3>Journey board</h3><span class="muted" id="board-count"></span></div>
-      <p class="board-sub">Map steps, emotions and pain points. Saved offline with this review.</p>
+      <p class="board-sub">Map steps, emotions and pain points. Saved offline with this review.</p><label class="field-label" for="board-description">Description <span class="muted">optional</span></label><textarea id="board-description" class="writing-area" rows="3" maxlength="1000" placeholder="Completion journey…"></textarea>
       <div class="board-toolbar" role="group" aria-label="Board tools">
         <button type="button" id="board-add" class="on">+ Note</button>
         <button type="button" id="board-seed">From steps</button>
@@ -1514,7 +1514,7 @@ let boardArrows = [];
 let boardSelectedId = "";
 let boardConnectMode = false;
 let boardConnectFrom = "";
-let includeBoardInReport = true; // Journey default: board in report
+let includeBoardInReport = true; let boardDescription = ""; // Journey default: board in report
 let scoreFields = {};
 // Re-review carry-forward: { id, date, project } of the prior review, or null.
 let reReviewOf = null;
@@ -1716,12 +1716,12 @@ function normalizeBoard(board) {
     .filter(a => a && ids.has(String(a.from)) && ids.has(String(a.to)) && a.from !== a.to)
     .filter(a => { const k = a.from + ">" + a.to; if (seen.has(k)) return false; seen.add(k); return true; })
     .slice(0, 120).map(a => ({ id: String(a.id || ("arrow-" + a.from + "-" + a.to)), from: String(a.from), to: String(a.to) }));
-  return { notes, arrows };
+  return { notes, arrows, description: String(board?.description || "").slice(0,1000) };
 }
-function boardSnapshot() { return JSON.parse(JSON.stringify(normalizeBoard({ notes: boardNotes, arrows: boardArrows }))); }
+function boardSnapshot() { return JSON.parse(JSON.stringify(normalizeBoard({ notes: boardNotes, arrows: boardArrows, description: boardDescription }))); }
 function setBoard(board) {
   const clean = normalizeBoard(board);
-  boardNotes = clean.notes; boardArrows = clean.arrows;
+  boardNotes = clean.notes; boardArrows = clean.arrows; boardDescription = clean.description;
   boardSelectedId = ""; boardConnectMode = false; boardConnectFrom = "";
   renderBoard();
 }
@@ -1739,7 +1739,7 @@ function renderBoard() {
   const exportBtn = document.getElementById("board-export");
   if (exportBtn) exportBtn.disabled = !boardNotes.length;
   const includeToggle = document.getElementById("board-include-report");
-  if (includeToggle) includeToggle.checked = includeBoardInReport;
+  if (includeToggle) includeToggle.checked = includeBoardInReport; const desc=document.getElementById("board-description"); if(desc && desc.value!==boardDescription) desc.value=boardDescription;
   const hint = document.getElementById("board-hint");
   if (hint) hint.textContent = boardConnectMode
     ? (boardConnectFrom ? "Now tap the note the arrow points to." : "Tap the first note, then the note it leads to.")
@@ -1789,6 +1789,7 @@ function updateBoardArrows() {
   });
 }
 window.addEventListener("resize", () => updateBoardArrows());
+document.getElementById("board-description")?.addEventListener("input", e => { boardDescription = e.target.value; saveDraftSoon(); });
 document.getElementById("board-include-report")?.addEventListener("change", e => {
   includeBoardInReport = !!e.target.checked;
   saveDraftSoon();
@@ -2537,7 +2538,7 @@ function updateStartBar() {
 }
 function clearForm() {
   reReviewOf = null;
-  boardNotes = []; boardArrows = []; boardSelectedId = ""; boardConnectMode = false; boardConnectFrom = ""; includeBoardInReport = true;
+  boardNotes = []; boardArrows = []; boardDescription = ""; boardSelectedId = ""; boardConnectMode = false; boardConnectFrom = ""; includeBoardInReport = true;
   evalType = "screen"; journeySteps = []; activeJourneyStepId = ""; scoreFields = {};
   annotations = [];
   selected = [];
@@ -4094,7 +4095,7 @@ async function saveEvaluationInternal(options = {}) {
   selected = [];
   currentScores = {};
   scoreFields = {};
-  boardNotes = []; boardArrows = []; boardSelectedId = "";
+  boardNotes = []; boardArrows = []; boardDescription = ""; boardSelectedId = "";
   evalType = "screen"; journeySteps = []; activeJourneyStepId = ""; setEvalType("screen");
   currentScreenshots = [];
   proposedScreenshots = [];
@@ -4635,7 +4636,7 @@ function generateReport() {
   const boardReportHTML = (e.evalType === "journey" && reportBoard.notes.length) ? `
     <section class="board-report" aria-label="Journey board">
       <div class="board-report-head"><h2>Journey board</h2></div>
-      <div class="board-report-body"${boardIncluded ? "" : ' style="display:none;"'}>
+      ${reportBoard.description ? `<p>${escapeHTML(reportBoard.description)}</p>` : ""}<div class="board-report-body"${boardIncluded ? "" : ' style="display:none;"'}>
         <div class="board-snapshot" role="img" aria-label="Journey board snapshot with ${reportBoard.notes.length} notes">
           <svg class="board-snapshot-svg" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="board-report-arrow-head" markerWidth="4" markerHeight="4" refX="3.5" refY="1.5" orient="auto"><path d="M0 0L3.5 1.5L0 3z" fill="#94A3B8"/></marker></defs>${reportBoard.arrows.map(a => {
             const from = reportBoard.notes.find(n => n.id === a.from);

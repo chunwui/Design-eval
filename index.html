@@ -7682,6 +7682,7 @@ async function initFirebase() {
         console.warn("Firestore persistence", err);
     });
     _fbStorage = firebase.storage();
+    _fbAuth.getRedirectResult().then(result=>{ if(result&&result.user){ if((result.user.email||"").toLowerCase()!=="lim.chunwui@gmail.com"){ _fbAuth.signOut(); showToast("This account is not on the allowlist"); } else { _fbUser=result.user; renderSyncUI(); syncNow().catch(()=>{}); } } }).catch(err=>showToast("Sign-in failed: "+(err.message||err)));
     _fbAuth.onAuthStateChanged(user => { if(user && (user.email||"").toLowerCase()!=="lim.chunwui@gmail.com"){ _fbAuth.signOut(); _fbUser=null; } else _fbUser=user; renderSyncUI(); });
     return _fbApp;
   })();
@@ -7691,6 +7692,8 @@ async function initFirebase() {
 async function firebaseSignIn() {
   await initFirebase();
   const provider = new firebase.auth.GoogleAuthProvider();
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  if (standalone) { await _fbAuth.signInWithRedirect(provider); return; }
   const result = await _fbAuth.signInWithPopup(provider);
   if ((result.user.email || "").toLowerCase() !== "lim.chunwui@gmail.com") { await _fbAuth.signOut(); throw new Error("This account is not on the allowlist"); }
   _fbUser = result.user;

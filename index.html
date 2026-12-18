@@ -7711,7 +7711,7 @@ async function shareReview(i){
  await _fbDb.collection("shares").doc(token).set({evaluation:json,owner:_fbUser.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
  const url=location.origin+location.pathname+"?share="+token;
  await navigator.clipboard?.writeText(url).catch(()=>{});
- if(typeof choiceDialog==="function") await choiceDialog("Read-only link copied:\n"+url,[{label:"Done",value:"ok",primary:true}]); else showToast("Share link copied");
+ showToast("Read-only link copied");
 }
 async function loadSharedReview(){
  const token=new URLSearchParams(location.search).get("share"); if(!token) return false;

@@ -2135,6 +2135,149 @@ if (!(() => {
     }
     search.value = "";
     search.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    // Table view: one Cards | Issues | Reviews toggle with line icons.
+    const viewBtns = [...document.querySelectorAll("[data-history-view]")];
+    if (viewBtns.map(b => b.textContent.trim()).join("|") !== "Cards|Issues|Reviews" ||
+        !viewBtns.every(b => b.querySelector("svg") &&
+          getComputedStyle(b.querySelector("svg")).strokeWidth === "1.8px" &&
+          b.getBoundingClientRect().height >= 44) ||
+        viewBtns[0].getAttribute("aria-pressed") !== "true")
+      throw new Error("history view toggle icons");
+    viewBtns[1].click();
+    let issueRows = [...document.querySelectorAll("[data-issue-row]")];
+    const issuesTable = document.querySelector(".issues-table");
+    if (historyViewMode !== "issues" || !issuesTable || issueRows.length !== 6 ||
+        !document.querySelector(".table-count").textContent.includes("Showing 6 of 15 issues") ||
+        !document.querySelector(".table-count").textContent.includes("latest review per project"))
+      throw new Error("issues table latest/open/count rows=" + issueRows.length +
+        " count=" + document.querySelector(".table-count")?.textContent);
+    // Default sort Due: overdue first (Mei, fee at Details).
+    if (!issueRows[0].textContent.includes("Trust signals are present") ||
+        !issueRows[0].textContent.includes("Mei") ||
+        !issueRows[0].textContent.includes("Overdue") ||
+        document.querySelector("[data-issue-sort]").value !== "due")
+      throw new Error("issues default sort overdue first " + issueRows[0].textContent);
+    const issueHeads = [...issuesTable.querySelectorAll("th")].map(th => th.textContent.trim()).join("|");
+    if (issueHeads !== "Issue|Project|Score|Priority|Owner|Due|Status")
+      throw new Error("issues desktop columns " + issueHeads);
+    // Phone priority columns / desktop full columns / pills fit labels.
+    const tableHTML = document.querySelector(".history-view-toggle").outerHTML +
+      document.querySelector(".table-card").outerHTML;
+    for (const tblWidth of [360, 390, 1100]) {
+      const tblFrame = document.createElement("iframe");
+      tblFrame.style.cssText = "width:" + tblWidth + "px;height:900px;border:0;";
+      document.body.appendChild(tblFrame);
+      const tblDoc = tblFrame.contentDocument;
+      tblDoc.open();
+      tblDoc.write("<style>" + tStyles + "</style><div class='container'>" + tableHTML + "</div>");
+      tblDoc.close();
+      const phone = tblWidth <= 640;
+      const visibleHeads = [...tblDoc.querySelectorAll(".issues-table th")]
+        .filter(th => tblDoc.defaultView.getComputedStyle(th).display !== "none")
+        .map(th => th.textContent.trim()).join("|");
+      const pillsFit = [...tblDoc.querySelectorAll(".table-pill")]
+        .every(pill => pill.scrollWidth <= pill.clientWidth + 1 &&
+          tblDoc.defaultView.getComputedStyle(pill).whiteSpace === "nowrap");
+      const ownersFit = [...tblDoc.querySelectorAll(".table-owner")]
+        .every(el => el.scrollWidth <= el.clientWidth + 1);
+      const toggleFits = [...tblDoc.querySelectorAll("[data-history-view]")]
+        .every(b => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().height >= 44);
+      const noOverflow = tblDoc.documentElement.scrollWidth <= tblWidth + 1;
+      const headRow = tblDoc.querySelector(".issues-table thead tr");
+      const firstRow = tblDoc.querySelector(".issues-table tbody tr");
+      const headerClear = headRow.getBoundingClientRect().bottom <=
+        firstRow.getBoundingClientRect().top + 1;
+      tblFrame.remove();
+      if (visibleHeads !== (phone ? "Issue|Owner|Due" : "Issue|Project|Score|Priority|Owner|Due|Status") ||
+          !pillsFit || !ownersFit || !toggleFits || !noOverflow || !headerClear)
+        throw new Error("issues table geometry " + tblWidth + " heads=" + visibleHeads +
+          " pills=" + pillsFit + " owners=" + ownersFit + " headerClear=" + headerClear + " toggle=" + toggleFits + " overflow=" + noOverflow);
+    }
+    // Filters exact taps: Overdue, Owner, Open only.
+    document.querySelector("[data-issue-filter='overdue']").click();
+    issueRows = [...document.querySelectorAll("[data-issue-row]")];
+    if (issueRows.length !== 1 || !issueRows[0].textContent.includes("Overdue"))
+      throw new Error("issues overdue filter " + issueRows.length);
+    document.querySelector("[data-issue-filter='overdue']").click();
+    const ownerSelect = document.querySelector("[data-issue-owner]");
+    ownerSelect.value = "James";
+    ownerSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    issueRows = [...document.querySelectorAll("[data-issue-row]")];
+    if (issueRows.length !== 4 || !issueRows.every(r => r.textContent.includes("James")))
+      throw new Error("issues owner filter " + issueRows.length);
+    const ownerSelect2 = document.querySelector("[data-issue-owner]");
+    ownerSelect2.value = "";
+    ownerSelect2.dispatchEvent(new Event("change", { bubbles: true }));
+    document.querySelector("[data-issue-filter='open']").click();
+    issueRows = [...document.querySelectorAll("[data-issue-row]")];
+    if (issueRows.length !== 15 ||
+        !document.querySelector(".table-count").textContent.includes("Showing 15 of 15"))
+      throw new Error("issues open-off shows all latest " + issueRows.length);
+    document.querySelector("[data-issue-filter='open']").click();
+    // Sort exact taps: Priority then back to Due.
+    const sortSelect = document.querySelector("[data-issue-sort]");
+    sortSelect.value = "priority";
+    sortSelect.dispatchEvent(new Event("change", { bubbles: true }));
+    issueRows = [...document.querySelectorAll("[data-issue-row]")];
+    if (!issueRows[0].textContent.includes("High"))
+      throw new Error("issues priority sort " + issueRows[0].textContent);
+    const sortSelect2 = document.querySelector("[data-issue-sort]");
+    sortSelect2.value = "due";
+    sortSelect2.dispatchEvent(new Event("change", { bubbles: true }));
+    // Search reuse in table: latest only, older Service fee/Mei excluded.
+    search.value = "fee Mei";
+    search.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    issueRows = [...document.querySelectorAll("[data-issue-row]")];
+    if (issueRows.length !== 1 || !issueRows[0].textContent.includes("Sign-up journey"))
+      throw new Error("issues search reuse latest only " + issueRows.length);
+    search.value = "";
+    search.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    // Row tap opens evidence in Cards, expanded.
+    document.querySelector("[data-issue-row]").click();
+    if (historyViewMode !== "cards" ||
+        document.querySelectorAll(".history-card.paper-open").length !== 1 ||
+        !document.querySelector(".history-card.paper-open").textContent.includes("Sign-up journey"))
+      throw new Error("issue row tap evidence");
+    // Reviews table exact tap.
+    document.querySelector("[data-history-view='reviews']").click();
+    const reviewRows = [...document.querySelectorAll("[data-review-row]")];
+    const reviewHeads = [...document.querySelectorAll(".reviews-table th")]
+      .map(th => th.textContent.trim()).join("|");
+    if (historyViewMode !== "reviews" || reviewRows.length !== 3 ||
+        reviewHeads !== "Project|Type|Status|Fails|Mixed|Pass|F · M · P|Trend|Reviewer|Version|Date" ||
+        !document.querySelector(".reviews-table").textContent.includes("Improving ↓") ||
+        !document.querySelector(".table-count").textContent.includes("Showing 3 reviews"))
+      throw new Error("reviews table rows/heads/trend " + reviewRows.length + " " + reviewHeads);
+    const reviewsHTML = document.querySelector(".table-card").outerHTML;
+    for (const revWidth of [360, 1100]) {
+      const revFrame = document.createElement("iframe");
+      revFrame.style.cssText = "width:" + revWidth + "px;height:700px;border:0;";
+      document.body.appendChild(revFrame);
+      const revDoc = revFrame.contentDocument;
+      revDoc.open();
+      revDoc.write("<style>" + tStyles + "</style><div class='container'>" + reviewsHTML + "</div>");
+      revDoc.close();
+      const visibleHeads = [...revDoc.querySelectorAll(".reviews-table th")]
+        .filter(th => revDoc.defaultView.getComputedStyle(th).display !== "none")
+        .map(th => th.textContent.trim()).join("|");
+      const pillsFit = [...revDoc.querySelectorAll(".table-pill")]
+        .every(pill => pill.scrollWidth <= pill.clientWidth + 1);
+      const noOverflow = revDoc.documentElement.scrollWidth <= revWidth + 1;
+      const projectWide = revWidth > 640 ||
+        revDoc.querySelector(".reviews-table .col-project").getBoundingClientRect().width >= 100;
+      revFrame.remove();
+      if (visibleHeads !== (revWidth <= 640
+            ? "Project|Status|F · M · P"
+            : "Project|Type|Status|Fails|Mixed|Pass|Trend|Reviewer|Version|Date") ||
+          !pillsFit || !noOverflow || !projectWide)
+        throw new Error("reviews table geometry " + revWidth + " heads=" + visibleHeads);
+    }
+    document.querySelector("[data-review-row]").click();
+    if (historyViewMode !== "cards" ||
+        document.querySelectorAll(".history-card.paper-open").length !== 1)
+      throw new Error("review row tap opens card");
+    issueTableFilters = { open: true, overdue: false, owner: "" };
+    issueTableSort = "due";
     // Scoring exact path: Fail reveals owner/due, values save into pending result + agenda chips.
     clearForm(); clearDraft(); showView("eval");
     document.getElementById("project-name").value = "OwnerProj";

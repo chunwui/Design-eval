@@ -739,6 +739,78 @@
   .home-filter-chip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2); padding: var(--space-2); letter-spacing: -0.01em; }
   .home-filter-chip span { min-width: 0; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; text-wrap: balance; line-height: 1.25; }
   .home-filter-chip b { min-width: 0; }
+
+  /* History table view: Cards | Issues | Reviews, one toggle.
+     Phone keeps priority columns only (Issues: Issue/Owner/Due;
+     Reviews: Project/Status/Counts) — no horizontal scroll, due date
+     never hidden. Desktop shows every column. Pills are nowrap with
+     even padding so every score/status label fits its pill. */
+  .history-view-toggle { display: grid; max-width: 560px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #EEF2F7; border: 1px solid var(--border); border-radius: 14px; padding: 4px; margin: 0 0 var(--space-4); }
+  .history-view-toggle button { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 44px; padding: 0 var(--space-2); border: 0; border-radius: 10px; background: transparent; font: inherit; font-size: 14px; font-weight: 700; color: #475569; cursor: pointer; white-space: nowrap; }
+  .history-view-toggle button svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .history-view-toggle button.on { background: var(--teal); color: #FFFFFF; box-shadow: 0 4px 12px rgba(15,118,110,0.24); }
+  .history-view-toggle button:focus-visible { outline: 3px solid var(--teal); outline-offset: 1px; }
+  .table-card { padding: 0; overflow: visible; }
+  .data-table tbody tr:last-child td:first-child { border-bottom-left-radius: 18px; }
+  .data-table tbody tr:last-child td:last-child { border-bottom-right-radius: 18px; }
+  .table-toolbar { padding: var(--space-4) var(--space-4) var(--space-3); }
+  .table-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+  .table-chip { min-height: 44px; padding: 0 14px; border: 1px solid #CBD5E1; border-radius: 999px; background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; color: var(--navy); cursor: pointer; white-space: nowrap; }
+  .table-chip.on { background: var(--navy); border-color: var(--navy); color: #FFFFFF; }
+  .table-chip:focus-visible, .table-owner-select:focus-visible, .table-sort-select:focus-visible { outline: 3px solid var(--teal); outline-offset: 1px; }
+  .table-owner-select, .table-sort-select { width: auto; min-height: 44px; margin-top: 0; padding: 0 10px; border: 1px solid #CBD5E1; border-radius: 999px; background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; color: var(--navy); cursor: pointer; }
+  .table-meta-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); }
+  .table-count { color: var(--muted); font-size: 13px; line-height: 1.4; }
+  .table-sort { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); font-size: 13px; font-weight: 700; }
+  .data-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .data-table th { position: sticky; top: 68px; z-index: 2; background: #F8FAFC; color: var(--muted); font-size: 12px; font-weight: 800; text-align: left; padding: var(--space-3); border-top: 1px solid #EEF2F7; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .data-table td { padding: var(--space-3); border-bottom: 1px solid #EEF2F7; vertical-align: top; font-size: 14px; line-height: 1.4; overflow-wrap: normal; word-break: normal; }
+  .data-table tbody tr { cursor: pointer; }
+  .data-table tbody tr:hover { background: #F0FDFA; }
+  .data-table tbody tr:focus-visible { outline: 3px solid var(--teal); outline-offset: -3px; }
+  .data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .table-title { display: block; font-weight: 800; color: var(--navy); line-height: 1.35; text-wrap: balance; overflow-wrap: normal; word-break: normal; hyphens: none; }
+  .table-sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: 12px; line-height: 1.45; margin-top: 2px; overflow-wrap: anywhere; }
+  .table-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; line-height: 1.25; white-space: nowrap; }
+  .table-pill.fail, .table-pill.action { background: #FEF2F2; color: #B91C1C; }
+  .table-pill.mixed, .table-pill.decision { background: #FFFBEB; color: #92400E; }
+  .table-pill.pass, .table-pill.ready, .table-pill.accepted { background: #ECFDF5; color: #047857; }
+  .table-pill.unscored, .table-pill.progress { background: #F1F5F9; color: #475569; }
+  .table-pill.consideration { background: #EEF4FB; color: #315A8A; }
+  .table-owner { display: inline-flex; white-space: nowrap; align-items: center; gap: 7px; font-weight: 700; color: var(--navy); overflow-wrap: anywhere; }
+  .table-owner.unassigned { color: var(--muted); font-weight: 600; }
+  .table-due { display: block; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .table-due .table-pill { margin-bottom: 4px; }
+  .table-trend { font-size: 12.5px; letter-spacing: -0.01em; font-weight: 800; white-space: nowrap; }
+  .table-trend.improving { color: #059669; } .table-trend.worse { color: #DC2626; } .table-trend.same { color: #64748B; }
+  .table-empty { padding: var(--space-5) var(--space-4); color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .col-phone-only { display: none; }
+  .issues-table .col-issue { width: 24%; } .issues-table .col-desktop:nth-child(2) { width: 16%; }
+  .issues-table th:nth-child(3) { width: 9%; } .issues-table th:nth-child(4) { width: 9%; }
+  .issues-table .col-owner { width: 12%; } .issues-table .col-due { width: 13%; }
+  .issues-table th:nth-child(7) { width: 17%; }
+  .reviews-table .col-project { width: 19%; } .reviews-table th:nth-child(2) { width: 8%; }
+  .reviews-table .col-status { width: 15%; } .reviews-table th:nth-child(4),
+  .reviews-table th:nth-child(5), .reviews-table th:nth-child(6) { width: 5.5%; }
+  .reviews-table th:nth-child(8) { width: 14%; } .reviews-table th:nth-child(9) { width: 11%; }
+  .reviews-table th:nth-child(10) { width: 8.5%; } .reviews-table th:nth-child(11) { width: 8%; }
+  @media (max-width: 640px) {
+    .col-desktop { display: none; }
+    .col-phone-only { display: table-cell; }
+    .data-table th, .data-table td { padding: var(--space-3) var(--space-2); }
+    .data-table th:first-child, .data-table td:first-child { padding-left: var(--space-4); }
+    .data-table th:last-child, .data-table td:last-child { padding-right: var(--space-4); }
+    .issues-table .col-issue { width: auto; }
+    .issues-table .col-owner { width: 98px; }
+    .issues-table .col-due { width: 82px; }
+    .reviews-table .col-project { width: auto; }
+    .reviews-table .col-status { width: 124px; }
+    .reviews-table .col-counts { width: 64px; white-space: nowrap; font-size: 13px; }
+    .reviews-table .table-pill { padding: 4px 8px; }
+    .data-table .table-title { font-size: 14px; }
+    .data-table th.col-desktop, .data-table td.col-desktop { width: 0; }
+    .issues-table .col-issue, .reviews-table .col-project { width: auto; }
+  }
 </style>
 </head>
 <body>
@@ -889,6 +961,11 @@
     <div class="history-search">
       <label class="field-label" for="history-search" style="margin-top:0;">Find any finding</label>
       <input type="search" class="search-input" id="history-search" placeholder="Search findings…" autocomplete="off">
+    </div>
+    <div class="history-view-toggle" role="group" aria-label="History view">
+      <button type="button" data-history-view="cards" aria-pressed="true" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Cards</button>
+      <button type="button" data-history-view="issues" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".5"/></svg>Issues</button>
+      <button type="button" data-history-view="reviews" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg>Reviews</button>
     </div>
     <div id="project-filter"></div>
     <div id="history-list"></div>
@@ -5443,6 +5520,23 @@ function renderHome() {
 }
 
 let historyProjectFilter = "";
+let historyViewMode = "cards";
+let issueTableFilters = { open: true, overdue: false, owner: "" };
+let issueTableSort = "due";
+function syncHistoryViewToggle() {
+  document.querySelectorAll("[data-history-view]").forEach(btn => {
+    const on = btn.dataset.historyView === historyViewMode;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", String(on));
+  });
+}
+function setHistoryViewMode(mode) {
+  historyViewMode = ["cards", "issues", "reviews"].includes(mode) ? mode : "cards";
+  syncHistoryViewToggle();
+  renderHistory();
+}
+document.querySelectorAll("[data-history-view]").forEach(btn =>
+  btn.addEventListener("click", () => setHistoryViewMode(btn.dataset.historyView)));
 document.getElementById("history-search")?.addEventListener("input", event => {
   historySearchQuery = event.target.value || "";
   renderHistory();
@@ -5465,6 +5559,8 @@ function openAttentionReport(id, idx) {
 }
 function openEvaluationInHistory(id, idx) {
   historyProjectFilter = "";
+  historyViewMode = "cards";
+  syncHistoryViewToggle();
   showView("history");
   const cards = [...document.querySelectorAll("#history-list .history-card")];
   const target = cards.find(c => id && c.dataset.evalId === id) || cards.find(c => Number(c.dataset.evalIdx) === idx);
@@ -5675,9 +5771,236 @@ function historyEvaluationMatches(e, tokens) {
   if (tokens.every(token => String(e.project || "").toLowerCase().includes(token))) return true;
   return (e.results || []).some(r => historyFindingMatches(e, r, tokens));
 }
+
+// Table view: data at a glance. Issues = latest review per project
+// only (re-reviews would duplicate every issue), default sort overdue
+// first then due date — the stock-take order. Row tap opens the
+// finding's evidence in Cards; the table is a finding aid.
+function issueStatus(r) {
+  const bucket = resultBucket(r);
+  return bucket === "action" ? ["Action required", "action"]
+    : bucket === "decision" ? ["Need decision", "decision"]
+    : bucket === "accepted" ? ["Accepted", "accepted"]
+    : bucket === "consideration" ? ["For consideration", "consideration"]
+    : bucket === "pass" ? ["Ready", "ready"] : ["In progress", "progress"];
+}
+function scoreLabel(score) {
+  return score === "fail" ? "Fail" : score === "mixed" ? "Mixed" : score === "pass" ? "Pass" : "Unscored";
+}
+function tablePill(label, cls) {
+  return `<span class="table-pill ${cls}">${escapeHTML(label)}</span>`;
+}
+function issueRows(visibleGroups, searchTokens) {
+  return visibleGroups.flatMap(group => {
+    const latest = group.items[0];
+    if (!latest) return [];
+    return (latest.e.results || [])
+      .filter(r => !searchTokens.length || historyFindingMatches(latest.e, r, searchTokens))
+      .map(r => ({ e: latest.e, idx: latest.idx, r }));
+  });
+}
+function sortIssueRows(rows) {
+  const prRank = { high: 0, med: 1, low: 2 };
+  const scoreRank = { fail: 0, mixed: 1, unscored: 2, pass: 3 };
+  const dueKey = r => validDueDate(r.dueDate) || "9999-12-31";
+  return [...rows].sort((a, b) => {
+    if (issueTableSort === "priority") {
+      return ((prRank[a.r.priority || "med"] ?? 1) - (prRank[b.r.priority || "med"] ?? 1)) ||
+        dueKey(a.r).localeCompare(dueKey(b.r));
+    }
+    if (issueTableSort === "score") {
+      return ((scoreRank[a.r.score] ?? 2) - (scoreRank[b.r.score] ?? 2)) ||
+        dueKey(a.r).localeCompare(dueKey(b.r));
+    }
+    // Due (default): overdue first, then earliest due, no-due last.
+    return (Number(isIssueOverdue(b.r)) - Number(isIssueOverdue(a.r))) ||
+      dueKey(a.r).localeCompare(dueKey(b.r)) ||
+      ((prRank[a.r.priority || "med"] ?? 1) - (prRank[b.r.priority || "med"] ?? 1)) ||
+      ((scoreRank[a.r.score] ?? 2) - (scoreRank[b.r.score] ?? 2)) ||
+      String(a.r.title).localeCompare(String(b.r.title));
+  });
+}
+function issuesTableHTML(visibleGroups, searchTokens) {
+  const all = issueRows(visibleGroups, searchTokens);
+  const owners = [...new Set(all.map(({ r }) => String(r.owner || "").trim()).filter(Boolean))].sort();
+  if (issueTableFilters.owner && issueTableFilters.owner !== "__unassigned" &&
+      !owners.includes(issueTableFilters.owner)) issueTableFilters.owner = "";
+  const filtered = all.filter(({ r }) => {
+    const bucket = resultBucket(r);
+    if (issueTableFilters.open && !["action", "decision", "unscored"].includes(bucket)) return false;
+    if (issueTableFilters.overdue && !isIssueOverdue(r)) return false;
+    if (issueTableFilters.owner === "__unassigned" && String(r.owner || "").trim()) return false;
+    if (issueTableFilters.owner && issueTableFilters.owner !== "__unassigned" &&
+        String(r.owner || "").trim() !== issueTableFilters.owner) return false;
+    return true;
+  });
+  const rows = sortIssueRows(filtered);
+  const ownerCell = r => {
+    const owner = String(r.owner || "").trim();
+    return owner
+      ? `<span class="table-owner"><span class="owner-initial" aria-hidden="true">${escapeHTML(owner.slice(0, 1).toUpperCase())}</span>${escapeHTML(owner)}</span>`
+      : `<span class="table-owner unassigned">Unassigned</span>`;
+  };
+  const dueCell = r => {
+    const due = validDueDate(r.dueDate);
+    if (!due) return `<span class="table-due muted">—</span>`;
+    return isIssueOverdue(r)
+      ? `<span class="table-due">${tablePill("Overdue", "action")}<span class="table-sub">${escapeHTML(formatDateShort(new Date(due + "T12:00:00")))}</span></span>`
+      : `<span class="table-due">${escapeHTML(formatDateShort(new Date(due + "T12:00:00")))}</span>`;
+  };
+  return `<div class="card table-card">
+    <div class="table-toolbar">
+      <div class="table-filters">
+        <button type="button" class="table-chip${issueTableFilters.open ? " on" : ""}" data-issue-filter="open" aria-pressed="${issueTableFilters.open}">Open only</button>
+        <button type="button" class="table-chip${issueTableFilters.overdue ? " on" : ""}" data-issue-filter="overdue" aria-pressed="${issueTableFilters.overdue}">Overdue</button>
+        <select class="table-owner-select" data-issue-owner aria-label="Filter by owner">
+          <option value=""${!issueTableFilters.owner ? " selected" : ""}>All owners</option>
+          <option value="__unassigned"${issueTableFilters.owner === "__unassigned" ? " selected" : ""}>Unassigned</option>
+          ${owners.map(owner => `<option value="${escapeHTML(owner)}"${issueTableFilters.owner === owner ? " selected" : ""}>${escapeHTML(owner)}</option>`).join("")}
+        </select>
+      </div>
+      <div class="table-meta-row">
+        <span class="table-count">Showing ${rows.length} of ${all.length} issue${all.length === 1 ? "" : "s"} · latest review per project</span>
+        <label class="table-sort">Sort
+          <select class="table-sort-select" data-issue-sort aria-label="Sort issues">
+            <option value="due"${issueTableSort === "due" ? " selected" : ""}>Due ↓</option>
+            <option value="priority"${issueTableSort === "priority" ? " selected" : ""}>Priority</option>
+            <option value="score"${issueTableSort === "score" ? " selected" : ""}>Score</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    ${rows.length ? `<table class="data-table issues-table">
+      <thead><tr>
+        <th class="col-issue" scope="col">Issue</th>
+        <th class="col-desktop" scope="col">Project</th>
+        <th class="col-desktop" scope="col">Score</th>
+        <th class="col-desktop" scope="col">Priority</th>
+        <th class="col-owner" scope="col">Owner</th>
+        <th class="col-due" scope="col">Due</th>
+        <th class="col-desktop" scope="col">Status</th>
+      </tr></thead>
+      <tbody>${rows.map(({ e, idx, r }) => {
+        const [status, statusCls] = issueStatus(r);
+        const step = displayJourneyStepName(r);
+        const problem = String(r.comment || "").trim();
+        return `<tr tabindex="0" data-issue-row="${idx}" data-issue-eval-id="${escapeHTML(e.id || "")}" data-issue-finding-id="${escapeHTML(r.id || "")}" aria-label="Open evidence for ${escapeHTML(r.title)}">
+          <td class="col-issue"><span class="table-title">${escapeHTML(r.title)}</span>
+            <span class="table-sub">${escapeHTML(e.project)} · ${scoreLabel(r.score)}${step ? " · " + escapeHTML(step) : ""}${problem ? " · " + escapeHTML(problem) : ""}</span></td>
+          <td class="col-desktop">${escapeHTML(e.project)}<span class="table-sub">${e.evalType === "journey" ? "Journey" : "Screen"}</span></td>
+          <td class="col-desktop">${tablePill(scoreLabel(r.score), ["fail", "mixed", "pass"].includes(r.score) ? r.score : "unscored")}</td>
+          <td class="col-desktop">${escapeHTML({ high: "High", med: "Med", low: "Low" }[r.priority || "med"] || "Med")}</td>
+          <td class="col-owner">${ownerCell(r)}</td>
+          <td class="col-due">${dueCell(r)}</td>
+          <td class="col-desktop">${tablePill(status, statusCls)}</td>
+        </tr>`;
+      }).join("")}</tbody>
+    </table>` : `<div class="table-empty">No issues match. Clear search or filters to see all.</div>`}
+  </div>`;
+}
+function reviewsTableHTML(visibleGroups, searchTokens) {
+  const entries = visibleGroups.flatMap(group => group.items.map((item, pos) => ({
+    ...item, previous: group.items[pos + 1]?.e || null
+  }))).filter(({ e }) => !searchTokens.length || historyEvaluationMatches(e, searchTokens));
+  const trendCell = (e, previous) => {
+    if (!previous) return `<span class="table-trend same">—</span>`;
+    const cf = scoreCounts(e).fail, pf = scoreCounts(previous).fail;
+    return cf < pf ? `<span class="table-trend improving">Improving ↓</span>`
+      : cf > pf ? `<span class="table-trend worse">Worse ↑</span>`
+      : `<span class="table-trend same">Unchanged</span>`;
+  };
+  return `<div class="card table-card">
+    <div class="table-toolbar"><div class="table-meta-row" style="margin-top:0;">
+      <span class="table-count">Showing ${entries.length} review${entries.length === 1 ? "" : "s"}</span>
+    </div></div>
+    ${entries.length ? `<table class="data-table reviews-table">
+      <thead><tr>
+        <th class="col-project" scope="col">Project</th>
+        <th class="col-desktop" scope="col">Type</th>
+        <th class="col-status" scope="col">Status</th>
+        <th class="col-desktop num" scope="col">Fails</th>
+        <th class="col-desktop num" scope="col">Mixed</th>
+        <th class="col-desktop num" scope="col">Pass</th>
+        <th class="col-phone-only col-counts num" scope="col">F · M · P</th>
+        <th class="col-desktop" scope="col">Trend</th>
+        <th class="col-desktop" scope="col">Reviewer</th>
+        <th class="col-desktop" scope="col">Version</th>
+        <th class="col-desktop" scope="col">Date</th>
+      </tr></thead>
+      <tbody>${entries.map(({ e, idx, previous }) => {
+        const counts = scoreCounts(e);
+        const label = statusLabel(e);
+        const cls = label === "Ready" ? "ready" : label === "Action required" ? "action"
+          : label === "Need reviewer decision" ? "decision"
+          : label === "For consideration" ? "consideration" : "progress";
+        const shortLabel = label === "Need reviewer decision" ? "Need decision" : label;
+        return `<tr tabindex="0" data-review-row="${idx}" data-review-eval-id="${escapeHTML(e.id || "")}" aria-label="Open ${escapeHTML(e.project)} review">
+          <td class="col-project"><span class="table-title">${escapeHTML(e.project)}</span>
+            <span class="table-sub">${e.evalType === "journey" ? "Journey" : "Screen"} · ${escapeHTML(formatDateShort(e.date))}${e.reviewer ? " · " + escapeHTML(e.reviewer) : ""}${e.designVersion ? " · " + escapeHTML(e.designVersion) : ""}</span></td>
+          <td class="col-desktop">${e.evalType === "journey" ? "Journey" : "Screen"}</td>
+          <td class="col-status">${tablePill(shortLabel, cls)}</td>
+          <td class="col-desktop num">${counts.fail}</td>
+          <td class="col-desktop num">${counts.mixed}</td>
+          <td class="col-desktop num">${counts.pass}</td>
+          <td class="col-phone-only col-counts num">${counts.fail} · ${counts.mixed} · ${counts.pass}</td>
+          <td class="col-desktop">${trendCell(e, previous)}</td>
+          <td class="col-desktop">${escapeHTML(e.reviewer || "—")}</td>
+          <td class="col-desktop">${escapeHTML(e.designVersion || "—")}</td>
+          <td class="col-desktop"><span class="table-due">${escapeHTML(formatDateShort(e.date))}</span></td>
+        </tr>`;
+      }).join("")}</tbody>
+    </table>` : `<div class="table-empty">No reviews match. Clear search to see all.</div>`}
+  </div>`;
+}
+function openTableEvidence(evalId, idx, findingId) {
+  historyViewMode = "cards";
+  syncHistoryViewToggle();
+  historyExpandedId = evalId || "";
+  renderHistory();
+  const card = [...document.querySelectorAll("#history-list .history-card")]
+    .find(c => (evalId && c.dataset.evalId === evalId) || Number(c.dataset.evalIdx) === idx);
+  if (!card) return;
+  const finding = findingId
+    ? [...card.querySelectorAll(".history-finding")].find(f => f.dataset.findingId === findingId) : null;
+  (finding || card).scrollIntoView({ behavior: "smooth", block: "start" });
+  card.classList.add("highlight");
+  setTimeout(() => card.classList.remove("highlight"), 1600);
+}
+function bindTableControls(el) {
+  el.querySelectorAll("[data-issue-filter]").forEach(btn => btn.addEventListener("click", () => {
+    const key = btn.dataset.issueFilter;
+    issueTableFilters[key] = !issueTableFilters[key];
+    renderHistory();
+  }));
+  const ownerSelect = el.querySelector("[data-issue-owner]");
+  if (ownerSelect) ownerSelect.addEventListener("change", () => {
+    issueTableFilters.owner = ownerSelect.value;
+    renderHistory();
+  });
+  const sortSelect = el.querySelector("[data-issue-sort]");
+  if (sortSelect) sortSelect.addEventListener("change", () => {
+    issueTableSort = sortSelect.value;
+    renderHistory();
+  });
+  const bindRow = (row, open) => {
+    row.addEventListener("click", open);
+    row.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); }
+    });
+  };
+  el.querySelectorAll("[data-issue-row]").forEach(row => bindRow(row, () =>
+    openTableEvidence(row.dataset.issueEvalId, Number(row.dataset.issueRow), row.dataset.issueFindingId)));
+  el.querySelectorAll("[data-review-row]").forEach(row => bindRow(row, () =>
+    openTableEvidence(row.dataset.reviewEvalId, Number(row.dataset.reviewRow), "")));
+}
 function renderHistory() {
   const el = document.getElementById("history-list");
+  syncHistoryViewToggle();
+  const toggle = document.querySelector(".history-view-toggle");
+  if (toggle) toggle.style.display = evaluations.length ? "" : "none";
   if (!evaluations.length) {
+    const filterEl = document.getElementById("project-filter");
+    if (filterEl) filterEl.innerHTML = "";
     el.innerHTML = `
     <div class="card empty-state">
       <svg width="220" height="168" viewBox="0 0 220 168" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustration of an empty evaluation archive">
@@ -5721,6 +6044,13 @@ function renderHistory() {
   });
   const visibleGroups = historyProjectFilter ? groups.filter(g => g.project.trim().toLowerCase() === historyProjectFilter.trim().toLowerCase()) : groups;
   const searchTokens = historySearchTokens();
+  if (historyViewMode === "issues" || historyViewMode === "reviews") {
+    el.innerHTML = historyViewMode === "issues"
+      ? issuesTableHTML(visibleGroups, searchTokens)
+      : reviewsTableHTML(visibleGroups, searchTokens);
+    bindTableControls(el);
+    return;
+  }
   const allHistoryEntries = visibleGroups.flatMap(group =>
     group.items.map((item, pos) => ({ ...item, group, isLatest: pos === 0, showHead: pos === 0 && group.items.length > 1 })));
   const historyEntries = searchTokens.length

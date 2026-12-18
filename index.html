@@ -17,6 +17,7 @@
     --border: #D8DEE9;
     --text: #182642;
     --muted: #52607A;
+    --placeholder: #52607A;
     /* Spacing scale: related elements 4-8px, groups 12px, sections 16-24px. */
     --space-1: 4px; --space-2: 8px; --space-3: 12px;
     --space-4: 16px; --space-5: 20px; --space-6: 24px;
@@ -49,6 +50,11 @@
   .score-btns button.mixed { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
   .score-btns button.selected { outline: 2px solid currentColor; font-weight: 700; }
   textarea, select, input[type="text"], input[type="date"] { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 14px; margin-top: 4px; }
+  input::placeholder, textarea::placeholder { color: var(--placeholder); opacity: 1; }
+  /* Writing is the core task: room to think, then grow with the text. */
+  textarea.writing-area { min-height: 112px; max-height: 320px; padding: 14px; border-radius: 12px; line-height: 1.5; overflow-y: hidden; }
+  textarea.writing-area.notes-area { min-height: 104px; }
+  textarea.writing-area.recommendation-area { min-height: 128px; }
   .field-label { display: block; margin-top: var(--space-3); font-size: 13px; font-weight: 600; }
   .agenda-item { padding: var(--space-4); margin-bottom: var(--space-3); border: 1px solid var(--border); border-radius: 14px; background: white; }
   .agenda-pills { display: flex; gap: var(--space-2); align-items: center; margin-top: 8px; flex-wrap: wrap; }
@@ -264,9 +270,9 @@
   .rich-toolbar button { border: 0; background: transparent; width: 38px; height: 34px; border-radius: 8px; cursor: pointer; display: grid; place-items: center; color: #334155; }
   .rich-toolbar button:active { background: #E2E8F0; }
   .rich-toolbar button.on { background: var(--teal); color: white; }
-  .rich-editor { border: 1px solid var(--border); border-radius: 0 0 10px 10px; padding: 10px 12px; min-height: 64px; font-size: 14px; line-height: 1.5; outline: none; background: white; }
+  .rich-editor { border: 1px solid var(--border); border-radius: 0 0 12px 12px; padding: 14px; min-height: 112px; max-height: 320px; overflow-y: auto; font-size: 14px; line-height: 1.5; outline: none; background: white; }
   .rich-editor:focus { border-color: var(--teal); }
-  .rich-editor:empty::before { content: attr(data-placeholder); color: #94A3B8; }
+  .rich-editor:empty::before { content: attr(data-placeholder); color: var(--placeholder); }
   .rich-editor ul, .rich-editor ol, .result-detail-value ul, .result-detail-value ol { margin: 4px 0; padding-left: 20px; }
   .research-toggle { background: none; border: none; color: var(--teal); font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px 0; }
   #criteria-selector { max-height: 420px; overflow-y: auto; padding: 0 16px 12px; margin-bottom: 0; }
@@ -660,18 +666,18 @@
         </button>
       </div>
       <label class="field-label-main" for="project-name">Project / Flow</label>
-      <input type="text" id="project-name" list="project-names" placeholder="e.g. Transit App – Disruption Flow" oninput="updateStartBar(); saveDraftSoon(); document.getElementById('recommendation').placeholder = this.value.trim() ? 'What should be done next for ' + this.value.trim() + '?' : 'What should be done next?';">
+      <input type="text" id="project-name" list="project-names" placeholder="e.g. Transit disruption" oninput="updateStartBar(); saveDraftSoon();">
         <datalist id="project-names"></datalist>
       <label class="field-label-main" for="project-notes">Notes</label>
-      <textarea id="project-notes" rows="2" placeholder="What are we reviewing?" oninput="saveDraftSoon()"></textarea>
+      <textarea class="writing-area notes-area" id="project-notes" rows="4" placeholder="What is being reviewed?" oninput="saveDraftSoon()"></textarea>
       <details class="optional-group" id="optional-details">
         <summary><span class="optional-label">Optional details</span> <span class="optional-hint">recommendation · reviewer · version · next review</span></summary>
         <label class="field-label-main" for="recommendation">UX Team Recommendation</label>
-        <textarea id="recommendation" rows="3" placeholder="What should be done next?" oninput="saveDraftSoon()"></textarea>
+        <textarea class="writing-area recommendation-area" id="recommendation" rows="5" placeholder="What should happen next?" oninput="saveDraftSoon()"></textarea>
         <label class="field-label-main" for="reviewer">Reviewer</label>
-        <input type="text" id="reviewer" placeholder="Who judged this design?" oninput="saveDraftSoon()">
+        <input type="text" id="reviewer" placeholder="Reviewer name" oninput="saveDraftSoon()">
         <label class="field-label-main" for="design-version">Design version / link</label>
-        <input type="text" id="design-version" placeholder="e.g. Sign-up v3 or https://…" oninput="saveDraftSoon()">
+        <input type="text" id="design-version" placeholder="Sign-up v3 or link" oninput="saveDraftSoon()">
         <label class="field-label-main" for="next-review">Next review</label>
         <input type="date" id="next-review" onchange="saveDraftSoon()">
       </details>
@@ -728,7 +734,7 @@
         </div>
       </div>
       <div id="selected-criteria" class="card" style="margin-top:12px; margin-bottom:12px;"></div>
-      <input type="text" id="quick-add" class="search-input" placeholder="Type a criterion and press Enter…" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddCriterion(this);}">
+      <input type="text" id="quick-add" class="search-input" placeholder="Add criterion + Enter" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddCriterion(this);}">
       <button class="secondary" onclick="addCustomCriterion()">+ Add custom criterion</button>
     </section>
 
@@ -751,7 +757,7 @@
     </div>
     <div class="history-search">
       <label class="field-label" for="history-search" style="margin-top:0;">Find any finding</label>
-      <input type="search" class="search-input" id="history-search" placeholder="Search project, problem, fix, owner…" autocomplete="off">
+      <input type="search" class="search-input" id="history-search" placeholder="Search findings…" autocomplete="off">
     </div>
     <div id="project-filter"></div>
     <div id="history-list"></div>
@@ -1311,12 +1317,12 @@ function customCriterionDialog() {
     wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
       <h3>Add custom criterion</h3>
       <label class="field-label-main" for="custom-title">Criterion title</label>
-      <input type="text" id="custom-title" placeholder="e.g. Error state is recoverable">
+      <input type="text" id="custom-title" placeholder="e.g. Recoverable error">
       <div id="custom-error" class="hidden" style="color:#B91C1C; font-size:13px; margin-top:6px;">Add a title first.</div>
       <label class="field-label-main" for="custom-cat">Category</label>
       <select id="custom-cat">${cats.map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join("")}</select>
       <label class="field-label-main" for="custom-desc">Short description (optional)</label>
-      <input type="text" id="custom-desc">
+      <input type="text" id="custom-desc" placeholder="Optional description">
       <div class="modal-actions">
         <button class="secondary" data-act="cancel">Cancel</button>
         <button class="primary" data-act="ok">Add</button>
@@ -1351,6 +1357,36 @@ function customCriterionDialog() {
   });
 }
 let draftTimer = null;
+function autoGrowTextarea(el, force = false) {
+  if (!el || !el.classList.contains("writing-area")) return;
+  if (force) { delete el.dataset.autoHeight; el.style.height = ""; el.style.overflowY = "hidden"; }
+  if (!el.getClientRects().length) { el.style.height = ""; return; }
+  const style = getComputedStyle(el);
+  const min = parseFloat(style.minHeight) || 112;
+  const max = parseFloat(style.maxHeight) || 320;
+  const border = (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
+  const previous = el.getBoundingClientRect().height;
+  const manual = !force && el.dataset.autoHeight && previous > parseFloat(el.dataset.autoHeight) + 2;
+  el.style.height = "auto";
+  const needed = el.scrollHeight + border;
+  let target = Math.min(Math.max(needed, min), max);
+  if (manual && target < previous) target = previous;
+  el.style.height = target + "px";
+  el.style.overflowY = needed > max ? "auto" : "hidden";
+  if (!manual) el.dataset.autoHeight = String(target);
+}
+function autoGrowTextareas(root = document, force = false) {
+  root.querySelectorAll("textarea.writing-area").forEach(el => autoGrowTextarea(el, force));
+}
+document.addEventListener("input", event => {
+  if (event.target.matches && event.target.matches("textarea.writing-area")) autoGrowTextarea(event.target);
+});
+let autoGrowResizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(autoGrowResizeTimer);
+  autoGrowResizeTimer = setTimeout(() => autoGrowTextareas(), 120);
+});
+document.getElementById("optional-details")?.addEventListener("toggle", () => autoGrowTextareas());
 function collectDraft() {
   const val = id => (document.getElementById(id) || {}).value || "";
   captureScoreFields();
@@ -1416,6 +1452,7 @@ function restoreDraft() {
     restoreScoreButtons();
   }
   updateEvalState();
+  autoGrowTextareas();
   const ds = document.getElementById("draft-status");
   if (ds) ds.textContent = "Draft restored";
   showToast("Draft restored");
@@ -1468,6 +1505,7 @@ function clearForm() {
   renderSelected();
   renderCriteriaSelector();
   updateEvalState();
+  autoGrowTextareas(document, true);
 }
 async function startBlankEvaluation() {
   const editing = window._editingId !== undefined;
@@ -1583,7 +1621,7 @@ function thumbHTML(kind, src, i) {
   return `<div class="thumb" data-kind="${kind}" data-index="${i}">
     <div class="thumb-img"><img src="${escapeHTML(src)}" alt="Screenshot ${i + 1}" draggable="false"></div>
     <button type="button" class="thumb-remove" aria-label="Remove screenshot ${i + 1}" onclick="removeScreenshot('${kind}', ${i})">×</button>
-    <textarea class="thumb-name" rows="1" placeholder="Step name" onchange="setStepName('${kind}', ${i}, this.value)" onclick="event.stopPropagation()">${escapeHTML((kind === "proposed" ? proposedNames : currentNames)[i] || "")}</textarea>
+    <textarea class="thumb-name" rows="1" placeholder="Name" onchange="setStepName('${kind}', ${i}, this.value)" onclick="event.stopPropagation()">${escapeHTML((kind === "proposed" ? proposedNames : currentNames)[i] || "")}</textarea>
     <div class="thumb-move"><button type="button" aria-label="Move left" onclick="event.stopPropagation(); moveScreenshot('${kind}', ${i}, -1)">‹</button><button type="button" aria-label="Move right" onclick="event.stopPropagation(); moveScreenshot('${kind}', ${i}, 1)">›</button></div>
   </div>`;
 }
@@ -1624,7 +1662,7 @@ async function addAnnotation(kind, index, x, y) {
     <label class="field-label">Criterion</label>
     <div id="pin-criteria" style="max-height:180px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:10px;">${selected.map(c => { const step = isJourney() && kind === "current" ? journeySteps[index] : null; const value = step ? c.id + "@" + step.id : c.id; return `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 4px;font-size:14px;"><input type="checkbox" value="${escapeHTML(value)}" style="margin-top:3px;">${escapeHTML(c.title)}${step ? " · " + escapeHTML(step.name) : ""}</label>`; }).join("")}</div>
     <label class="field-label">Note</label>
-    <input type="text" id="pin-note" placeholder="What is the issue here?" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;">
+    <input type="text" id="pin-note" placeholder="What is the issue?" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;">
     <div class="modal-actions"><button class="secondary" data-act="cancel">Cancel</button><button class="primary" data-act="ok">Add pin</button></div></div>`;
   document.body.appendChild(wrap);
   wrap.querySelector("#pin-note").focus();
@@ -1915,6 +1953,7 @@ function showView(name) {
     renderCriteriaSelector();
     loadRichEditors();
     updateEvalState();
+    requestAnimationFrame(() => autoGrowTextareas());
   }
 }
 
@@ -2316,7 +2355,7 @@ function updateCommentField(id) {
   const label = document.getElementById("comment-label-" + id);
   if (label) label.textContent = commentFieldLabel(score || scoreFields[id]?.priorScore);
   const field = document.getElementById("comment-" + id);
-  if (field) field.placeholder = scoreFields[id]?.priorScore ? "Update only if it changed" : commentFieldPlaceholder(score);
+  if (field) field.placeholder = scoreFields[id]?.priorScore ? "Update if changed" : commentFieldPlaceholder(score);
 }
 function startScoring(restoring = false) {
   const project = document.getElementById("project-name").value.trim();
@@ -2341,9 +2380,9 @@ function startScoring(restoring = false) {
     <div class="muted" style="font-size:13px; font-weight:700; margin-top:12px;">Event triggers — where should each trigger be placed on this step?</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 16px;">
       <div><label class="field-label" for="step-event-start">Trigger at interaction start (optional)</label>
-      <input type="text" id="step-event-start" placeholder="e.g. verify_start · on tap Continue" value="${escapeHTML(step.eventStart || "")}"></div>
+      <input type="text" id="step-event-start" placeholder="verify_start" value="${escapeHTML(step.eventStart || "")}"></div>
       <div><label class="field-label" for="step-event-complete">Trigger at interaction complete (optional)</label>
-      <input type="text" id="step-event-complete" placeholder="e.g. verify_complete · on success" value="${escapeHTML(step.eventComplete || "")}"></div>
+      <input type="text" id="step-event-complete" placeholder="verify_done" value="${escapeHTML(step.eventComplete || "")}"></div>
     </div>` : ""}` : "";
   const area = document.getElementById("scoring-area");
   area.classList.remove("hidden");
@@ -2376,15 +2415,15 @@ function startScoring(restoring = false) {
             </div>
           </div>
           <label class="field-label" id="comment-label-${escapeHTML(key)}" for="comment-${escapeHTML(key)}">${commentFieldLabel(currentScores[key]?.score || scoreFields[key]?.priorScore)}</label>
-          <textarea placeholder="${scoreFields[key]?.priorScore ? "Update only if it changed" : commentFieldPlaceholder(currentScores[key]?.score)}" rows="2" id="comment-${escapeHTML(key)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
+          <textarea class="writing-area" placeholder="${scoreFields[key]?.priorScore ? "Update if changed" : commentFieldPlaceholder(currentScores[key]?.score)}" rows="4" id="comment-${escapeHTML(key)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
           <div id="fix-wrap-${escapeHTML(key)}" class="hidden">
             <label class="field-label" for="fix-${escapeHTML(key)}">Recommended fix</label>
-            <textarea placeholder="${scoreFields[key]?.priorFix ? "Update only if it changed" : "What should change?"}" rows="2" id="fix-${escapeHTML(key)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
+            <textarea class="writing-area" placeholder="${scoreFields[key]?.priorFix ? "Update if changed" : "What should change?"}" rows="4" id="fix-${escapeHTML(key)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
           </div>
           <div id="owner-wrap-${escapeHTML(key)}" class="${["fail", "mixed"].includes(currentScores[key]?.score || scoreFields[key]?.priorScore) ? "" : "hidden"}">
             <div class="owner-due-fields">
               <div><label class="field-label" for="owner-${escapeHTML(key)}">Owner (optional)</label>
-              <input type="text" id="owner-${escapeHTML(key)}" placeholder="Who fixes this?" autocomplete="off" oninput="saveDraftSoon(); refreshAgendaSoon()"></div>
+              <input type="text" id="owner-${escapeHTML(key)}" placeholder="Owner" autocomplete="off" oninput="saveDraftSoon(); refreshAgendaSoon()"></div>
               <div><label class="field-label" for="due-${escapeHTML(key)}">Due date (optional)</label>
               <input type="date" id="due-${escapeHTML(key)}" onchange="saveDraftSoon(); refreshAgendaSoon()"></div>
             </div>
@@ -2392,7 +2431,7 @@ function startScoring(restoring = false) {
           <button type="button" class="research-toggle" onclick="document.getElementById('research-wrap-${escapeHTML(key)}').classList.toggle('hidden')">+ Research note</button>
           <div id="research-wrap-${escapeHTML(key)}" class="hidden">
             <div class="rich-toolbar">${richToolbarHTML(key)}</div>
-            <div class="rich-editor" contenteditable="true" data-placeholder="Research note (optional)" id="rich-${escapeHTML(key)}" oninput="syncRich('${escapeHTML(key)}')"></div>
+            <div class="rich-editor" contenteditable="true" data-placeholder="Research note" id="rich-${escapeHTML(key)}" oninput="syncRich('${escapeHTML(key)}')"></div>
             <textarea id="research-${escapeHTML(key)}" class="hidden"></textarea>
           </div>
         </div>
@@ -2455,6 +2494,7 @@ function startScoring(restoring = false) {
   }
 
   restoreScoreButtons();
+  autoGrowTextareas(area);
 }
 
 function restoreScoreButtons() {
@@ -2472,6 +2512,8 @@ function restoreScoreButtons() {
     const ownerWrap = document.getElementById("owner-wrap-" + key);
     if (ownerWrap) ownerWrap.classList.toggle("hidden", score === "pass");
     updateMixedChips(key); updateCommentField(key);
+    autoGrowTextarea(document.getElementById("comment-" + key));
+    autoGrowTextarea(document.getElementById("fix-" + key));
   });
 }
 function updateScoreProgress() {
@@ -2515,7 +2557,7 @@ function updateMixedChips(id) {
 }
 function mixedDecision(id, kind) {
   const fixWrap = document.getElementById("fix-wrap-" + id);
-  if (kind === "fix") { if (fixWrap) fixWrap.classList.remove("hidden"); document.getElementById("fix-" + id)?.focus(); }
+  if (kind === "fix") { if (fixWrap) fixWrap.classList.remove("hidden"); autoGrowTextarea(document.getElementById("fix-" + id)); document.getElementById("fix-" + id)?.focus(); }
   else { document.getElementById("comment-" + id)?.focus(); }
   updateMixedChips(id);
 }
@@ -2536,6 +2578,8 @@ function setScore(id, score, btn) {
     if (fixEl && fixEl.value === (scoreFields[id].priorFix || "")) fixEl.value = "";
   }
   updateCommentField(id);
+  autoGrowTextarea(document.getElementById("comment-" + id));
+  autoGrowTextarea(document.getElementById("fix-" + id));
   updateMixedChips(id);
   updateScoreProgress();
   saveDraftSoon();
@@ -5684,7 +5728,6 @@ if (window._dataRecovered) showToast("Saved data was damaged — backup kept, ap
   clearForm();
   if (project) {
     document.getElementById("project-name").value = project;
-    document.getElementById("recommendation").placeholder = "What should be done next for " + project.trim() + "?";
   }
   if (preset === "quick") applyPreset(PRESETS[0]);
   if (preset === "service") applyPreset(PRESETS[1]);

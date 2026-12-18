@@ -1617,7 +1617,7 @@ if (!(() => {
       window._editingId === undefined;
     if (!carriedOk) throw new Error("re-review carry-forward state");
     // Scoring UI (web-ui-taste): prior issue as evidence block, quoted
-    // problem/fix, fields empty with update-only placeholder, no pill.
+    // problem/fix, fields empty with short update placeholder, no pill.
     setActiveJourneyStep("rr-step-2");
     let row = document.querySelector('.eval-row[data-id="rr-step-2::nextstep"]');
     const priorBlock = row?.querySelector(".prior-issue");
@@ -1629,7 +1629,7 @@ if (!(() => {
         getComputedStyle(priorBlock).borderLeftWidth !== "3px" ||
         getComputedStyle(priorBlock).backgroundColor !== "rgb(254, 242, 242)" ||
         document.getElementById("comment-" + failKey).value !== "" ||
-        document.getElementById("comment-" + failKey).placeholder !== "Update only if it changed" ||
+        document.getElementById("comment-" + failKey).placeholder !== "Update if changed" ||
         document.getElementById("comment-label-" + failKey).textContent !== "Problem" ||
         document.getElementById("fix-" + failKey).value !== "" ||
         !document.getElementById("fix-wrap-" + failKey).classList.contains("hidden")) {
@@ -1911,6 +1911,140 @@ if (!(() => {
     await saveEvaluation();
     if (evaluations.length !== beforeCount) throw new Error("re-review guard with owner/due");
     clearForm(); clearDraft();
+  }
+
+
+  // Placeholder + writing areas: short mobile copy, readable contrast,
+  // taller Problem/Fix/Recommendation/notes with capped auto-grow.
+  {
+    const customPromise = customCriterionDialog();
+    const customTitle = document.getElementById("custom-title");
+    const customDesc = document.getElementById("custom-desc");
+    if (customTitle.placeholder !== "e.g. Recoverable error" ||
+        customDesc.placeholder !== "Optional description") {
+      throw new Error("custom criterion placeholders");
+    }
+    document.querySelector(".modal [data-act='cancel']").click();
+    await customPromise;
+
+    clearForm(); clearDraft(); showView("eval");
+    const projectInput = document.getElementById("project-name");
+    projectInput.value = "A very long project name that must not leak into another placeholder";
+    projectInput.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    document.getElementById("optional-details").open = true;
+    selected = [LIBRARY.find(c => c.id === "nextstep")];
+    renderSelected();
+    currentScreenshots = ["data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='90' height='140'><rect width='90' height='140' fill='#E2E8F0'/></svg>")];
+    currentNames = [""];
+    journeySteps = [{ id: "writing-step", name: "Verify", emotion: "Anxious", eventStart: "", eventComplete: "" }];
+    activeJourneyStepId = "writing-step";
+    setEvalType("journey");
+    renderScreenshotPreviews();
+    startScoring(true);
+    const writingKey = "writing-step::nextstep";
+    const writingRow = document.querySelector('.eval-row[data-id="' + writingKey + '"]');
+    writingRow.querySelector("button.fail").click();
+    document.getElementById("research-wrap-" + writingKey).classList.remove("hidden");
+    autoGrowTextareas();
+
+    const expectedPlaceholders = {
+      "project-name": "e.g. Transit disruption",
+      "project-notes": "What is being reviewed?",
+      "recommendation": "What should happen next?",
+      "reviewer": "Reviewer name",
+      "design-version": "Sign-up v3 or link",
+      "quick-add": "Add criterion + Enter",
+      "history-search": "Search findings…",
+      "step-event-start": "verify_start",
+      "step-event-complete": "verify_done"
+    };
+    for (const [id, expected] of Object.entries(expectedPlaceholders)) {
+      if (document.getElementById(id).placeholder !== expected) {
+        throw new Error("short placeholder " + id + ": " + document.getElementById(id).placeholder);
+      }
+    }
+    if (document.getElementById("comment-" + writingKey).placeholder !== "What is the problem?" ||
+        document.getElementById("fix-" + writingKey).placeholder !== "What should change?" ||
+        document.getElementById("owner-" + writingKey).placeholder !== "Owner" ||
+        document.querySelector(".thumb-name").placeholder !== "Name" ||
+        document.getElementById("rich-" + writingKey).dataset.placeholder !== "Research note") {
+      throw new Error("scoring short placeholders");
+    }
+    const placeholderStyle = getComputedStyle(projectInput, "::placeholder");
+    const richPlaceholderStyle = getComputedStyle(document.getElementById("rich-" + writingKey), "::before");
+    if (placeholderStyle.color !== "rgb(82, 96, 122)" || placeholderStyle.opacity !== "1" ||
+        richPlaceholderStyle.color !== "rgb(82, 96, 122)") {
+      throw new Error("placeholder contrast " + placeholderStyle.color + "/" + placeholderStyle.opacity + "/" + richPlaceholderStyle.color);
+    }
+    const writingHeights = {
+      notes: document.getElementById("project-notes").getBoundingClientRect().height,
+      recommendation: document.getElementById("recommendation").getBoundingClientRect().height,
+      problem: document.getElementById("comment-" + writingKey).getBoundingClientRect().height,
+      fix: document.getElementById("fix-" + writingKey).getBoundingClientRect().height,
+      research: document.getElementById("rich-" + writingKey).getBoundingClientRect().height
+    };
+    if (writingHeights.notes < 120 || writingHeights.recommendation < 144 ||
+        writingHeights.problem < 120 || writingHeights.fix < 120 || writingHeights.research < 112) {
+      throw new Error("writing area heights " + JSON.stringify(writingHeights));
+    }
+
+    const problem = document.getElementById("comment-" + writingKey);
+    problem.value = Array(18).fill("Fee appears only at the final step, after the user has invested effort.").join("\\n");
+    problem.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    if (problem.getBoundingClientRect().height !== 320 || getComputedStyle(problem).overflowY !== "auto") {
+      throw new Error("writing area auto-grow cap " + problem.getBoundingClientRect().height);
+    }
+    problem.value = Array(7).fill("Fee appears only at the final step.").join("\\n");
+    problem.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    const grownHeight = problem.getBoundingClientRect().height;
+    if (grownHeight <= 126 || grownHeight >= 320 || problem.scrollHeight > problem.clientHeight + 2) {
+      throw new Error("writing area auto-grow fit " + grownHeight + "/" + problem.scrollHeight + "/" + problem.clientHeight);
+    }
+    problem.value = "";
+    problem.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    if (Math.abs(problem.getBoundingClientRect().height - 126) > 1) {
+      throw new Error("writing area auto-grow shrink " + problem.getBoundingClientRect().height);
+    }
+    problem.style.height = "240px";
+    problem.value = "Short note";
+    problem.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    if (problem.getBoundingClientRect().height < 238) throw new Error("writing area manual height preserved");
+    problem.value = "";
+
+    // Every visible placeholder fits its real field at phone widths.
+    for (const width of [360, 390]) {
+      const frame = document.createElement("iframe");
+      frame.style.cssText = "width:" + width + "px;height:900px;border:0;";
+      document.body.appendChild(frame);
+      const fdoc = frame.contentDocument;
+      const styleText = [...document.querySelectorAll("style")].map(el => el.textContent).join(" ");
+      const evalClone = document.getElementById("view-eval").cloneNode(true);
+      evalClone.classList.remove("hidden");
+      const historyClone = document.querySelector(".history-search").cloneNode(true);
+      fdoc.open();
+      fdoc.write("<style>" + styleText + " body{margin:0}</style><div class='container'>" +
+        evalClone.outerHTML + historyClone.outerHTML + "</div>");
+      fdoc.close();
+      const canvas = fdoc.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      const clipped = [];
+      [...fdoc.querySelectorAll("input[placeholder], textarea[placeholder]")]
+        .filter(el => el.placeholder && el.getClientRects().length)
+        .forEach(el => {
+          const style = fdoc.defaultView.getComputedStyle(el);
+          ctx.font = style.fontStyle + " " + style.fontVariant + " " + style.fontWeight + " " +
+            style.fontSize + " " + style.fontFamily;
+          const available = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+          const needed = ctx.measureText(el.placeholder).width;
+          if (needed > available + 1) clipped.push((el.id || el.className) + ":" + Math.ceil(needed) + ">" + Math.floor(available));
+        });
+      const overflow = fdoc.documentElement.scrollWidth > width + 1;
+      frame.remove();
+      if (overflow || clipped.length) {
+        throw new Error("placeholder fit " + width + " overflow=" + overflow + " clipped=" + clipped.join(","));
+      }
+    }
+    clearForm(); clearDraft(); showView("home");
   }
 
   document.title = "SMOKE-OK";

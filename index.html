@@ -7764,12 +7764,12 @@ async function uploadToFirebaseStorage(name, dataUrl) {
 (function () {
   const btn = document.getElementById("install-app");
   let deferredPrompt = null;
-  const standalone = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  const standalone = ["standalone","fullscreen","minimal-ui"].some(m=>window.matchMedia("(display-mode: "+m+")").matches) || window.navigator.standalone || document.referrer.startsWith("android-app://");
   if (btn && standalone) btn.hidden = true;
   window.addEventListener("beforeinstallprompt", e => {
     e.preventDefault();
     deferredPrompt = e;
-    if (btn) btn.hidden = false;
+    if (btn && !standalone) btn.hidden = false;
   });
   window.addEventListener("appinstalled", () => {
     deferredPrompt = null;

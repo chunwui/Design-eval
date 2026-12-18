@@ -7092,7 +7092,7 @@ function renderHistory() {
     const latest=visibleGroups.map(g=>g.items[0]).filter(Boolean);
     const cols=[["Action required","action"],["Need reviewer decision","decision"],["Ready","ready"]];
     el.innerHTML=`<div class="board-cols">${cols.map(([label,cls])=>{const items=latest.filter(({e})=>statusLabel(e)===label||(label==="Ready"&&statusLabel(e)==="For consideration"));return `<section class="board-col ${cls}"><b>${label} · ${items.length}</b>${items.map(({e,idx})=>`<button type="button" class="board-card${isProjectOverdue(e)?" overdue":""}" data-board-idx="${idx}"><b>${escapeHTML(e.project)}</b><p>${(e.results||[]).filter(r=>r.score==="fail").length} fails · ${(e.results||[]).filter(r=>r.score==="mixed").length} mixed</p><p class="muted">${escapeHTML(ownerDueText(e)||"")}${isProjectOverdue(e)?" · Overdue":""}</p></button>`).join("")||'<p class="muted">None</p>'}</section>`}).join("")}</div>`;
-    el.querySelectorAll("[data-board-idx]").forEach(b=>b.addEventListener("click",()=>generateReportFromHistory(Number(b.dataset.boardIdx))));
+    el.querySelectorAll("[data-board-idx]").forEach(b=>{let sx=0,sy=0;b.addEventListener("pointerdown",e=>{sx=e.clientX;sy=e.clientY});b.addEventListener("click",e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)>12)return;generateReportFromHistory(Number(b.dataset.boardIdx))})});
     return;
   }
   if (historyViewMode === "issues" || historyViewMode === "reviews") {

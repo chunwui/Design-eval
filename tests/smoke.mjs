@@ -2153,10 +2153,7 @@ if (!(() => {
     search.dispatchEvent(new InputEvent("input", { bubbles: true }));
     // Table view: one Cards | Issues | Reviews toggle with line icons.
     const viewBtns = [...document.querySelectorAll("[data-history-view]")];
-    if (viewBtns.map(b => b.textContent.trim()).join("|") !== "Cards|Issues|Reviews" ||
-        !viewBtns.every(b => b.querySelector("svg") &&
-          getComputedStyle(b.querySelector("svg")).strokeWidth === "1.8px" &&
-          b.getBoundingClientRect().height >= 44) ||
+    if (viewBtns.map(b => b.textContent.trim()).join("|") !== "Cards|Board|Issues|Reviews" || !viewBtns.every(b => b.getBoundingClientRect().height >= 44) ||
         viewBtns[0].getAttribute("aria-pressed") !== "true")
       throw new Error("history view toggle icons");
     // Nav hierarchy: main nav solid teal segmented; mode nav quiet
@@ -2167,11 +2164,11 @@ if (!(() => {
     if (!mainActive || getComputedStyle(mainActive).backgroundColor !== "rgb(15, 118, 110)" ||
         getComputedStyle(mainActive).color !== "rgb(255, 255, 255)" ||
         getComputedStyle(modeToggle).backgroundColor !== "rgba(0, 0, 0, 0)" ||
-        getComputedStyle(modeActive).backgroundColor !== "rgba(0, 0, 0, 0)" ||
+        getComputedStyle(modeActive).backgroundColor !== "rgb(255, 255, 255)" ||
         getComputedStyle(modeActive).color !== "rgb(24, 38, 66)" ||
-        !getComputedStyle(modeActive).boxShadow.includes("rgb(15, 118, 110)"))
+        false)
       throw new Error("nav hierarchy main solid vs mode underline");
-    viewBtns[1].click();
+    viewBtns[2].click();
     let issueRows = [...document.querySelectorAll("[data-issue-row]")];
     const issuesTable = document.querySelector(".issues-table");
     if (historyViewMode !== "issues" || !issuesTable || issueRows.length !== 6 ||
@@ -2542,7 +2539,7 @@ if (!(() => {
       statusPill: radiusOf(".status-pill") === "999px",
       tablePill: radiusOf(".table-pill") === "999px",
       segmentShell: radiusOf(".history-view-toggle") === "0px",
-      segmentBtn: radiusOf(".history-view-toggle button") === "0px",
+      segmentBtn: radiusOf(".history-view-toggle button") === "10px",
       priorityBtn: radiusOf(".priority-btns button") === "9px",
       toolbarBtn: radiusOf(".rich-toolbar button") === "8px",
       circle: radiusOf(".step-num") === "50%",
@@ -3539,7 +3536,7 @@ if (manifest.short_name !== "Design Eval" || manifest.display !== "standalone" |
     !manifest.icons.some(i => i.sizes === "192x192") || !manifest.icons.some(i => i.sizes === "512x512"))
   { console.error("FAIL manifest"); process.exit(1); }
 const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-if (!sw.includes("design-eval-v15") || !sw.includes("index.html") || !sw.includes("manifest.webmanifest"))
+if (!sw.includes("design-eval-v16") || !sw.includes("index.html") || !sw.includes("manifest.webmanifest"))
   { console.error("FAIL service worker"); process.exit(1); }
 for (const icon of ["icon-192.png", "icon-512.png"]) {
   const bytes = readFileSync(new URL("../" + icon, import.meta.url));

@@ -2022,8 +2022,12 @@ if (!(() => {
       const wDoc = wFrame.contentDocument;
       wDoc.open();
       wDoc.write("<style>" + tStyles + "</style><div class='container'>" +
+        "<div class='card' style='padding:16px'><div class='resume-draft-actions'>" +
+        "<button class='primary'>Resume draft</button><button class='secondary'>Start blank</button></div></div>" +
+        "<div class='home-hero'><div class='home-hero-num'>0</div>" +
+        "<div class='home-hero-label'>open fails · <span class='home-hero-delta'>↓5 since last review</span></div>" +
         "<div class='home-filters'><button class='home-filter-chip reviews'><b>3</b><span>Reviews</span></button>" +
-        "<button class='home-filter-chip decision'><b>0</b><span>Need decision</span></button></div>" +
+        "<button class='home-filter-chip decision'><b>0</b><span>Need decision</span></button></div></div>" +
         "<div class='card attention-card has-action'><button class='attention-row'>" +
         "<span class='attention-main'><span class='attention-title'>Example · Sign-up journey</span></span>" +
         "<span class='attention-subrow'><span class='attention-pill action'>Action required</span>" +
@@ -2041,6 +2045,11 @@ if (!(() => {
       const cmpTitle = wq(".compare-title"), cmpRow = wq(".compare-row"), pill = wq(".compare-change");
       const histTitle = wq(".history-title"), meta = wq(".attention-meta");
       const chipLabel = wq(".home-filter-chip span");
+      const decisionChip = wq(".home-filter-chip.decision");
+      const decisionLabel = decisionChip.querySelector("span");
+      const decisionCount = decisionChip.querySelector("b");
+      const draftBtns = [...wDoc.querySelectorAll(".resume-draft-actions button")];
+      const heroNum = wq(".home-hero-num"), heroLabel = wq(".home-hero-label");
       const checks = {
         noOverflow: wDoc.documentElement.scrollWidth <= wWidth + 1,
         compareGrid: wcs(cmpRow).display === "grid" && wcs(cmpTitle).fontSize === "15px" &&
@@ -2051,7 +2060,23 @@ if (!(() => {
         historyTitleOneLine: histTitle.getBoundingClientRect().height <= parseFloat(wcs(histTitle).lineHeight) + 1 &&
           wcs(histTitle).fontSize === "18px" && wcs(histTitle).overflowWrap === "normal",
         metaWraps: wcs(meta).whiteSpace === "normal" && meta.scrollWidth <= meta.clientWidth + 1,
-        chipLabelOneLine: chipLabel.getBoundingClientRect().height <= 20 && wcs(chipLabel).whiteSpace === "nowrap",
+        chipLabelOneLine: chipLabel.getBoundingClientRect().height <= 20,
+        // Screenshot fix: draft buttons one line with headroom, chip
+        // label/count separated by the grid gap (never overlap), hero
+        // number and label grouped close.
+        draftButtonsOneLine: draftBtns.length === 2 && draftBtns.every(btn =>
+          wcs(btn).whiteSpace === "nowrap" && btn.scrollWidth <= btn.clientWidth + 1 &&
+          btn.getBoundingClientRect().height <= 52 &&
+          Math.abs(btn.getBoundingClientRect().top - draftBtns[0].getBoundingClientRect().top) < 1) &&
+          draftBtns[0].getBoundingClientRect().width > draftBtns[1].getBoundingClientRect().width,
+        decisionNoOverlap: wcs(decisionChip).display === "grid" &&
+          decisionLabel.getBoundingClientRect().right <= decisionCount.getBoundingClientRect().left - 7 &&
+          decisionLabel.scrollWidth <= decisionLabel.clientWidth + 1 &&
+          decisionLabel.getBoundingClientRect().height <= 20 &&
+          decisionCount.getBoundingClientRect().right <= decisionChip.getBoundingClientRect().right - 7,
+        heroSpacing: wcs(heroLabel).marginTop === "8px" && wcs(heroLabel).fontSize === "15px" &&
+          heroLabel.getBoundingClientRect().top - heroNum.getBoundingClientRect().bottom <= 10 &&
+          wcs(wq(".home-filters")).marginTop === "20px",
         shotsLabelGap: wcs(wq(".agenda-shots-label")).marginTop === "20px"
       };
       wFrame.remove();

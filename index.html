@@ -477,9 +477,9 @@
   .history-findings { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .28s ease, opacity .28s ease, visibility 0s linear .28s; }
   .history-card.paper-open .history-findings { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition: grid-template-rows .28s ease, opacity .28s ease; }
   .history-findings-inner { overflow: hidden; min-height: 0; }
-  .history-finding { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: var(--space-4); padding: var(--space-5) 0; border-top: 1px solid #EEF2F7; }
+  .history-finding { display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: var(--space-4); padding: var(--space-5) 0; border-top: 1px solid #EEF2F7; }
   .history-finding:first-child { border-top: 0; }
-  .history-finding .score-badge { justify-content: center; height: 28px; margin-top: -3px; }
+  .history-finding .score-badge { justify-content: center; height: 28px; margin-top: -3px; padding: 0 var(--space-2); min-width: 0; }
   .history-finding-title { font-size: 16px; font-weight: 800; color: var(--navy); line-height: 1.3; overflow-wrap: anywhere; }
   .history-finding-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
   .history-finding-detail { color: #475569; font-size: 14px; line-height: 1.6; margin-top: var(--space-3); overflow-wrap: anywhere; }
@@ -699,7 +699,11 @@
   .agenda-shots img { width: 88px; }
   .agenda-shots figcaption { line-height: 1.35; overflow-wrap: normal; word-break: normal; }
   .history-gradient-evidence { padding: var(--space-4); }
-  .history-finding { grid-template-columns: 60px minmax(0, 1fr); gap: var(--space-3); padding: var(--space-4) 0; }
+  /* Pill column fits the widest badge ("◷ Unscored") with headroom for
+     larger phone fonts; fixed width keeps title/meta left edges aligned
+     across rows, and the grid gap can never be overlapped. */
+  .history-finding { grid-template-columns: 96px minmax(0, 1fr); column-gap: var(--space-3); padding: var(--space-4) 0; }
+  .history-finding > div { min-width: 0; }
   .history-finding-title { font-size: 15px; }
   .history-finding-detail { line-height: 1.55; margin-top: var(--space-2); }
   .search-hit { padding: var(--space-3) 0; }

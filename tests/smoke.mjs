@@ -2038,7 +2038,14 @@ if (!(() => {
         "<span class='compare-change good'>Mixed → Pass ✓</span></div>" +
         "<div class='compare-row'><div><div class='compare-title'>Error and empty states are helpful</div></div>" +
         "<span class='compare-change good'>Mixed → Pass ✓</span></div></section>" +
-        "<div class='agenda-shots-label'>Current design</div></div></div>");
+        "<div class='agenda-shots-label'>Current design</div>" +
+        "<div class='history-finding'><span class='score-badge unscored'>◷ Unscored</span>" +
+        "<div><div class='history-finding-title'>Next-step clarity</div>" +
+        "<div class='history-finding-meta'>Start · HIGH · Research Alignment</div></div></div>" +
+        "<div class='history-finding'><span class='score-badge fail'>Fail</span>" +
+        "<div><div class='history-finding-title'>Trust signals are present</div>" +
+        "<div class='history-finding-meta'>Details · HIGH · Clarity &amp; Trust</div></div></div>" +
+        "</div></div>");
       wDoc.close();
       const wcs = el => wDoc.defaultView.getComputedStyle(el);
       const wq = sel => wDoc.querySelector(sel);
@@ -2077,7 +2084,25 @@ if (!(() => {
         heroSpacing: wcs(heroLabel).marginTop === "8px" && wcs(heroLabel).fontSize === "15px" &&
           heroLabel.getBoundingClientRect().top - heroNum.getBoundingClientRect().bottom <= 10 &&
           wcs(wq(".home-filters")).marginTop === "20px",
-        shotsLabelGap: wcs(wq(".agenda-shots-label")).marginTop === "20px"
+        shotsLabelGap: wcs(wq(".agenda-shots-label")).marginTop === "20px",
+        // Screenshot fix: Unscored pill fits its grid column, gap before
+        // the title is intact, title/meta left edges align across rows.
+        unscoredNoOverlap: (() => {
+          const rows = [...wDoc.querySelectorAll(".history-finding")];
+          if (rows.length !== 2) return false;
+          const parts = rows.map(row => ({
+            badge: row.querySelector(".score-badge").getBoundingClientRect(),
+            badgeEl: row.querySelector(".score-badge"),
+            title: row.querySelector(".history-finding-title").getBoundingClientRect(),
+            meta: row.querySelector(".history-finding-meta").getBoundingClientRect()
+          }));
+          return parts.every(p =>
+            p.badgeEl.scrollWidth <= p.badgeEl.clientWidth + 1 &&
+            p.badge.right <= p.title.left - 11 &&
+            Math.abs(p.meta.left - p.title.left) < 1) &&
+            Math.abs(parts[0].title.left - parts[1].title.left) < 1 &&
+            Math.abs(parts[0].meta.left - parts[1].meta.left) < 1;
+        })()
       };
       wFrame.remove();
       if (Object.values(checks).some(v => !v))

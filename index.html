@@ -2495,7 +2495,7 @@ function generateAgenda(scroll = true) {
       ${proposedScreenshots.map((src, i) => `<figure onclick="openLightbox('proposed', ${i})"><img src="${escapeHTML(src)}" alt="${escapeHTML(proposedNames[i] || "Proposed design")}">${proposedNames[i] ? `<figcaption>${escapeHTML(proposedNames[i])}</figcaption>` : ""}</figure>`).join("")}
     </div>` : ""}
     ${suggestions.length ? `<div class="agenda-suggestions">${suggestions.map(s => escapeHTML(s)).join(" ")}</div>` : ""}
-    ${(unscored.length || missingFix.length) ? `<div class="agenda-suggestions" style="background:#FFFBEB;border-color:#F59E0B;color:#92400E;"><b>Not finished yet:</b> ${[unscored.length ? unscored.length + " unscored" : "", missingFix.length ? missingFix.length + " need a fix or reviewer decision" : ""].filter(Boolean).join(" · ")}. You can save as incomplete, but this is not a completed evaluation.</div>` : ""}
+    ${(unscored.length || missingFix.length) ? `<div class="agenda-suggestions" style="background:#FFFBEB;border-color:#F59E0B;color:#92400E;"><b>Not finished yet:</b> ${[unscored.length ? unscored.length + " unscored" : "", missingFix.length ? missingFix.length + " need a fix or reviewer decision" : ""].filter(Boolean).join(" · ")}. ${reReviewOf && unscored.length ? "Re-review cannot be saved until every criterion has a new score — unscored never counts as Pass. Your draft is autosaved." : "You can save as incomplete, but this is not a completed evaluation."}</div>` : ""}
     ${agenda.length ? agenda.map(item => `
       <div class="agenda-item ${escapeHTML(item.score)}">
         <div class="agenda-item-title">${escapeHTML(item.title)}</div>
@@ -2545,8 +2545,8 @@ function generateAgenda(scroll = true) {
         <div class="agenda-fixbox"><div class="agenda-fixbox-label">Comment</div>${escapeHTML(item.comment)}</div>
       </div>`).join("")}` : ""}
     <div class="agenda-actions">
-      <button class="primary" onclick="saveAndViewReport()">${(unscored.length || missingFix.length) ? "Save incomplete &amp; view report" : "Save &amp; view report"}</button>
-      <button class="secondary" onclick="saveEvaluation()">${(unscored.length || missingFix.length) ? "Save incomplete" : "Save evaluation"}</button>
+      <button class="primary" onclick="saveAndViewReport()"${reReviewOf && unscored.length ? ` aria-disabled="true" data-rereview-save-blocked="${unscored.length}"` : ""}>${reReviewOf && unscored.length ? `Score all to save · ${unscored.length} unscored` : (unscored.length || missingFix.length) ? "Save incomplete &amp; view report" : "Save &amp; view report"}</button>
+      <button class="secondary" onclick="saveEvaluation()"${reReviewOf && unscored.length ? ` aria-disabled="true" data-rereview-save-blocked="${unscored.length}"` : ""}>${reReviewOf && unscored.length ? "Save blocked" : (unscored.length || missingFix.length) ? "Save incomplete" : "Save evaluation"}</button>
       <button class="secondary" onclick="generateReport()">Preview report (unsaved)</button>
     </div>
   `;
@@ -2579,11 +2579,30 @@ async function saveAndViewReport() {
   const idx = await saveEvaluationInternal({ suppressAllReady: true });
   if (idx >= 0) generateReportFromHistory(idx);
 }
+function scrollToFirstUnscored() {
+  const first = allScoringItems().find(item => !currentScores[item.key]?.score);
+  if (!first) return;
+  if (isJourney() && first.stepId && first.stepId !== activeJourneyStepId) setActiveJourneyStep(first.stepId);
+  requestAnimationFrame(() => {
+    const row = document.querySelector(`.eval-row[data-id="${CSS.escape(first.key)}"]`);
+    if (!row) return;
+    row.scrollIntoView({ behavior: "smooth", block: "center" });
+    row.querySelector(".score-btns button")?.focus({ preventScroll: true });
+  });
+}
 async function saveEvaluationInternal(options = {}) {
   // The agenda snapshot goes stale as soon as scores or notes change. Read the form again.
   generateAgenda(false);
   if (!window._pendingEval) return -1;
   const inc = window._incomplete || { unscored: 0, missingFix: 0 };
+  // Re-review guard: a fresh score is the evidence. Without it, prior
+  // fails would silently disappear and fake improvement. Draft autosave
+  // still holds the work; only saving a review is blocked.
+  if (reReviewOf && inc.unscored) {
+    showToast(`Re-review not saved — score all criteria first. ${inc.unscored} unscored; unscored never counts as Pass.`);
+    scrollToFirstUnscored();
+    return -1;
+  }
   if (inc.unscored || inc.missingFix) {
     const parts = [inc.unscored ? inc.unscored + " unscored" : "", inc.missingFix ? inc.missingFix + " need a fix or reviewer decision" : ""].filter(Boolean).join(", ");
     if (!await confirmDialog("Save as incomplete? " + parts + ".", "Save incomplete")) return -1;

@@ -1617,7 +1617,7 @@ if (!(() => {
     // Scoring UI (web-ui-taste): prior issue as evidence block, quoted
     // problem/fix, fields empty with update-only placeholder, no pill.
     setActiveJourneyStep("rr-step-2");
-    const row = document.querySelector('.eval-row[data-id="rr-step-2::nextstep"]');
+    let row = document.querySelector('.eval-row[data-id="rr-step-2::nextstep"]');
     const priorBlock = row?.querySelector(".prior-issue");
     if (!row || !priorBlock || priorBlock.querySelector(".score-badge") ||
         !row.textContent.includes("Prior Fail") ||
@@ -1652,6 +1652,34 @@ if (!(() => {
         throw new Error("re-review taste geometry " + width);
       }
     }
+    // Save guard: unscored re-review cannot save (no fake improvement),
+    // partial scoring still blocked; message + first unscored targeted.
+    generateAgenda(false);
+    const agendaText = document.getElementById("agenda-area").textContent;
+    const blockedBtns = document.querySelectorAll("[data-rereview-save-blocked]");
+    if (!agendaText.includes("Re-review cannot be saved until every criterion has a new score") ||
+        blockedBtns.length !== 2 ||
+        ![...blockedBtns].every(b => b.getAttribute("aria-disabled") === "true") ||
+        statusLabel({ results: [{ score: "unscored" }, { score: "pass" }] }) !== "In progress" ||
+        scoreCounts({ results: [{ score: "unscored" }] }).pass !== 0) {
+      throw new Error("re-review save guard agenda state");
+    }
+    const countBeforeGuard = evaluations.length;
+    blockedBtns[1].click();
+    await new Promise(r => setTimeout(r, 120));
+    if (evaluations.length !== countBeforeGuard || reReviewOf?.id !== "rr-prior" ||
+        ![...document.querySelectorAll(".toast")].some(t => t.textContent.includes("Re-review not saved — score all criteria first. 5 unscored")) ||
+        activeJourneyStepId !== "rr-step-1") throw new Error("re-review unscored save blocked");
+    currentScores["rr-step-1::nextstep"] = { score: "pass", priority: "high" };
+    generateAgenda(false);
+    document.querySelectorAll("[data-rereview-save-blocked]")[0].click();
+    await new Promise(r => setTimeout(r, 120));
+    if (evaluations.length !== countBeforeGuard ||
+        ![...document.querySelectorAll(".toast")].some(t => t.textContent.includes("4 unscored")) ||
+        activeJourneyStepId !== "rr-step-2") throw new Error("re-review partial save blocked");
+    delete currentScores["rr-step-1::nextstep"];
+    setActiveJourneyStep("rr-step-2");
+    row = document.querySelector('.eval-row[data-id="rr-step-2::nextstep"]');
     // Still Fail with untouched fields carries prior problem/fix forward.
     row.querySelector("button.fail").click();
     generateAgenda(false);

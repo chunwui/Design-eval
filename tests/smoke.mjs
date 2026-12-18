@@ -3406,14 +3406,14 @@ if (!(() => {
   generateReportFromHistory(0);
   if (!boardReport.includes("board-snapshot") || !boardReport.includes("Verify code") ||
       !boardReport.includes("😰 Anxious") || !boardReport.includes("board-notes-list") ||
-      !boardReport.includes("data-board-report-toggle checked") ||
+      boardReport.includes("data-board-report-toggle") ||
       boardReport.includes('class="board-report-body" style="display:none;"'))
     throw new Error("board report included by default");
   evaluations[0].includeBoard = false;
   generateReportFromHistory(0);
   openHtmlDocument = realOpenForBoard;
   if (!boardReport.includes('class="board-report-body" style="display:none;"') ||
-      boardReport.includes("data-board-report-toggle checked"))
+      boardReport.includes("data-board-report-toggle"))
     throw new Error("board report excluded when toggled off");
   setEvalType("screen");
 
@@ -3516,7 +3516,7 @@ if (manifest.short_name !== "Design Eval" || manifest.display !== "standalone" |
     !manifest.icons.some(i => i.sizes === "192x192") || !manifest.icons.some(i => i.sizes === "512x512"))
   { console.error("FAIL manifest"); process.exit(1); }
 const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-if (!sw.includes("design-eval-v10") || !sw.includes("index.html") || !sw.includes("manifest.webmanifest"))
+if (!sw.includes("design-eval-v11") || !sw.includes("index.html") || !sw.includes("manifest.webmanifest"))
   { console.error("FAIL service worker"); process.exit(1); }
 for (const icon of ["icon-192.png", "icon-512.png"]) {
   const bytes = readFileSync(new URL("../" + icon, import.meta.url));

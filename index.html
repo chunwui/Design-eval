@@ -4634,8 +4634,7 @@ function generateReport() {
   const boardCentre = n => ({ x: n.x + 10, y: (n.y + 9) * 0.75 });
   const boardReportHTML = (e.evalType === "journey" && reportBoard.notes.length) ? `
     <section class="board-report" aria-label="Journey board">
-      <div class="board-report-head"><h2>Journey board</h2>
-      <label class="board-report-toggle"><input type="checkbox" data-board-report-toggle${boardIncluded ? " checked" : ""} onchange="document.querySelectorAll('.board-report-body').forEach(function(el){el.style.display=this.checked?'':'none';}.bind(this));document.querySelectorAll('[data-board-report-toggle]').forEach(function(el){el.checked=this.checked;}.bind(this))"> Include board in report</label></div>
+      <div class="board-report-head"><h2>Journey board</h2></div>
       <div class="board-report-body"${boardIncluded ? "" : ' style="display:none;"'}>
         <div class="board-snapshot" role="img" aria-label="Journey board snapshot with ${reportBoard.notes.length} notes">
           <svg class="board-snapshot-svg" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="board-report-arrow-head" markerWidth="4" markerHeight="4" refX="3.5" refY="1.5" orient="auto"><path d="M0 0L3.5 1.5L0 3z" fill="#94A3B8"/></marker></defs>${reportBoard.arrows.map(a => {

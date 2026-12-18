@@ -454,6 +454,36 @@
   .history-finding-title { font-size: 16px; font-weight: 800; color: var(--navy); line-height: 1.3; overflow-wrap: anywhere; }
   .history-finding-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
   .history-finding-detail { color: #475569; font-size: 14px; line-height: 1.6; margin-top: var(--space-2); overflow-wrap: anywhere; }
+  /* Owner + due: accountability without another dashboard. One quiet row. */
+  .owner-due-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 0.8fr); gap: var(--space-3); margin-top: var(--space-1); }
+  .owner-due-fields input { min-height: 44px; }
+  @media (max-width: 420px) { .owner-due-fields { grid-template-columns: minmax(0, 1fr) minmax(138px, 0.9fr); gap: var(--space-2); } }
+  .issue-meta-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+  .owner-chip, .due-chip { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 4px 11px 4px 5px; border-radius: 999px; background: #F1F5F9; color: var(--navy); font-size: 13px; font-weight: 700; line-height: 1.2; }
+  .due-chip { padding-left: 11px; background: #FFFBEB; color: #92400E; }
+  .due-chip.overdue { background: #FEF2F2; color: #B91C1C; }
+  .owner-initial { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: #CCFBF1; color: #115E59; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; flex: none; }
+  .history-search { margin: var(--space-2) 0 var(--space-3); }
+  .history-search input { min-height: 48px; border-radius: 14px; background: white; margin-bottom: 0; }
+  .history-search-meta { color: var(--muted); font-size: 13px; margin: calc(var(--space-1) * -1) 0 var(--space-3); }
+  .search-results { padding: var(--space-4) var(--space-5); }
+  .search-results h3 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(26px, 6vw, 34px); line-height: 1.05; margin: 0 0 var(--space-2); color: var(--navy); }
+  .search-hit { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #EEF2F7; padding: var(--space-3) 0; cursor: pointer; color: var(--text); font: inherit; }
+  .search-hit:last-child { padding-bottom: 0; }
+  .search-hit-title { font-weight: 800; color: var(--navy); overflow-wrap: anywhere; }
+  .search-hit-meta, .search-hit-problem { color: var(--muted); font-size: 13px; line-height: 1.45; margin-top: 2px; overflow-wrap: anywhere; }
+  .compare-card { margin-top: var(--space-4); padding: var(--space-4); border: 1px solid #DDE7E2; border-radius: 16px; background: linear-gradient(160deg, #FFFBF4, #F3F7F5); }
+  .compare-headline { font-family: Georgia, "Times New Roman", serif; font-size: clamp(28px, 6vw, 36px); line-height: 1.05; font-weight: 700; color: var(--navy); }
+  .compare-sub { color: var(--muted); font-size: 13px; margin-top: var(--space-1); }
+  .compare-row { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-top: 1px solid #E5ECE8; }
+  .compare-row:first-of-type { margin-top: var(--space-3); }
+  .compare-row:last-child { padding-bottom: 0; }
+  .compare-title { font-weight: 700; color: var(--navy); overflow-wrap: anywhere; }
+  .compare-step { color: var(--muted); font-size: 12px; margin-top: 1px; }
+  .compare-change { flex: none; border-radius: 999px; padding: 5px 9px; font-size: 12px; font-weight: 800; background: #F1F5F9; color: #475569; white-space: nowrap; }
+  .compare-change.good { background: #ECFDF5; color: #047857; }
+  .compare-change.bad { background: #FEF2F2; color: #B91C1C; }
+  .compare-change.mixed { background: #FFFBEB; color: #92400E; }
   .history-evidence { display: flex; gap: var(--space-3); align-items: flex-start; margin-top: var(--space-3); background: #F8FAFC; border: 1px solid var(--border); border-radius: 14px; padding: var(--space-3); cursor: pointer; }
   .history-evidence-thumb { position: relative; flex: 0 0 76px; }
   .history-evidence-thumb img { width: 76px; aspect-ratio: 9 / 14; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); display: block; }
@@ -719,6 +749,10 @@
         <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
       </div>
     </div>
+    <div class="history-search">
+      <label class="field-label" for="history-search" style="margin-top:0;">Find any finding</label>
+      <input type="search" class="search-input" id="history-search" placeholder="Search project, problem, fix, owner…" autocomplete="off">
+    </div>
     <div id="project-filter"></div>
     <div id="history-list"></div>
   </div>
@@ -919,9 +953,11 @@ function captureScoreFields() {
     const comment = document.getElementById("comment-" + item.key);
     if (!comment) return;
     scoreFields[item.key] = {
-      ...(scoreFields[item.key]?.priorScore ? { priorScore: scoreFields[item.key].priorScore, priorComment: scoreFields[item.key].priorComment || "", priorFix: scoreFields[item.key].priorFix || "" } : {}),
+      ...(scoreFields[item.key]?.priorScore ? { priorScore: scoreFields[item.key].priorScore, priorComment: scoreFields[item.key].priorComment || "", priorFix: scoreFields[item.key].priorFix || "", priorOwner: scoreFields[item.key].priorOwner || "", priorDueDate: scoreFields[item.key].priorDueDate || "" } : {}),
       comment: comment.value || "",
       fix: document.getElementById("fix-" + item.key)?.value || "",
+      owner: document.getElementById("owner-" + item.key)?.value.trim() || "",
+      dueDate: validDueDate(document.getElementById("due-" + item.key)?.value),
       research: document.getElementById("research-" + item.key)?.value || ""
     };
   });
@@ -1017,6 +1053,32 @@ function resultBucket(r) {
   if (r.score === "pass") return hasText(r.comment) ? "consideration" : "pass";
   return "unscored";
 }
+function validDueDate(value) {
+  const v = String(value || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return "";
+  const d = new Date(v + "T12:00:00");
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v ? "" : v;
+}
+function todayISO() {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function isIssueOverdue(r) {
+  return ["action", "decision"].includes(resultBucket(r)) && !!validDueDate(r.dueDate) && r.dueDate < todayISO();
+}
+function ownerDueText(r) {
+  const parts = [];
+  if (String(r.owner || "").trim()) parts.push("Owner " + String(r.owner).trim());
+  if (validDueDate(r.dueDate)) parts.push((isIssueOverdue(r) ? "Overdue · due " : "Due ") + formatCalendarDate(r.dueDate));
+  return parts.join(" · ");
+}
+function ownerDueHTML(r) {
+  const owner = String(r.owner || "").trim();
+  const due = validDueDate(r.dueDate);
+  if (!owner && !due) return "";
+  const overdue = isIssueOverdue(r);
+  return `<div class="issue-meta-chips">${owner ? `<span class="owner-chip"><span class="owner-initial" aria-hidden="true">${escapeHTML(owner.slice(0, 1).toUpperCase())}</span>${escapeHTML(owner)}</span>` : ""}${due ? `<span class="due-chip${overdue ? " overdue" : ""}">${overdue ? "Overdue" : "◷ Due"} ${escapeHTML(formatCalendarDate(due))}</span>` : ""}</div>`;
+}
 function normalizeResult(r) {
   if (!r || typeof r !== "object") return null;
   const score = ["pass", "fail", "mixed", "unscored"].includes(r.score) ? r.score : "unscored";
@@ -1024,6 +1086,7 @@ function normalizeResult(r) {
     cat: String(r.cat || r.category || "Custom"), score,
     priority: ["high", "med", "low"].includes(r.priority) ? r.priority : "med",
     comment: String(r.comment || ""), researchNote: String(r.researchNote || ""), recommendedFix: String(r.recommendedFix || ""),
+    owner: String(r.owner || "").trim(), dueDate: validDueDate(r.dueDate),
     criterionId: String(r.criterionId || ""), stepId: String(r.stepId || ""), stepName: displayJourneyStepName(r) };
 }
 function normalizeAnnotation(a) {
@@ -1347,7 +1410,7 @@ function restoreDraft() {
   if (d.scoringStarted && selected.length) {
     startScoring(true);
     Object.entries(d.fields || {}).forEach(([id, f]) => {
-      set("comment-" + id, f.comment); set("fix-" + id, f.fix); set("research-" + id, f.research);
+      set("comment-" + id, f.comment); set("fix-" + id, f.fix); set("owner-" + id, f.owner); set("due-" + id, f.dueDate); set("research-" + id, f.research);
       if (f.research) { const r = document.getElementById("research-wrap-" + id); if (r) r.classList.remove("hidden"); }
     });
     restoreScoreButtons();
@@ -2292,7 +2355,7 @@ function startScoring(restoring = false) {
       ${items.map(item => { const c = item.criterion; const key = item.key; return `
         <div class="eval-row" data-id="${escapeHTML(key)}" data-criterion-id="${escapeHTML(c.id)}" data-step-id="${escapeHTML(item.stepId)}">
           <b>${escapeHTML(c.title)}</b>
-          ${["fail", "mixed"].includes(scoreFields[key]?.priorScore) ? `<div class="prior-issue ${scoreFields[key].priorScore}"><div class="prior-issue-head">Prior ${scoreFields[key].priorScore === "fail" ? "Fail" : "Mixed"} <span>· verify fixed — Pass closes it</span></div>${scoreFields[key].priorComment ? `<div class="prior-issue-text">“${escapeHTML(scoreFields[key].priorComment)}”</div>` : ""}${scoreFields[key].priorFix ? `<div class="prior-issue-fix">Fix: ${escapeHTML(scoreFields[key].priorFix)}</div>` : ""}</div>` : ""}
+          ${["fail", "mixed"].includes(scoreFields[key]?.priorScore) ? `<div class="prior-issue ${scoreFields[key].priorScore}"><div class="prior-issue-head">Prior ${scoreFields[key].priorScore === "fail" ? "Fail" : "Mixed"} <span>· verify fixed — Pass closes it</span></div>${scoreFields[key].priorComment ? `<div class="prior-issue-text">“${escapeHTML(scoreFields[key].priorComment)}”</div>` : ""}${scoreFields[key].priorFix ? `<div class="prior-issue-fix">Fix: ${escapeHTML(scoreFields[key].priorFix)}</div>` : ""}${ownerDueHTML({ score: scoreFields[key].priorScore, comment: scoreFields[key].priorComment, recommendedFix: scoreFields[key].priorFix, owner: scoreFields[key].priorOwner, dueDate: scoreFields[key].priorDueDate })}</div>` : ""}
           <div class="muted">${descHTML(c.desc || "")}</div>${GUIDES[c.id] ? `<div class="muted" style="font-size:12px; margin-top:4px;">${escapeHTML(GUIDES[c.id])}</div>` : ""}
           <div class="score-btns">
             <button class="pass" onclick="setScore(this.closest('.eval-row').dataset.id,'pass', this)">Pass</button>
@@ -2317,6 +2380,14 @@ function startScoring(restoring = false) {
           <div id="fix-wrap-${escapeHTML(key)}" class="hidden">
             <label class="field-label" for="fix-${escapeHTML(key)}">Recommended fix</label>
             <textarea placeholder="${scoreFields[key]?.priorFix ? "Update only if it changed" : "What should change?"}" rows="2" id="fix-${escapeHTML(key)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
+          </div>
+          <div id="owner-wrap-${escapeHTML(key)}" class="${["fail", "mixed"].includes(currentScores[key]?.score || scoreFields[key]?.priorScore) ? "" : "hidden"}">
+            <div class="owner-due-fields">
+              <div><label class="field-label" for="owner-${escapeHTML(key)}">Owner (optional)</label>
+              <input type="text" id="owner-${escapeHTML(key)}" placeholder="Who fixes this?" autocomplete="off" oninput="saveDraftSoon(); refreshAgendaSoon()"></div>
+              <div><label class="field-label" for="due-${escapeHTML(key)}">Due date (optional)</label>
+              <input type="date" id="due-${escapeHTML(key)}" onchange="saveDraftSoon(); refreshAgendaSoon()"></div>
+            </div>
           </div>
           <button type="button" class="research-toggle" onclick="document.getElementById('research-wrap-${escapeHTML(key)}').classList.toggle('hidden')">+ Research note</button>
           <div id="research-wrap-${escapeHTML(key)}" class="hidden">
@@ -2352,7 +2423,7 @@ function startScoring(restoring = false) {
   centreJourneyStrip(area);
   Object.entries(scoreFields).forEach(([id, f]) => {
     const setF = (fid, v) => { const el = document.getElementById(fid); if (el && v) el.value = v; };
-    setF("comment-" + id, f.comment); setF("fix-" + id, f.fix); setF("research-" + id, f.research);
+    setF("comment-" + id, f.comment); setF("fix-" + id, f.fix); setF("owner-" + id, f.owner); setF("due-" + id, f.dueDate); setF("research-" + id, f.research);
     if (f.fix) { const w = document.getElementById("fix-wrap-" + id); if (w) w.classList.remove("hidden"); }
     if (f.research) { const r = document.getElementById("research-wrap-" + id); if (r) r.classList.remove("hidden"); }
   });
@@ -2361,7 +2432,7 @@ function startScoring(restoring = false) {
   if (window._draftFields) {
     Object.entries(window._draftFields).forEach(([id, f]) => {
       const setF = (fid, v) => { const el = document.getElementById(fid); if (el && v) el.value = v; };
-      setF("comment-" + id, f.comment); setF("fix-" + id, f.fix); setF("research-" + id, f.research);
+      setF("comment-" + id, f.comment); setF("fix-" + id, f.fix); setF("owner-" + id, f.owner); setF("due-" + id, f.dueDate); setF("research-" + id, f.research);
       if (f.research) { const r = document.getElementById("research-wrap-" + id); if (r) r.classList.remove("hidden"); }
     });
     restoreScoreButtons();
@@ -2397,7 +2468,10 @@ function restoreScoreButtons() {
     const btn = document.querySelector(`.eval-row[data-id="${CSS.escape(key)}"] button.${score}`);
     if (btn) btn.classList.add("selected");
     const fixWrap = document.getElementById("fix-wrap-" + key);
-    if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass"); updateMixedChips(key); updateCommentField(key);
+    if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass");
+    const ownerWrap = document.getElementById("owner-wrap-" + key);
+    if (ownerWrap) ownerWrap.classList.toggle("hidden", score === "pass");
+    updateMixedChips(key); updateCommentField(key);
   });
 }
 function updateScoreProgress() {
@@ -2453,6 +2527,8 @@ function setScore(id, score, btn) {
   btn.classList.add("selected", score);
   const fixWrap = document.getElementById("fix-wrap-" + id);
   if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass");
+  const ownerWrap = document.getElementById("owner-wrap-" + id);
+  if (ownerWrap) ownerWrap.classList.toggle("hidden", score === "pass");
   if (score === "pass" && scoreFields[id]?.priorScore) {
     const commentEl = document.getElementById("comment-" + id);
     if (commentEl && commentEl.value === (scoreFields[id].priorComment || "")) commentEl.value = "";
@@ -2504,7 +2580,9 @@ function generateAgenda(scroll = true) {
       priority: currentScores[item.key]?.priority || "med",
       comment: ["fail", "mixed"].includes(currentScores[item.key]?.score) ? (f.comment || f.priorComment || "") : (f.comment || ""),
       researchNote: f.research || "",
-      recommendedFix: ["fail", "mixed"].includes(currentScores[item.key]?.score) ? (f.fix || f.priorFix || "") : (f.fix || "")
+      recommendedFix: ["fail", "mixed"].includes(currentScores[item.key]?.score) ? (f.fix || f.priorFix || "") : (f.fix || ""),
+      owner: ["fail", "mixed"].includes(currentScores[item.key]?.score) ? (f.owner || f.priorOwner || "") : "",
+      dueDate: ["fail", "mixed"].includes(currentScores[item.key]?.score) ? validDueDate(f.dueDate || f.priorDueDate) : ""
     };
   });
   const unscored = results.filter(r => resultBucket(r) === "unscored");
@@ -2537,6 +2615,7 @@ function generateAgenda(scroll = true) {
         </div>
         ${item.comment ? `<div class="agenda-fixbox"><div class="agenda-fixbox-label">Problem</div>${escapeHTML(item.comment)}</div>` : ""}
         ${item.recommendedFix ? `<div class="agenda-fixbox"><div class="agenda-fixbox-label">Recommended fix</div>${escapeHTML(item.recommendedFix)}</div>` : ""}
+        ${ownerDueHTML(item)}
       </div>
     `).join("") : (() => {
       const unfinished = unscored.length || missingFix.length;
@@ -2594,7 +2673,7 @@ function generateAgenda(scroll = true) {
     recommendation,
     nextReview,
     results, 
-    agenda: agenda.map(item => ({ title: item.title, score: item.score, priority: item.priority, comment: item.comment, stepId: item.stepId || "", stepName: item.stepName || "" })),
+    agenda: agenda.map(item => ({ title: item.title, score: item.score, priority: item.priority, comment: item.comment, owner: item.owner || "", dueDate: item.dueDate || "", stepId: item.stepId || "", stepName: item.stepName || "" })),
     date: new Date().toISOString(), 
     screenshots: currentScreenshots.length ? currentScreenshots.slice() : null,
     proposed: proposedScreenshots.length ? proposedScreenshots.slice() : null,
@@ -2717,7 +2796,7 @@ function deleteEvaluation(idx) {
 function duplicateEvaluation(idx) {
   const copy = JSON.parse(JSON.stringify(evaluations[idx]));
   copy.date = new Date().toISOString();
-  copy.annotations = []; copy.results = (copy.results || []).map(r => ({ ...r, score: "", comment: "", researchNote: "", recommendedFix: "" }));
+  copy.annotations = []; copy.results = (copy.results || []).map(r => ({ ...r, score: "", comment: "", researchNote: "", recommendedFix: "", owner: "", dueDate: "" }));
   copy.agenda = []; copy.reReviewOfId = ""; copy.reReviewOfDate = ""; delete copy.id; ensureEvaluationId(copy);
   evaluations.unshift(copy);
   persistEvaluations();
@@ -2759,7 +2838,7 @@ async function editEvaluation(idx) {
     const cid = r.criterionId || String(r.id || "").split("@")[0];
     const key = evalType === "journey" ? (r.stepId || "journey") + "::" + cid : r.id;
     currentScores[key] = { ...(r.score && r.score !== "unscored" ? { score: r.score } : {}), priority: r.priority || "med" };
-    scoreFields[key] = { comment: r.comment || "", fix: r.recommendedFix || "", research: r.researchNote || "" };
+    scoreFields[key] = { comment: r.comment || "", fix: r.recommendedFix || "", owner: r.owner || "", dueDate: validDueDate(r.dueDate), research: r.researchNote || "" };
   });
   ensureJourneySteps(); setEvalType(evalType);
   reReviewOf = e.reReviewOfId ? { id: e.reReviewOfId, date: e.reReviewOfDate || "", project: e.project || "" } : null;
@@ -2830,8 +2909,8 @@ async function startReReview(idx) {
     const key = evalType === "journey" ? (r.stepId || "journey") + "::" + cid : (r.id || cid);
     currentScores[key] = { priority: r.priority || "med" };
     scoreFields[key] = ["fail", "mixed"].includes(r.score)
-      ? { priorScore: r.score, priorComment: r.comment || "", priorFix: r.recommendedFix || "", comment: "", fix: "", research: "" }
-      : { comment: "", fix: "", research: "" };
+      ? { priorScore: r.score, priorComment: r.comment || "", priorFix: r.recommendedFix || "", priorOwner: r.owner || "", priorDueDate: validDueDate(r.dueDate), comment: "", fix: "", owner: r.owner || "", dueDate: validDueDate(r.dueDate), research: "" }
+      : { comment: "", fix: "", owner: "", dueDate: "", research: "" };
   });
   ensureJourneySteps(); setEvalType(evalType);
   // Clear stale scoring DOM so captureScoreFields cannot resurrect old text.
@@ -3150,6 +3229,7 @@ function generateReport() {
       ${displayJourneyStepName(item) ? `<div class="journey-group-head">${escapeHTML(displayJourneyStepName(item))}</div>` : ""}
       <h3 class="issue-name">${criterionNameHTML(item)}</h3>
       ${rows}
+      ${ownerDueHTML(item)}
     </li>`;
   }
 
@@ -3229,7 +3309,7 @@ function generateReport() {
           const fix = String(item.recommendedFix || "").trim();
           return `<div class="present-finding-head">${pillHTML(item.score)}</div>
             <h3 class="present-title" style="font-size:24px;">${criterionNameHTML(item)}</h3>
-            <div class="present-rows"><p><strong>Problem</strong><br>${problem}</p>${fix ? `<p><strong>Fix</strong><br>${escapeHTML(item.recommendedFix)}</p>` : ""}</div>`;
+            <div class="present-rows"><p><strong>Problem</strong><br>${problem}</p>${fix ? `<p><strong>Fix</strong><br>${escapeHTML(item.recommendedFix)}</p>` : ""}${ownerDueText(item) ? `<p><strong>Owner / due</strong><br>${escapeHTML(ownerDueText(item))}</p>` : ""}</div>`;
         }).join("") : `<p class="present-recommendation">No issues on this step.</p>`}
       </section>`;
     }).join("") + (() => {
@@ -3243,7 +3323,7 @@ function generateReport() {
           const fix = String(item.recommendedFix || "").trim();
           return `<div class="present-finding-head">${pillHTML(item.score)}</div>
             <h3 class="present-title" style="font-size:24px;">${criterionNameHTML(item)}</h3>
-            <div class="present-rows"><p><strong>Problem</strong><br>${problem}</p>${fix ? `<p><strong>Fix</strong><br>${escapeHTML(item.recommendedFix)}</p>` : ""}</div>`;
+            <div class="present-rows"><p><strong>Problem</strong><br>${problem}</p>${fix ? `<p><strong>Fix</strong><br>${escapeHTML(item.recommendedFix)}</p>` : ""}${ownerDueText(item) ? `<p><strong>Owner / due</strong><br>${escapeHTML(ownerDueText(item))}</p>` : ""}</div>`;
         }).join("")}
       </section>`;
     })() : "";
@@ -3274,6 +3354,7 @@ function generateReport() {
         <div class="present-rows">
           <p><strong>Problem</strong><br>${problemLine}</p>
           ${fix ? `<p><strong>Fix</strong><br>${escapeHTML(item.recommendedFix)}</p>` : ""}
+          ${ownerDueText(item) ? `<p><strong>Owner / due</strong><br>${escapeHTML(ownerDueText(item))}</p>` : ""}
         </div>
       </section>`;
     }).join("")}`;
@@ -3290,7 +3371,8 @@ function generateReport() {
   const emailProject = e.project || "Untitled";
   const emailTop = priority.slice(0, 5).map((item, i) =>
     (i + 1) + ". " + item.title + " (" + item.score + ", " + (item.priority || "med") + " priority)" +
-    (String(item.recommendedFix || "").trim() ? "\n   Fix: " + String(item.recommendedFix).trim() : "")
+    (String(item.recommendedFix || "").trim() ? "\n   Fix: " + String(item.recommendedFix).trim() : "") + (ownerDueText(item) ? "\n   " + ownerDueText(item) : "") +
+    (ownerDueText(item) ? "\n   " + ownerDueText(item) : "")
   ).join("\n");
   const emailSubject = "UX design review — " + emailProject;
   const emailBody = [
@@ -3317,7 +3399,7 @@ function generateReport() {
     stamp ? stamp + (e.reviewer ? " · Reviewer " + e.reviewer : "") + (e.designVersion ? " · " + e.designVersion : "") : "",
     "",
     copyTop.length ? "Top problems" : verdictText(fails.length, mixedAction.length, mixedDecision.length),
-    ...copyTop.map((item, i) => (i + 1) + ". " + item.title + (plainProblem(item) ? " — " + plainProblem(item) : resultBucket(item) === "decision" ? " — Needs reviewer decision." : "") + (String(item.recommendedFix || "").trim() ? "\n   Fix: " + String(item.recommendedFix).trim() : "")),
+    ...copyTop.map((item, i) => (i + 1) + ". " + item.title + (plainProblem(item) ? " — " + plainProblem(item) : resultBucket(item) === "decision" ? " — Needs reviewer decision." : "") + (String(item.recommendedFix || "").trim() ? "\n   Fix: " + String(item.recommendedFix).trim() : "") + (ownerDueText(item) ? "\n   " + ownerDueText(item) : "")),
     recommendation ? "\nRecommendation: " + recommendation : "",
     "",
     "Next review: " + (reviewDate || "not set"),
@@ -3330,7 +3412,7 @@ function generateReport() {
 <div style="font-size:30px;font-weight:800;line-height:1.1;margin:8px 0 4px;color:${status === "Ready" || status === "For consideration" ? "#047857" : status === "Action required" ? "#B91C1C" : status === "Need reviewer decision" ? "#92400E" : "#0B1F3A"};">${escapeHTML(status)}</div>
 ${stamp || e.reviewer || e.designVersion ? `<div style="font-size:13px;color:#57606A;">${escapeHTML([stamp, e.reviewer ? "Reviewer " + e.reviewer : "", e.designVersion || ""].filter(Boolean).join(" · "))}</div>` : ""}
 <table role="presentation" cellspacing="8" cellpadding="0" style="width:100%;border-collapse:separate;margin:12px -8px 4px;"><tr>${copyTile(fails.length, "Fail", "#B91C1C")}${copyTile(mixed.length, "Mixed", "#B45309")}${copyTile(passes.length, "Pass", "#047857")}</tr></table>
-${copyTop.length ? `<div style="font-size:17px;font-weight:800;margin:14px 0 2px;">Top problems</div>${copyTop.map(item => `<div style="border-top:1px solid #F1F5F9;padding:12px 0;">${item.score === "fail" ? copyPill("#DC2626", "#FFFFFF", "Fail") : copyPill("#F59E0B", "#451A03", "Mixed")} <span style="font-size:16px;font-weight:800;">${escapeHTML(item.title)}</span>${plainProblem(item) ? `<div style="font-size:14px;color:#57606A;margin-top:6px;">Problem: ${escapeHTML(plainProblem(item))}</div>` : resultBucket(item) === "decision" ? `<div style="font-size:14px;color:#57606A;margin-top:6px;">Problem: Needs reviewer decision.</div>` : ""}${String(item.recommendedFix || "").trim() ? `<div style="font-size:14px;color:#57606A;margin-top:3px;">Fix: ${escapeHTML(String(item.recommendedFix).trim())}</div>` : ""}</div>`).join("")}` : `<div style="font-size:14px;color:#57606A;margin-top:12px;">${escapeHTML(verdictText(fails.length, mixedAction.length, mixedDecision.length))}</div>`}
+${copyTop.length ? `<div style="font-size:17px;font-weight:800;margin:14px 0 2px;">Top problems</div>${copyTop.map(item => `<div style="border-top:1px solid #F1F5F9;padding:12px 0;">${item.score === "fail" ? copyPill("#DC2626", "#FFFFFF", "Fail") : copyPill("#F59E0B", "#451A03", "Mixed")} <span style="font-size:16px;font-weight:800;">${escapeHTML(item.title)}</span>${plainProblem(item) ? `<div style="font-size:14px;color:#57606A;margin-top:6px;">Problem: ${escapeHTML(plainProblem(item))}</div>` : resultBucket(item) === "decision" ? `<div style="font-size:14px;color:#57606A;margin-top:6px;">Problem: Needs reviewer decision.</div>` : ""}${String(item.recommendedFix || "").trim() ? `<div style="font-size:14px;color:#57606A;margin-top:3px;">Fix: ${escapeHTML(String(item.recommendedFix).trim())}</div>` : ""}${ownerDueText(item) ? `<div style="font-size:14px;color:#57606A;margin-top:3px;">${escapeHTML(ownerDueText(item))}</div>` : ""}</div>`).join("")}` : `<div style="font-size:14px;color:#57606A;margin-top:12px;">${escapeHTML(verdictText(fails.length, mixedAction.length, mixedDecision.length))}</div>`}
 ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px;">Recommendation</div><div style="font-size:14px;color:#57606A;">${escapeHTML(recommendation)}</div>` : ""}
 <div style="background:#0B1F3A;color:#FFFFFF;border-radius:16px;padding:16px;margin-top:14px;"><div style="font-size:16px;font-weight:800;">Next review · ${reviewDate ? escapeHTML(reviewDate) : "not set"}</div><div style="font-size:14px;color:#CBD5E1;margin-top:4px;">${escapeHTML(nextBody)}</div></div>
 </div>`;
@@ -3406,6 +3488,11 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
   .top-issue .pill.fail { background: #DC2626; color: #FFFFFF; }
   .top-issue .pill.mixed { background: #F59E0B; color: #451A03; }
   .top-issue p { margin: 4px 0 0; color: var(--text-2); }
+  .issue-meta-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .owner-chip, .due-chip { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 4px 11px 4px 5px; border-radius: 999px; background: #F1F5F9; color: #182642; font-size: 13px; font-weight: 700; line-height: 1.2; }
+  .due-chip { padding-left: 11px; background: #FFFBEB; color: #92400E; }
+  .due-chip.overdue { background: #FEF2F2; color: #B91C1C; }
+  .owner-initial { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: #CCFBF1; color: #115E59; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; flex: none; }
   .top-issue.has-pin, .issue.has-pin { cursor: pointer; }
   .report-pin { z-index: 2; cursor: pointer; transition: opacity .2s ease; }
   .report-shot { position: relative; display: inline-block; max-width: 100%; line-height: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -3652,7 +3739,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
       const fix = String(item.recommendedFix || "").trim();
       const problemLine = problem || (resultBucket(item) === "decision" ? "Needs reviewer decision." : "No problem recorded.");
       const groupHead = isJourneyReport && displayJourneyStepName(item) && (itemIndex === 0 || displayJourneyStepName(topItems[itemIndex - 1]) !== displayJourneyStepName(item)) ? stepLabel(item) : "";
-      return groupHead + `<div class="top-issue${linkedPinIds.has(String(item.id)) ? " has-pin" : ""}" data-criterion-id="${escapeHTML(item.id)}" data-issue-id="${item._issueId}" onclick="return pulseVerdictIssue(event,this)">${pillHTML(item.score)}<div class="top-issue-body"><a class="top-issue-link top-issue-title" href="#${item._issueId}">${escapeHTML(item.title)}</a><p>Problem: ${problemLine}</p>${fix ? `<p>Fix: ${escapeHTML(item.recommendedFix)}</p>` : ""}</div></div>`;
+      return groupHead + `<div class="top-issue${linkedPinIds.has(String(item.id)) ? " has-pin" : ""}" data-criterion-id="${escapeHTML(item.id)}" data-issue-id="${item._issueId}" onclick="return pulseVerdictIssue(event,this)">${pillHTML(item.score)}<div class="top-issue-body"><a class="top-issue-link top-issue-title" href="#${item._issueId}">${escapeHTML(item.title)}</a><p>Problem: ${problemLine}</p>${fix ? `<p>Fix: ${escapeHTML(item.recommendedFix)}</p>` : ""}${ownerDueHTML(item)}</div></div>`;
     }).join("")}` : `<p class="verdict-note">${escapeHTML(verdictText(fails.length, mixedAction.length, mixedDecision.length))}</p>`}
     ${recommendation ? `<h2>Recommendation</h2><p>${escapeHTML(recommendation)}</p>` : ""}
     <div class="next-card"><p class="next-title">Next review · ${reviewDate ? escapeHTML(reviewDate) : "not set"}</p><p>${nextBody}</p></div>
@@ -4467,6 +4554,10 @@ function groupEvaluations(input = evaluations) {
   list.sort((a, b) => new Date(b.items[0].e.date) - new Date(a.items[0].e.date));
   return list;
 }
+function exampleDue(offsetDays) {
+  const d = new Date(); d.setDate(d.getDate() + offsetDays);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
 function loadExampleReviews() {
   const hasScreenExample = evaluations.some(e => ["example-review-1", "example-review-2"].includes(e.id));
   const hasJourneyExample = evaluations.some(e => e.id === "example-journey-1");
@@ -4489,7 +4580,8 @@ function loadExampleReviews() {
     results: base.map((c, i) => ({ ...c, desc: "", researchNote: "",
       score: ["fail", "fail", "mixed", "mixed"][i],
       comment: ["Primary action competes with secondary links.", "Fee only appears in small print.", "Accepted — error copy approved by Legal.", ""][i],
-      recommendedFix: ["Make Continue the only primary action.", "Show fee above Continue.", "", "Label it Continue to payment."][i] })) };
+      recommendedFix: ["Make Continue the only primary action.", "Show fee above Continue.", "", "Label it Continue to payment."][i],
+      owner: ["Mei", "Mei", "", "James"][i], dueDate: [exampleDue(-1), exampleDue(2), "", exampleDue(4)][i] })) };
   const newer = { id: "example-review-2", project: "Example · Service sign up", reviewer: "Example reviewer", designVersion: "Sign-up v3",
     notes: "Re-review after fixes. Sample data — delete anytime.", recommendation: "", nextReview: "",
     date: new Date().toISOString(), screenshots: [shot], proposed: [], currentNames: ["Sign-up v3"], proposedNames: [], supportingDocs: [], agenda: [], annotations: [],
@@ -4528,6 +4620,11 @@ function loadExampleReviews() {
     criterionId: c.id, stepId: "journey", stepName: OVERALL_JOURNEY_LABEL, priority: i === 1 ? "high" : "med",
     researchNote: "", score: overallFindings[i][0], comment: overallFindings[i][1],
     recommendedFix: overallFindings[i][2] }));
+  journeyResults.forEach(r => {
+    if (!["action", "decision"].includes(resultBucket(r))) return;
+    r.owner = r.id.includes("verify") || r.stepId === "journey" ? "James" : "Mei";
+    r.dueDate = r.id.includes("trust@example-step-details") ? exampleDue(-1) : exampleDue(3);
+  });
   const journey = { id: "example-journey-1", evalType: "journey", journeySteps,
     project: "Example · Sign-up journey", reviewer: "Example reviewer", designVersion: "Journey v1",
     notes: "Journey sample — pain points and emotion across 4 screens. Delete anytime.",
@@ -4576,6 +4673,8 @@ function attentionMetaParts(e) {
   if (fails) parts.push(`${fails} fail${fails === 1 ? "" : "s"}`);
   if (fixes > 0) parts.push(`${fixes} fix${fixes === 1 ? "" : "es"}`);
   if (decisions) parts.push(`${decisions} to decide`);
+  const overdue = (e.results || []).filter(isIssueOverdue).length;
+  if (overdue) parts.push(`${overdue} overdue`);
   parts.push(formatDateShort(e.date));
   return parts;
 }
@@ -4844,6 +4943,10 @@ function renderHome() {
 }
 
 let historyProjectFilter = "";
+document.getElementById("history-search")?.addEventListener("input", event => {
+  historySearchQuery = event.target.value || "";
+  renderHistory();
+});
 function toggleProjectMenu(event) {
   if (event) event.stopPropagation();
   const menu = document.getElementById("project-menu");
@@ -4993,6 +5096,7 @@ function historyFindingsHTML(e, idx) {
         <div class="history-finding-meta">${displayJourneyStepName(r) ? escapeHTML(displayJourneyStepName(r)) + " · " : ""}${escapeHTML((r.priority || "med").toUpperCase())}${r.cat ? ` · ${escapeHTML(r.cat)}` : ""}</div>
         ${problem ? `<div class="history-finding-detail"><b>${isProblem ? "Problem" : "Comment"}:</b> ${linkifyText(problem)}</div>` : ""}
         ${fix ? `<div class="history-finding-detail"><b>Fix:</b> ${linkifyText(fix)}</div>` : bucket === "action" ? `<div class="history-finding-detail"><b>Fix:</b> No fix recorded.</div>` : ""}
+        ${ownerDueHTML(r)}
         ${r.researchNote ? `<div class="history-finding-detail"><b>Research:</b> ${richHTML(r.researchNote)}</div>` : ""}
         ${historyFindingEvidenceHTML(e, idx, r, gradient.key)}
       </div>
@@ -5011,6 +5115,65 @@ function toggleHistoryFindings(card) {
     const panel = c.querySelector(".history-findings");
     if (panel) { panel.setAttribute("aria-hidden", String(!open)); if ("inert" in panel) panel.inert = !open; }
   });
+}
+function compareKey(r) { return String(r.id || ((r.criterionId || "") + "@" + (r.stepId || ""))); }
+function compareReviews(latest, previous) {
+  const prevByKey = new Map((previous.results || []).map(r => [compareKey(r), r]));
+  const seen = new Set();
+  const rows = [];
+  const label = score => score === "fail" ? "Fail" : score === "mixed" ? "Mixed" : score === "pass" ? "Pass" : "Unscored";
+  const rank = { fail: 0, mixed: 1, unscored: 2, pass: 3 };
+  (latest.results || []).forEach(r => {
+    const key = compareKey(r); seen.add(key);
+    const prev = prevByKey.get(key);
+    if (!prev) {
+      if (["fail", "mixed"].includes(r.score)) rows.push({ r, text: "New " + label(r.score), cls: r.score === "fail" ? "bad" : "mixed" });
+      return;
+    }
+    if (prev.score === r.score) {
+      if (r.score === "fail") rows.push({ r, text: "Still Fail", cls: "bad" });
+      else if (r.score === "mixed" && resultBucket(r) !== "accepted") rows.push({ r, text: "Still Mixed", cls: "mixed" });
+      return;
+    }
+    const improved = (rank[r.score] ?? 2) > (rank[prev.score] ?? 2);
+    rows.push({ r, text: label(prev.score) + " → " + label(r.score) + (improved && r.score === "pass" ? " ✓" : ""),
+      cls: improved ? "good" : r.score === "fail" ? "bad" : "mixed" });
+  });
+  (previous.results || []).forEach(r => {
+    if (!seen.has(compareKey(r)) && ["fail", "mixed"].includes(r.score)) {
+      rows.push({ r, text: "Removed", cls: "good" });
+    }
+  });
+  const order = { bad: 0, mixed: 1, good: 2 };
+  return rows.sort((a, b) => (order[a.cls] - order[b.cls]));
+}
+function compareCardHTML(latest, previous) {
+  if (!previous) return "";
+  const prevFails = scoreCounts(previous).fail;
+  const fails = scoreCounts(latest).fail;
+  const rows = compareReviews(latest, previous);
+  return `<section class="compare-card" aria-label="Compare with previous review">
+    <div class="compare-headline">${prevFails} → ${fails} fail${fails === 1 ? "" : "s"}.</div>
+    <div class="compare-sub">Compared with ${escapeHTML(formatDateShort(previous.date))} · latest ${escapeHTML(formatDateShort(latest.date))}</div>
+    ${rows.length ? rows.map(({ r, text, cls }) => `<div class="compare-row">
+      <div><div class="compare-title">${escapeHTML(r.title)}</div>${displayJourneyStepName(r) ? `<div class="compare-step">${escapeHTML(displayJourneyStepName(r))}</div>` : ""}</div>
+      <span class="compare-change ${cls}">${escapeHTML(text)}</span>
+    </div>`).join("") : `<div class="compare-row"><div class="compare-title">No score changes</div><span class="compare-change">Same</span></div>`}
+  </section>`;
+}
+let historySearchQuery = "";
+function historySearchTokens() {
+  return historySearchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+}
+function historyFindingMatches(e, r, tokens) {
+  const haystack = [e.project, e.reviewer, e.designVersion, r.title, r.comment, r.recommendedFix,
+    r.owner, r.dueDate, r.cat, displayJourneyStepName(r), r.score].join(" ").toLowerCase();
+  return tokens.every(token => haystack.includes(token));
+}
+function historyEvaluationMatches(e, tokens) {
+  if (!tokens.length) return true;
+  if (tokens.every(token => String(e.project || "").toLowerCase().includes(token))) return true;
+  return (e.results || []).some(r => historyFindingMatches(e, r, tokens));
 }
 function renderHistory() {
   const el = document.getElementById("history-list");
@@ -5057,9 +5220,25 @@ function renderHistory() {
     btn.addEventListener("click", e => { e.stopPropagation(); setProjectFilter(btn.dataset.project); });
   });
   const visibleGroups = historyProjectFilter ? groups.filter(g => g.project.trim().toLowerCase() === historyProjectFilter.trim().toLowerCase()) : groups;
-  const historyEntries = visibleGroups.flatMap(group =>
+  const searchTokens = historySearchTokens();
+  const allHistoryEntries = visibleGroups.flatMap(group =>
     group.items.map((item, pos) => ({ ...item, group, isLatest: pos === 0, showHead: pos === 0 && group.items.length > 1 })));
-  el.innerHTML = historyEntries.map(({ e, idx, group, showHead, isLatest }) => { try {
+  const historyEntries = searchTokens.length
+    ? allHistoryEntries.filter(({ e }) => historyEvaluationMatches(e, searchTokens))
+    : allHistoryEntries;
+  const searchHits = searchTokens.length ? allHistoryEntries.flatMap(({ e, idx }) =>
+    (e.results || []).filter(r => historyFindingMatches(e, r, searchTokens)).map(r => ({ e, idx, r }))) : [];
+  const searchPanel = searchTokens.length ? `<div class="card search-results" aria-live="polite">
+      <h3>${searchHits.length ? "Findings found." : "No findings found."}</h3>
+      <div class="history-search-meta">${searchHits.length} matching finding${searchHits.length === 1 ? "" : "s"} · ${historyEntries.length} review${historyEntries.length === 1 ? "" : "s"}</div>
+      ${searchHits.slice(0, 20).map(({ e, idx, r }) => `<button type="button" class="search-hit" data-search-hit="${idx}" data-search-hit-id="${escapeHTML(e.id || "")}">
+        <span class="search-hit-title">${escapeHTML(r.title)}</span>
+        <span class="search-hit-meta" style="display:block;">${escapeHTML(e.project)} · ${escapeHTML(formatDateShort(e.date))} · ${escapeHTML(r.score || "unscored")}${displayJourneyStepName(r) ? " · " + escapeHTML(displayJourneyStepName(r)) : ""}</span>
+        ${String(r.comment || "").trim() ? `<span class="search-hit-problem" style="display:block;">${escapeHTML(r.comment)}</span>` : ""}
+        ${ownerDueHTML(r)}
+      </button>`).join("")}
+    </div>` : "";
+  el.innerHTML = searchPanel + (historyEntries.length ? historyEntries.map(({ e, idx, group, showHead, isLatest }) => { try {
     const groupHead = showHead ? `<div class="group-head"><div class="group-head-title">${escapeHTML(group.project)} · ${group.items.length} reviews</div></div>` : "";
     const results = e.results || []; const fails = results.filter(r => r.score === "fail").length;
     const mixed = results.filter(r => r.score === "mixed").length;
@@ -5074,6 +5253,7 @@ function renderHistory() {
           ${(e.nextReview || e.designVersion) ? `<span class="history-meta-secondary">${e.nextReview ? `Next ${escapeHTML(formatCalendarDate(e.nextReview) || e.nextReview)}` : ""}${e.nextReview && e.designVersion ? " · " : ""}${e.designVersion ? linkifyText(e.designVersion) : ""}</span>` : ""}
         </div>
       </div>
+      ${isLatest && group.items[1] ? compareCardHTML(e, group.items[1].e) : ""}
       ${e.evalType === "journey" ? "" : historyShotsHTML(e, idx, "current")}
       ${historyShotsHTML(e, idx, "proposed")}
       ${e.notes ? `<details class="history-notes"><summary>Notes</summary><div class="result-detail-value">${linkifyText(e.notes)}</div></details>` : ""}
@@ -5083,7 +5263,18 @@ function renderHistory() {
       ${historyActionsHTML(idx)}
     </div>`;
     } catch (err) { return `<div class="card history-card" tabindex="0" title="Long-press or Space to peek" data-eval-id="${escapeHTML(e.id || "")}" data-eval-idx="${idx}">${historyMenuHTML(idx)}<div class="history-title">${escapeHTML(e.project || "Untitled")}</div><p class="muted">Could not display: ${escapeHTML(err.message)}</p>${historyActionsHTML(idx)}</div>`; }
-  }).join("");
+  }).join("") : `<div class="card"><p class="muted" style="margin:0;">No reviews match “${escapeHTML(historySearchQuery.trim())}”. Clear search to see all.</p></div>`);
+  el.querySelectorAll("[data-search-hit]").forEach(btn => btn.addEventListener("click", () => {
+    historyExpandedId = btn.dataset.searchHitId || "";
+    renderHistory();
+    const card = [...document.querySelectorAll("#history-list .history-card")]
+      .find(c => c.dataset.evalId === btn.dataset.searchHitId || Number(c.dataset.evalIdx) === Number(btn.dataset.searchHit));
+    if (card) {
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+      card.classList.add("highlight");
+      setTimeout(() => card.classList.remove("highlight"), 1600);
+    }
+  }));
   el.querySelectorAll("[data-history-menu]").forEach(btn => {
     btn.addEventListener("click", e => {
       e.stopPropagation();
@@ -5347,8 +5538,9 @@ function aiPatchChanges(patch) {
     const e = evaluations.find(x => x.id && x.id === item.evaluationId);
     const r = e && (e.results || []).find(x => x.id === item.resultId);
     const scoreOk = item.score === undefined || ["pass", "fail", "mixed"].includes(item.score);
-    const textOk = ["comment", "recommendedFix"].every(k => item[k] === undefined || typeof item[k] === "string");
-    if (!e || !r || !scoreOk || !textOk || (item.score === undefined && item.comment === undefined && item.recommendedFix === undefined)) { unmatched++; continue; }
+    const textOk = ["comment", "recommendedFix", "owner"].every(k => item[k] === undefined || typeof item[k] === "string") &&
+      (item.dueDate === undefined || item.dueDate === "" || !!validDueDate(item.dueDate));
+    if (!e || !r || !scoreOk || !textOk || (item.score === undefined && item.comment === undefined && item.recommendedFix === undefined && item.owner === undefined && item.dueDate === undefined)) { unmatched++; continue; }
     changes.push({ evaluation: e, result: r, item });
   }
   return { changes, unmatched };
@@ -5364,7 +5556,9 @@ function aiPreviewDialog(changes, unmatched) {
         ? `<div><b>${commentFieldLabel(item.score || result.score)}:</b> ${escapeHTML(item.comment || "(cleared)")}</div>` : "";
       const fix = item.recommendedFix !== undefined && item.recommendedFix !== (result.recommendedFix || "")
         ? `<div><b>Fix:</b> ${escapeHTML(item.recommendedFix || "(cleared)")}</div>` : "";
-      return `<div class="ai-preview-item"><b>${escapeHTML(evaluation.project)}</b> — ${escapeHTML(result.title || result.id)}${score}${comment}${fix}${!score && !comment && !fix ? "<div>No change</div>" : ""}</div>`;
+      const ownerDue = (item.owner !== undefined && item.owner !== (result.owner || "")) || (item.dueDate !== undefined && item.dueDate !== (result.dueDate || ""))
+        ? `<div><b>Owner / due:</b> ${escapeHTML(ownerDueText({ ...result, owner: item.owner !== undefined ? item.owner : result.owner, dueDate: item.dueDate !== undefined ? item.dueDate : result.dueDate }) || "(cleared)")}</div>` : "";
+      return `<div class="ai-preview-item"><b>${escapeHTML(evaluation.project)}</b> — ${escapeHTML(result.title || result.id)}${score}${comment}${fix}${ownerDue}${!score && !comment && !fix && !ownerDue ? "<div>No change</div>" : ""}</div>`;
     }).join("");
     wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="Preview AI updates">
       <h3>${changes.length} AI update${changes.length === 1 ? "" : "s"} found</h3>
@@ -5393,6 +5587,8 @@ function applyAiPatch(patch) {
     if (item.score !== undefined) target.score = item.score;
     if (item.comment !== undefined) target.comment = item.comment;
     if (item.recommendedFix !== undefined) target.recommendedFix = item.recommendedFix;
+    if (item.owner !== undefined) target.owner = item.owner.trim();
+    if (item.dueDate !== undefined) target.dueDate = validDueDate(item.dueDate);
   }
   evaluations = next;
   if (!persistEvaluations()) { evaluations = before; return { applied: 0, unmatched, failed: true }; }

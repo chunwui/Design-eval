@@ -690,6 +690,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   // Resume draft pins first on Home: above heading, tiles, queue and projects,
   // sticky under the nav without covering it.
   localStorage.setItem("evalLoopDraft", JSON.stringify({ project: "DraftProj" }));
+  window.scrollTo(0, 0);
   renderHome();
   const resumeEl = document.getElementById("home-resume");
   const resumeOrder = ["home-resume", "home-stats", "home-attention", "home-list"]
@@ -1824,6 +1825,92 @@ if (!(() => {
   if (!tasteCSS.includes(":focus-visible") || !tasteCSS.includes("prefers-reduced-motion: reduce") ||
       !tasteCSS.includes("clamp(24px, 5vw, 30px)")) {
     throw new Error("taste craft floor css");
+  }
+
+  // Approved 5x ideas: owner+due, compare latest vs previous, History search.
+  {
+    if (validDueDate("2026-02-30") !== "" || validDueDate("20 Dec") !== "" ||
+        normalizeResult({ id: "x", title: "X", score: "fail", owner: " Mei ", dueDate: "bogus" }).dueDate !== "") {
+      throw new Error("owner/due normalize");
+    }
+    evaluations = []; loadExampleReviews(); showView("history");
+    const latestCard = [...document.querySelectorAll(".history-card")]
+      .find(c => c.textContent.includes("Example · Service sign up") && c.textContent.includes("Sign-up v3"));
+    const compare = latestCard?.querySelector(".compare-card");
+    if (!compare || !compare.textContent.includes("2 → 0 fails.") ||
+        !compare.textContent.includes("Fail → Pass ✓") || !compare.textContent.includes("Mixed → Pass ✓")) {
+      throw new Error("compare latest vs previous " + (compare?.textContent || "missing"));
+    }
+    const journeyCard = [...document.querySelectorAll(".history-card")]
+      .find(c => c.textContent.includes("Example · Sign-up journey"));
+    journeyCard.querySelector(".history-expand-btn").click();
+    if (!journeyCard.textContent.includes("Mei") || !journeyCard.textContent.includes("James") ||
+        !journeyCard.querySelector(".due-chip.overdue") ||
+        !journeyCard.textContent.includes("Overdue")) {
+      throw new Error("history owner/due overdue chips");
+    }
+    const search = document.getElementById("history-search");
+    search.value = "fee Mei";
+    search.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    const hits = [...document.querySelectorAll("[data-search-hit]")];
+    if (!hits.length || !document.querySelector(".search-results").textContent.includes("Findings found.") ||
+        !hits.some(h => h.textContent.includes("Fee") && h.textContent.includes("Mei"))) {
+      throw new Error("history search findings fee Mei");
+    }
+    hits[0].click();
+    const opened = [...document.querySelectorAll(".history-card.paper-open")];
+    if (opened.length !== 1) throw new Error("history search hit opens one card");
+    search.value = "no-such-finding-xyz";
+    search.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    if (!document.querySelector(".search-results").textContent.includes("No findings found.") ||
+        !document.getElementById("history-list").textContent.includes("No reviews match")) {
+      throw new Error("history search empty state");
+    }
+    search.value = "";
+    search.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    // Scoring exact path: Fail reveals owner/due, values save into pending result + agenda chips.
+    clearForm(); clearDraft(); showView("eval");
+    document.getElementById("project-name").value = "OwnerProj";
+    selected = [LIBRARY.find(c => c.id === "nextstep")];
+    renderSelected(); startScoring(true);
+    const row = document.querySelector('.eval-row[data-id="nextstep"]');
+    if (!row.querySelector("#owner-wrap-nextstep").classList.contains("hidden")) throw new Error("owner fields hidden before score");
+    row.querySelector("button.fail").click();
+    const ownerInput = document.getElementById("owner-nextstep");
+    const dueInput = document.getElementById("due-nextstep");
+    if (row.querySelector("#owner-wrap-nextstep").classList.contains("hidden") ||
+        ownerInput.getBoundingClientRect().height < 44 || dueInput.getBoundingClientRect().height < 44) {
+      throw new Error("owner/due fields reveal on Fail");
+    }
+    document.getElementById("comment-nextstep").value = "Fee hidden";
+    document.getElementById("fix-nextstep").value = "Show fee";
+    ownerInput.value = "Mei"; ownerInput.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    dueInput.value = exampleDue(-1); dueInput.dispatchEvent(new Event("change", { bubbles: true }));
+    generateAgenda(false);
+    const pending = window._pendingEval.results.find(r => r.id === "nextstep");
+    if (!pending || pending.owner !== "Mei" || pending.dueDate !== exampleDue(-1) ||
+        !document.querySelector("#agenda-area .due-chip.overdue") ||
+        !document.getElementById("agenda-area").textContent.includes("Mei")) {
+      throw new Error("owner/due agenda pending");
+    }
+    row.querySelector("button.pass").click();
+    generateAgenda(false);
+    const passed = window._pendingEval.results.find(r => r.id === "nextstep");
+    if (passed.owner !== "" || passed.dueDate !== "") throw new Error("owner/due cleared on Pass");
+    // Re-review carries owner/due; guard still blocks unscored save.
+    evaluations = []; loadExampleReviews(); showView("history");
+    const journeyIdx = evaluations.findIndex(e => e.id === "example-journey-1");
+    await startReReview(journeyIdx);
+    setActiveJourneyStep("example-step-details");
+    const carriedOwner = document.getElementById("owner-example-step-details::trust");
+    if (!carriedOwner || carriedOwner.value !== "Mei" ||
+        document.getElementById("due-example-step-details::trust").value !== exampleDue(-1)) {
+      throw new Error("re-review carries owner/due");
+    }
+    const beforeCount = evaluations.length;
+    await saveEvaluation();
+    if (evaluations.length !== beforeCount) throw new Error("re-review guard with owner/due");
+    clearForm(); clearDraft();
   }
 
   document.title = "SMOKE-OK";

@@ -31,7 +31,10 @@
   header h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
   header .tagline { font-size: 13px; color: var(--muted); margin-top: 1px; }
   .container { max-width: 960px; margin: 0 auto; padding: var(--space-5); }
-  .nav { position: sticky; top: var(--space-2); z-index: 60; display: flex; background: rgba(255,255,255,0.82); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 16px; padding: 4px; margin: var(--space-5) 0 0; box-shadow: 0 4px 14px rgba(11,31,58,0.12); }
+  .nav { position: sticky; top: var(--space-2); z-index: 60; display: flex; background: #FFFFFF; border: 1px solid var(--border); border-radius: 16px; padding: 4px; margin: var(--space-5) 0 0; box-shadow: 0 4px 14px rgba(11,31,58,0.12); }
+  /* Sticky nav height + top gap: anchored/scrolled-to content lands
+     below the nav, never clipped underneath it. */
+  .card, .eval-section, .history-finding, .group-head { scroll-margin-top: 76px; }
   .nav button { flex: 1; border: none; background: transparent; padding: 9px 0; border-radius: 9px; font-weight: 600; color: #475569; font-size: 13px; cursor: pointer; text-align: center; }
   .nav button.active { background: var(--teal); color: white; box-shadow: 0 1px 4px rgba(11,31,58,0.14); border: none; }
   .badge { position: absolute; top: -5px; right: -5px; background: var(--red); color: white; font-size: 10px; font-weight: 700; min-width: 16px; height: 16px; border-radius: 8px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
@@ -742,7 +745,7 @@
 
   /* History table view: Cards | Issues | Reviews, one toggle.
      Phone keeps priority columns only (Issues: Issue/Owner/Due;
-     Reviews: Project/Status/Counts) — no horizontal scroll, due date
+     Reviews: Project/Status, counts under project) — no horizontal scroll, due date
      never hidden. Desktop shows every column. Pills are nowrap with
      even padding so every score/status label fits its pill. */
   .history-view-toggle { display: grid; max-width: 560px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #EEF2F7; border: 1px solid var(--border); border-radius: 14px; padding: 4px; margin: 0 0 var(--space-4); }
@@ -761,9 +764,15 @@
   .table-owner-select, .table-sort-select { width: auto; min-height: 44px; margin-top: 0; padding: 0 10px; border: 1px solid #CBD5E1; border-radius: 999px; background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; color: var(--navy); cursor: pointer; }
   .table-meta-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); }
   .table-count { color: var(--muted); font-size: 13px; line-height: 1.4; }
+  .table-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2) var(--space-3); }
   .table-sort { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); font-size: 13px; font-weight: 700; }
+  .table-export-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 14px; border: 1px solid var(--teal); border-radius: 999px; background: #F0FDFA; font: inherit; font-size: 13px; font-weight: 800; color: var(--teal); cursor: pointer; white-space: nowrap; }
+  .table-export-btn svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .table-export-btn:hover:not(:disabled) { background: #CCFBF1; }
+  .table-export-btn:disabled { border-color: #CBD5E1; background: #F8FAFC; color: #94A3B8; cursor: not-allowed; }
+  .table-export-btn:focus-visible { outline: 3px solid var(--teal); outline-offset: 1px; }
   .data-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  .data-table th { position: sticky; top: 68px; z-index: 2; background: #F8FAFC; color: var(--muted); font-size: 12px; font-weight: 800; text-align: left; padding: var(--space-3); border-top: 1px solid #EEF2F7; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .data-table th { position: sticky; top: 62px; z-index: 2; background: #F8FAFC; color: var(--muted); font-size: 12px; font-weight: 800; text-align: left; padding: var(--space-3); border-top: 1px solid #EEF2F7; border-bottom: 1px solid var(--border); white-space: nowrap; }
   .data-table td { padding: var(--space-3); border-bottom: 1px solid #EEF2F7; vertical-align: top; font-size: 14px; line-height: 1.4; overflow-wrap: normal; word-break: normal; }
   .data-table tbody tr { cursor: pointer; }
   .data-table tbody tr:hover { background: #F0FDFA; }
@@ -777,6 +786,7 @@
   .table-pill.pass, .table-pill.ready, .table-pill.accepted { background: #ECFDF5; color: #047857; }
   .table-pill.unscored, .table-pill.progress { background: #F1F5F9; color: #475569; }
   .table-pill.consideration { background: #EEF4FB; color: #315A8A; }
+  .phone-counts { display: none; }
   .table-owner { display: inline-flex; white-space: nowrap; align-items: center; gap: 7px; font-weight: 700; color: var(--navy); overflow-wrap: anywhere; }
   .table-owner.unassigned { color: var(--muted); font-weight: 600; }
   .table-due { display: block; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -792,8 +802,8 @@
   .reviews-table .col-project { width: 19%; } .reviews-table th:nth-child(2) { width: 8%; }
   .reviews-table .col-status { width: 15%; } .reviews-table th:nth-child(4),
   .reviews-table th:nth-child(5), .reviews-table th:nth-child(6) { width: 5.5%; }
-  .reviews-table th:nth-child(8) { width: 14%; } .reviews-table th:nth-child(9) { width: 11%; }
-  .reviews-table th:nth-child(10) { width: 8.5%; } .reviews-table th:nth-child(11) { width: 8%; }
+  .reviews-table th:nth-child(7) { width: 14%; } .reviews-table th:nth-child(8) { width: 11%; }
+  .reviews-table th:nth-child(9) { width: 8.5%; } .reviews-table th:nth-child(10) { width: 8%; }
   @media (max-width: 640px) {
     .col-desktop { display: none; }
     .col-phone-only { display: table-cell; }
@@ -804,9 +814,20 @@
     .issues-table .col-owner { width: 98px; }
     .issues-table .col-due { width: 82px; }
     .reviews-table .col-project { width: auto; }
-    .reviews-table .col-status { width: 124px; }
-    .reviews-table .col-counts { width: 64px; white-space: nowrap; font-size: 13px; }
+    .reviews-table th, .reviews-table td { padding-left: 6px; padding-right: 6px; }
+    .reviews-table th:first-child, .reviews-table td:first-child { padding-left: 10px; }
+    .reviews-table th:last-child, .reviews-table td:last-child { padding-right: 10px; }
+    /* Phone Reviews: two-line rows, no squeezed columns. Project
+       full width, then status pill + counts below, meta quiet. */
+    .reviews-table thead { display: none; }
+    .reviews-table, .reviews-table tbody, .reviews-table tr,
+    .reviews-table td.col-project, .reviews-table td.col-status { display: block; width: auto; }
+    .reviews-table tbody tr { padding: var(--space-3) 10px; border-bottom: 1px solid #EEF2F7; }
+    .reviews-table td.col-project { padding: 0; border-bottom: 0; }
+    .reviews-table td.col-status { display: flex; align-items: center; gap: 10px; padding: var(--space-2) 0 0; border-bottom: 0; }
     .reviews-table .table-pill { padding: 4px 8px; }
+    .data-table.reviews-table .table-title { font-size: 15px; }
+    .phone-counts { display: inline; white-space: nowrap; font-size: 13px; color: var(--muted); }
     .data-table .table-title { font-size: 14px; }
     .data-table th.col-desktop, .data-table td.col-desktop { width: 0; }
     .issues-table .col-issue, .reviews-table .col-project { width: auto; }
@@ -5523,6 +5544,7 @@ let historyProjectFilter = "";
 let historyViewMode = "cards";
 let issueTableFilters = { open: true, overdue: false, owner: "" };
 let issueTableSort = "due";
+let tableExportData = { issues: [], reviews: [] };
 function syncHistoryViewToggle() {
   document.querySelectorAll("[data-history-view]").forEach(btn => {
     const on = btn.dataset.historyView === historyViewMode;
@@ -5790,6 +5812,40 @@ function scoreLabel(score) {
 function tablePill(label, cls) {
   return `<span class="table-pill ${cls}">${escapeHTML(label)}</span>`;
 }
+// CSV export of the currently filtered table rows. Every field is
+// quoted only when it needs it (comma, quote, line break); embedded
+// quotes double. A leading = + - @ is apostrophe-prefixed so a
+// problem/fix typed as a formula cannot run in a spreadsheet.
+// BOM + CRLF so Excel reads UTF-8 (·, ↓) correctly.
+function csvCell(value) {
+  let text = value == null ? "" : String(value);
+  if (/^[\t\r ]*[=+\-@]/.test(text)) text = "'" + text;
+  return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+}
+function tableCSV(rows) {
+  return "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+function csvDate(value) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") +
+    "-" + String(d.getDate()).padStart(2, "0");
+}
+function tableExportButton(kind, count) {
+  return `<button type="button" class="table-export-btn" data-export-csv="${kind}"${count ? "" : " disabled"} aria-label="Export ${kind} table as CSV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Export CSV</button>`;
+}
+function downloadTableCSV(kind) {
+  const rows = tableExportData[kind] || [];
+  if (rows.length < 2) return;
+  const blob = new Blob([tableCSV(rows)], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `design-eval-${kind}-${todayISO()}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  const count = rows.length - 1;
+  showToast(`Exported ${count} ${kind === "issues" ? "issue" : "review"}${count === 1 ? "" : "s"} to CSV`);
+}
 function issueRows(visibleGroups, searchTokens) {
   return visibleGroups.flatMap(group => {
     const latest = group.items[0];
@@ -5835,6 +5891,20 @@ function issuesTableHTML(visibleGroups, searchTokens) {
     return true;
   });
   const rows = sortIssueRows(filtered);
+  tableExportData.issues = [
+    ["Issue", "Project", "Type", "Step", "Category", "Score", "Priority", "Status",
+     "Problem", "Recommended fix", "Owner", "Due date", "Overdue", "Review date",
+     "Reviewer", "Design version"],
+    ...rows.map(({ e, r }) => [
+      r.title, e.project, e.evalType === "journey" ? "Journey" : "Screen",
+      displayJourneyStepName(r), r.cat || "", scoreLabel(r.score),
+      { high: "High", med: "Med", low: "Low" }[r.priority || "med"] || "Med",
+      issueStatus(r)[0], r.comment || "", r.recommendedFix || "",
+      String(r.owner || "").trim() || "Unassigned", validDueDate(r.dueDate),
+      isIssueOverdue(r) ? "Yes" : "No", csvDate(e.date),
+      e.reviewer || "", e.designVersion || ""
+    ])
+  ];
   const ownerCell = r => {
     const owner = String(r.owner || "").trim();
     return owner
@@ -5861,13 +5931,16 @@ function issuesTableHTML(visibleGroups, searchTokens) {
       </div>
       <div class="table-meta-row">
         <span class="table-count">Showing ${rows.length} of ${all.length} issue${all.length === 1 ? "" : "s"} · latest review per project</span>
-        <label class="table-sort">Sort
-          <select class="table-sort-select" data-issue-sort aria-label="Sort issues">
-            <option value="due"${issueTableSort === "due" ? " selected" : ""}>Due ↓</option>
-            <option value="priority"${issueTableSort === "priority" ? " selected" : ""}>Priority</option>
-            <option value="score"${issueTableSort === "score" ? " selected" : ""}>Score</option>
-          </select>
-        </label>
+        <span class="table-actions">
+          <label class="table-sort">Sort
+            <select class="table-sort-select" data-issue-sort aria-label="Sort issues">
+              <option value="due"${issueTableSort === "due" ? " selected" : ""}>Due ↓</option>
+              <option value="priority"${issueTableSort === "priority" ? " selected" : ""}>Priority</option>
+              <option value="score"${issueTableSort === "score" ? " selected" : ""}>Score</option>
+            </select>
+          </label>
+          ${tableExportButton("issues", rows.length)}
+        </span>
       </div>
     </div>
     ${rows.length ? `<table class="data-table issues-table">
@@ -5902,16 +5975,33 @@ function reviewsTableHTML(visibleGroups, searchTokens) {
   const entries = visibleGroups.flatMap(group => group.items.map((item, pos) => ({
     ...item, previous: group.items[pos + 1]?.e || null
   }))).filter(({ e }) => !searchTokens.length || historyEvaluationMatches(e, searchTokens));
-  const trendCell = (e, previous) => {
-    if (!previous) return `<span class="table-trend same">—</span>`;
+  const trendText = (e, previous) => {
+    if (!previous) return "";
     const cf = scoreCounts(e).fail, pf = scoreCounts(previous).fail;
-    return cf < pf ? `<span class="table-trend improving">Improving ↓</span>`
-      : cf > pf ? `<span class="table-trend worse">Worse ↑</span>`
+    return cf < pf ? "Improving" : cf > pf ? "Worse" : "Unchanged";
+  };
+  tableExportData.reviews = [
+    ["Project", "Type", "Status", "Fails", "Mixed", "Pass", "Unscored", "Trend",
+     "Reviewer", "Design version", "Date", "Next review", "Recommendation"],
+    ...entries.map(({ e, previous }) => {
+      const counts = scoreCounts(e);
+      return [e.project, e.evalType === "journey" ? "Journey" : "Screen", statusLabel(e),
+        counts.fail, counts.mixed, counts.pass, counts.unscored, trendText(e, previous),
+        e.reviewer || "", e.designVersion || "", csvDate(e.date),
+        validDueDate(e.nextReview), e.recommendation || ""];
+    })
+  ];
+  const trendCell = (e, previous) => {
+    const trend = trendText(e, previous);
+    if (!trend) return `<span class="table-trend same">—</span>`;
+    return trend === "Improving" ? `<span class="table-trend improving">Improving ↓</span>`
+      : trend === "Worse" ? `<span class="table-trend worse">Worse ↑</span>`
       : `<span class="table-trend same">Unchanged</span>`;
   };
   return `<div class="card table-card">
     <div class="table-toolbar"><div class="table-meta-row" style="margin-top:0;">
       <span class="table-count">Showing ${entries.length} review${entries.length === 1 ? "" : "s"}</span>
+      <span class="table-actions">${tableExportButton("reviews", entries.length)}</span>
     </div></div>
     ${entries.length ? `<table class="data-table reviews-table">
       <thead><tr>
@@ -5921,7 +6011,6 @@ function reviewsTableHTML(visibleGroups, searchTokens) {
         <th class="col-desktop num" scope="col">Fails</th>
         <th class="col-desktop num" scope="col">Mixed</th>
         <th class="col-desktop num" scope="col">Pass</th>
-        <th class="col-phone-only col-counts num" scope="col">F · M · P</th>
         <th class="col-desktop" scope="col">Trend</th>
         <th class="col-desktop" scope="col">Reviewer</th>
         <th class="col-desktop" scope="col">Version</th>
@@ -5938,11 +6027,10 @@ function reviewsTableHTML(visibleGroups, searchTokens) {
           <td class="col-project"><span class="table-title">${escapeHTML(e.project)}</span>
             <span class="table-sub">${e.evalType === "journey" ? "Journey" : "Screen"} · ${escapeHTML(formatDateShort(e.date))}${e.reviewer ? " · " + escapeHTML(e.reviewer) : ""}${e.designVersion ? " · " + escapeHTML(e.designVersion) : ""}</span></td>
           <td class="col-desktop">${e.evalType === "journey" ? "Journey" : "Screen"}</td>
-          <td class="col-status">${tablePill(shortLabel, cls)}</td>
+          <td class="col-status">${tablePill(shortLabel, cls)}<span class="phone-counts">${counts.fail} Fail · ${counts.mixed} Mixed · ${counts.pass} Pass</span></td>
           <td class="col-desktop num">${counts.fail}</td>
           <td class="col-desktop num">${counts.mixed}</td>
           <td class="col-desktop num">${counts.pass}</td>
-          <td class="col-phone-only col-counts num">${counts.fail} · ${counts.mixed} · ${counts.pass}</td>
           <td class="col-desktop">${trendCell(e, previous)}</td>
           <td class="col-desktop">${escapeHTML(e.reviewer || "—")}</td>
           <td class="col-desktop">${escapeHTML(e.designVersion || "—")}</td>
@@ -5967,6 +6055,8 @@ function openTableEvidence(evalId, idx, findingId) {
   setTimeout(() => card.classList.remove("highlight"), 1600);
 }
 function bindTableControls(el) {
+  el.querySelectorAll("[data-export-csv]").forEach(btn => btn.addEventListener("click", () =>
+    downloadTableCSV(btn.dataset.exportCsv)));
   el.querySelectorAll("[data-issue-filter]").forEach(btn => btn.addEventListener("click", () => {
     const key = btn.dataset.issueFilter;
     issueTableFilters[key] = !issueTableFilters[key];

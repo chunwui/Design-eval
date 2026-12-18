@@ -2157,6 +2157,37 @@ if (!(() => {
         !issueRows[0].textContent.includes("Overdue") ||
         document.querySelector("[data-issue-sort]").value !== "due")
       throw new Error("issues default sort overdue first " + issueRows[0].textContent);
+    // CSV export: capture the download instead of saving a file.
+    const csvDownloads = [];
+    const realAnchorClick = HTMLAnchorElement.prototype.click;
+    const realCreateObjectURL = URL.createObjectURL;
+    URL.createObjectURL = blob => { csvDownloads.push({ blob, filename: "" }); return "blob:smoke-csv"; };
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.download && csvDownloads.length) csvDownloads[csvDownloads.length - 1].filename = this.download;
+    };
+    // Quoting exact: comma, embedded quote, line break, formula guard, BOM + CRLF.
+    const quotedCSV = tableCSV([["a,b", 'say "hi"', "line1\\nline2", "=SUM(A1:A2)", " plain", ""]]);
+    if (quotedCSV !== "\\uFEFF\\"a,b\\",\\"say \\"\\"hi\\"\\"\\",\\"line1\\nline2\\",'=SUM(A1:A2), plain,\\r\\n")
+      throw new Error("csv quoting " + JSON.stringify(quotedCSV));
+    const issuesExportBtn = document.querySelector("[data-export-csv='issues']");
+    if (!issuesExportBtn || issuesExportBtn.textContent.trim() !== "Export CSV" ||
+        !issuesExportBtn.querySelector("svg") || issuesExportBtn.disabled ||
+        issuesExportBtn.getBoundingClientRect().height < 44)
+      throw new Error("issues export csv button");
+    issuesExportBtn.click();
+    if (csvDownloads.length !== 1 ||
+        csvDownloads[0].filename !== "design-eval-issues-" + todayISO() + ".csv" ||
+        csvDownloads[0].blob.type !== "text/csv;charset=utf-8")
+      throw new Error("issues csv filename/type " + JSON.stringify(csvDownloads.map(d => d.filename)));
+    const issuesCSV = await csvDownloads[0].blob.text();
+    const csvBytes = new Uint8Array(await csvDownloads[0].blob.arrayBuffer());
+    if (csvBytes[0] !== 0xEF || csvBytes[1] !== 0xBB || csvBytes[2] !== 0xBF)
+      throw new Error("issues csv utf8 bom");
+    const issuesCSVLines = issuesCSV.split("\\r\\n");
+    if (!issuesCSV.startsWith("Issue,Project,Type,Step,Category,Score,Priority,Status,Problem,Recommended fix,Owner,Due date,Overdue,Review date,Reviewer,Design version\\r\\n") ||
+        issuesCSVLines.length !== 8 || issuesCSVLines[7] !== "" ||
+        !issuesCSVLines[1].startsWith("Trust signals are present,Example · Sign-up journey,Journey,Details,Clarity & Trust,Fail,High,Action required,"))
+      throw new Error("issues csv default rows " + JSON.stringify(issuesCSV.slice(0, 300)));
     const issueHeads = [...issuesTable.querySelectorAll("th")].map(th => th.textContent.trim()).join("|");
     if (issueHeads !== "Issue|Project|Score|Priority|Owner|Due|Status")
       throw new Error("issues desktop columns " + issueHeads);
@@ -2182,6 +2213,10 @@ if (!(() => {
         .every(el => el.scrollWidth <= el.clientWidth + 1);
       const toggleFits = [...tblDoc.querySelectorAll("[data-history-view]")]
         .every(b => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().height >= 44);
+      const exportBtn = tblDoc.querySelector("[data-export-csv='issues']");
+      const exportFits = !!exportBtn && exportBtn.scrollWidth <= exportBtn.clientWidth + 1 &&
+        exportBtn.getBoundingClientRect().height >= 44 &&
+        exportBtn.getBoundingClientRect().right <= tblWidth + 1;
       const noOverflow = tblDoc.documentElement.scrollWidth <= tblWidth + 1;
       const headRow = tblDoc.querySelector(".issues-table thead tr");
       const firstRow = tblDoc.querySelector(".issues-table tbody tr");
@@ -2189,9 +2224,9 @@ if (!(() => {
         firstRow.getBoundingClientRect().top + 1;
       tblFrame.remove();
       if (visibleHeads !== (phone ? "Issue|Owner|Due" : "Issue|Project|Score|Priority|Owner|Due|Status") ||
-          !pillsFit || !ownersFit || !toggleFits || !noOverflow || !headerClear)
+          !pillsFit || !ownersFit || !toggleFits || !exportFits || !noOverflow || !headerClear)
         throw new Error("issues table geometry " + tblWidth + " heads=" + visibleHeads +
-          " pills=" + pillsFit + " owners=" + ownersFit + " headerClear=" + headerClear + " toggle=" + toggleFits + " overflow=" + noOverflow);
+          " pills=" + pillsFit + " owners=" + ownersFit + " headerClear=" + headerClear + " toggle=" + toggleFits + " export=" + exportFits + " overflow=" + noOverflow);
     }
     // Filters exact taps: Overdue, Owner, Open only.
     document.querySelector("[data-issue-filter='overdue']").click();
@@ -2230,6 +2265,17 @@ if (!(() => {
     issueRows = [...document.querySelectorAll("[data-issue-row]")];
     if (issueRows.length !== 1 || !issueRows[0].textContent.includes("Sign-up journey"))
       throw new Error("issues search reuse latest only " + issueRows.length);
+    // Filtered export exact content: only the searched row downloads.
+    document.querySelector("[data-export-csv='issues']").click();
+    const filteredCSV = await csvDownloads[csvDownloads.length - 1].blob.text();
+    const expectedFilteredCSV = "" +
+      "Issue,Project,Type,Step,Category,Score,Priority,Status,Problem,Recommended fix,Owner,Due date,Overdue,Review date,Reviewer,Design version\\r\\n" +
+      "Trust signals are present,Example · Sign-up journey,Journey,Details,Clarity & Trust,Fail,High,Action required," +
+      "Fee only appears in small print at Details.,Show the fee before Continue.,Mei," +
+      exampleDue(-1) + ",Yes," + exampleDue(-3) + ",Example reviewer,Journey v1\\r\\n";
+    if (filteredCSV !== expectedFilteredCSV ||
+        csvDownloads[csvDownloads.length - 1].filename !== "design-eval-issues-" + todayISO() + ".csv")
+      throw new Error("issues csv filtered exact " + JSON.stringify(filteredCSV));
     search.value = "";
     search.dispatchEvent(new InputEvent("input", { bubbles: true }));
     // Row tap opens evidence in Cards, expanded.
@@ -2244,12 +2290,41 @@ if (!(() => {
     const reviewHeads = [...document.querySelectorAll(".reviews-table th")]
       .map(th => th.textContent.trim()).join("|");
     if (historyViewMode !== "reviews" || reviewRows.length !== 3 ||
-        reviewHeads !== "Project|Type|Status|Fails|Mixed|Pass|F · M · P|Trend|Reviewer|Version|Date" ||
+        reviewHeads !== "Project|Type|Status|Fails|Mixed|Pass|Trend|Reviewer|Version|Date" ||
         !document.querySelector(".reviews-table").textContent.includes("Improving ↓") ||
         !document.querySelector(".table-count").textContent.includes("Showing 3 reviews"))
       throw new Error("reviews table rows/heads/trend " + reviewRows.length + " " + reviewHeads);
+    // Reviews export exact content, incl. quoted recommendations with commas.
+    const reviewsExportBtn = document.querySelector("[data-export-csv='reviews']");
+    if (!reviewsExportBtn || reviewsExportBtn.textContent.trim() !== "Export CSV" ||
+        reviewsExportBtn.disabled || reviewsExportBtn.getBoundingClientRect().height < 44)
+      throw new Error("reviews export csv button");
+    reviewsExportBtn.click();
+    const reviewsCSV = await csvDownloads[csvDownloads.length - 1].blob.text();
+    const expectedReviewsCSV = "" +
+      "Project,Type,Status,Fails,Mixed,Pass,Unscored,Trend,Reviewer,Design version,Date,Next review,Recommendation\\r\\n" +
+      "Example · Service sign up,Screen,Ready,0,0,4,0,Improving,Example reviewer,Sign-up v3," + exampleDue(0) + ",,\\r\\n" +
+      "Example · Service sign up,Screen,Action required,2,2,0,0,,Example reviewer,Sign-up v2," + exampleDue(-7) +
+      ",,Show the fee before Continue and confirm what happens next.\\r\\n" +
+      "Example · Sign-up journey,Journey,Action required,3,4,4,0,,Example reviewer,Journey v1," + exampleDue(-3) +
+      ",,\\"Ease Verify first: expiry countdown, resend state, and support where anxiety peaks.\\"\\r\\n";
+    if (reviewsCSV !== expectedReviewsCSV ||
+        csvDownloads[csvDownloads.length - 1].filename !== "design-eval-reviews-" + todayISO() + ".csv")
+      throw new Error("reviews csv exact " + JSON.stringify(reviewsCSV));
+    // Empty filtered table: export disabled, click downloads nothing.
+    search.value = "no-such-finding-xyz";
+    search.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    const emptyExportBtn = document.querySelector("[data-export-csv='reviews']");
+    const downloadsBefore = csvDownloads.length;
+    emptyExportBtn.click();
+    if (!emptyExportBtn.disabled || csvDownloads.length !== downloadsBefore)
+      throw new Error("reviews csv empty disabled");
+    search.value = "";
+    search.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    HTMLAnchorElement.prototype.click = realAnchorClick;
+    URL.createObjectURL = realCreateObjectURL;
     const reviewsHTML = document.querySelector(".table-card").outerHTML;
-    for (const revWidth of [360, 1100]) {
+    for (const revWidth of [360, 390, 1100]) {
       const revFrame = document.createElement("iframe");
       revFrame.style.cssText = "width:" + revWidth + "px;height:700px;border:0;";
       document.body.appendChild(revFrame);
@@ -2258,24 +2333,79 @@ if (!(() => {
       revDoc.write("<style>" + tStyles + "</style><div class='container'>" + reviewsHTML + "</div>");
       revDoc.close();
       const visibleHeads = [...revDoc.querySelectorAll(".reviews-table th")]
-        .filter(th => revDoc.defaultView.getComputedStyle(th).display !== "none")
+        .filter(th => revDoc.defaultView.getComputedStyle(th).display !== "none" &&
+          revDoc.defaultView.getComputedStyle(th.closest("thead")).display !== "none")
         .map(th => th.textContent.trim()).join("|");
       const pillsFit = [...revDoc.querySelectorAll(".table-pill")]
         .every(pill => pill.scrollWidth <= pill.clientWidth + 1);
       const noOverflow = revDoc.documentElement.scrollWidth <= revWidth + 1;
+      const projectCell = revDoc.querySelector(".reviews-table tbody .col-project");
       const projectWide = revWidth > 640 ||
-        revDoc.querySelector(".reviews-table .col-project").getBoundingClientRect().width >= 100;
+        projectCell.getBoundingClientRect().width >= (revWidth >= 390 ? 300 : 270);
+      const countsCells = [...revDoc.querySelectorAll(".reviews-table .phone-counts")];
+      const countsFit = revWidth > 640
+        ? countsCells.every(el => revDoc.defaultView.getComputedStyle(el).display === "none")
+        : countsCells.length === 3 &&
+          countsCells.some(el => el.textContent.trim() === "3 Fail · 4 Mixed · 4 Pass") &&
+          countsCells.every(el => revDoc.defaultView.getComputedStyle(el).display === "block" &&
+            el.getBoundingClientRect().width > 80 &&
+            el.getBoundingClientRect().right <= revWidth + 1);
+      const statusCell = revDoc.querySelector(".reviews-table tbody .col-status");
+      const twoLine = revWidth > 640 ||
+        (revDoc.defaultView.getComputedStyle(revDoc.querySelector(".reviews-table thead")).display === "none" &&
+         statusCell.getBoundingClientRect().top >= projectCell.getBoundingClientRect().bottom - 1 &&
+         statusCell.querySelector(".table-pill").getBoundingClientRect().right <
+           statusCell.querySelector(".phone-counts").getBoundingClientRect().left);
+      const projectTitle = projectCell.querySelector(".table-title");
+      const projectReadable = revWidth > 640 ||
+        (projectTitle.scrollWidth <= projectTitle.clientWidth + 1 &&
+         projectTitle.getBoundingClientRect().height <= 42);
+      const revExportBtn = revDoc.querySelector("[data-export-csv='reviews']");
+      const revExportFits = !!revExportBtn &&
+        revExportBtn.scrollWidth <= revExportBtn.clientWidth + 1 &&
+        revExportBtn.getBoundingClientRect().height >= 44 &&
+        revExportBtn.getBoundingClientRect().right <= revWidth + 1;
+      const projectWidth = Math.round(projectCell.getBoundingClientRect().width);
+      const projectTitleHeight = Math.round(projectTitle.getBoundingClientRect().height);
       revFrame.remove();
       if (visibleHeads !== (revWidth <= 640
-            ? "Project|Status|F · M · P"
+            ? ""
             : "Project|Type|Status|Fails|Mixed|Pass|Trend|Reviewer|Version|Date") ||
-          !pillsFit || !noOverflow || !projectWide)
-        throw new Error("reviews table geometry " + revWidth + " heads=" + visibleHeads);
+          !pillsFit || !noOverflow || !projectWide || !countsFit || !twoLine || !projectReadable || !revExportFits)
+        throw new Error("reviews table geometry " + revWidth + " heads=" + visibleHeads +
+          " export=" + revExportFits + " project=" + projectWidth +
+          " titleH=" + projectTitleHeight +
+          " countsFit=" + countsFit + " twoLine=" + twoLine + " readable=" + projectReadable);
     }
     document.querySelector("[data-review-row]").click();
     if (historyViewMode !== "cards" ||
         document.querySelectorAll(".history-card.paper-open").length !== 1)
       throw new Error("review row tap opens card");
+    // Sticky nav: stays pinned at top while content scrolls below it,
+    // opaque so nothing shows through or overlaps the labels.
+    document.querySelectorAll(".toast, .modal-backdrop").forEach(el => el.remove());
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    await new Promise(r => setTimeout(r, 80));
+    const navEl = document.querySelector(".nav");
+    const navRect = navEl.getBoundingClientRect();
+    const navStyle = getComputedStyle(navEl);
+    const navHit = document.elementFromPoint(navRect.left + navRect.width / 2,
+      navRect.top + navRect.height / 2);
+    if (navStyle.position !== "sticky" || Math.abs(navRect.top - 8) > 1 ||
+        navStyle.backgroundColor !== "rgb(255, 255, 255)" ||
+        !navEl.contains(navHit) || window.scrollY <= 0)
+      throw new Error("sticky nav scrolled top=" + navRect.top + " bg=" + navStyle.backgroundColor +
+        " hit=" + (navHit && navHit.textContent.trim()) + " scrollY=" + window.scrollY);
+    // Table header sticks flush below the nav, not under it.
+    document.querySelector("[data-history-view='issues']").click();
+    const tableEl = document.querySelector(".issues-table");
+    window.scrollTo(0, window.scrollY + tableEl.getBoundingClientRect().top);
+    await new Promise(r => setTimeout(r, 80));
+    const headRect = tableEl.querySelector("thead th").getBoundingClientRect();
+    const navRect2 = navEl.getBoundingClientRect();
+    if (headRect.top < navRect2.bottom - 1 || headRect.top > navRect2.bottom + 8)
+      throw new Error("table header below sticky nav head=" + headRect.top + " navBottom=" + navRect2.bottom);
+    window.scrollTo(0, 0);
     issueTableFilters = { open: true, overdue: false, owner: "" };
     issueTableSort = "due";
     // Scoring exact path: Fail reveals owner/due, values save into pending result + agenda chips.

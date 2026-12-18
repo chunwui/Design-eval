@@ -7598,7 +7598,7 @@ updateHistoryBadge();
 // signs in, IndexedDB remains the only source of truth and nothing is
 // sent anywhere. The SDK loads from Google's CDN only after config.
 let _fbApp = null, _fbAuth = null, _fbDb = null, _fbStorage = null, _fbUser = null, _fbLoading = null;
-const DEFAULT_FIREBASE_CONFIG = location.hostname.endsWith("design-eval.web.app") || location.hostname.endsWith("design-eval.firebaseapp.com") ? {apiKey:"AIzaSyBH5X4UNI1FM0zG1yP_rFA-cXNsE_M8k5Q",authDomain:"design-eval.firebaseapp.com",projectId:"design-eval",storageBucket:"design-eval.firebasestorage.app",messagingSenderId:"699773872584",appId:"1:699773872584:web:66b6ebc847f3f4656478fd"} : null;
+const DEFAULT_FIREBASE_CONFIG = location.hostname.endsWith("design-eval.web.app") || location.hostname.endsWith("design-eval.firebaseapp.com") ? {apiKey:"AIzaSyBH5X4UNI1FM0zG1yP_rFA-cXNsE_M8k5Q",authDomain:"design-eval.web.app",projectId:"design-eval",storageBucket:"design-eval.firebasestorage.app",messagingSenderId:"699773872584",appId:"1:699773872584:web:66b6ebc847f3f4656478fd"} : null;
 function firebaseConfig() {
   try {
     const cfg = JSON.parse(storeGet("evalLoopFirebaseConfig") || "null");

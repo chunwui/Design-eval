@@ -604,6 +604,53 @@
   .emotion-row { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-4) 0 var(--space-3); }
   .emotion-row button { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; color: var(--navy); cursor: pointer; }
   .emotion-row button.on { background: var(--teal); border-color: var(--teal); color: #FFFFFF; }
+
+  /* Journey board: sticky notes + connected arrows, offline per review.
+     Notes are HTML (drag/edit), arrows one SVG layer underneath whose
+     endpoints recalculate from note centres while dragging. */
+  .board-sub { color: var(--muted); font-size: 13px; line-height: 1.45; margin: calc(-1 * var(--space-3)) 0 var(--space-4); }
+  .board-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+  .board-toolbar button { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; color: var(--navy); cursor: pointer; }
+  .board-toolbar button.on { background: var(--teal); border-color: var(--teal); color: #FFFFFF; }
+  .board-toolbar button:disabled { opacity: .45; cursor: default; }
+  .board-hint { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin: 0 0 var(--space-3); min-height: 18px; }
+  .board-canvas { position: relative; height: 540px; background: #FFFFFF; border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: 0 16px 36px rgba(24,38,66,.10); background-image: radial-gradient(#DCE6F2 1.2px, transparent 1.2px); background-size: 22px 22px; overflow: hidden; }
+  @media (min-width: 720px) { .board-canvas { height: 560px; } }
+  .board-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .board-svg path.board-arrow { fill: none; stroke: #94A3B8; stroke-width: 2.5; stroke-linecap: round; }
+  .board-empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: var(--space-6); color: var(--muted); font-size: 14px; line-height: 1.55; }
+  .board-note { position: absolute; width: 150px; min-height: 96px; padding: 14px; border-radius: var(--radius-card); box-shadow: 0 10px 24px rgba(24,38,66,.13); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  @media (max-width: 480px) { .board-note { width: 138px; padding: 13px; } }
+  .board-note:active { cursor: grabbing; }
+  .board-note.selected { outline: 2px solid var(--teal); outline-offset: 1px; }
+  .board-note.connect-from { outline: 2px dashed var(--teal); outline-offset: 2px; }
+  .board-note.amber { background: #FFFBEB; } .board-note.teal { background: #F0FDFA; }
+  .board-note.rose { background: #FFF1F2; } .board-note.blue { background: #EFF6FF; }
+  .board-note-title { font-size: 16px; font-weight: 800; line-height: 1.3; color: var(--navy); overflow-wrap: anywhere; pointer-events: none; }
+  .board-note-emotion { display: flex; align-items: center; gap: 6px; margin-top: 6px; color: #334155; font-size: 13px; font-weight: 700; line-height: 1.35; pointer-events: none; }
+  .board-note-emoji { font-size: 20px; line-height: 1; }
+  .board-note-body { color: #52607A; font-size: 13px; line-height: 1.45; margin-top: 6px; overflow-wrap: anywhere; pointer-events: none; white-space: pre-wrap; }
+  .board-note-tag { display: inline-block; margin-top: 10px; padding: 4px 9px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 800; pointer-events: none; background: #E2E8F0; color: #334155; }
+  .board-note-tag.fail { background: #FFE4E6; color: #BE123C; }
+  .board-note-tag.pass { background: #D1FAE5; color: #047857; }
+  .board-note-tag.mixed { background: #FEF3C7; color: #92400E; }
+  .board-editor { margin-top: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--space-4); background: #FFFFFF; }
+  .board-editor h4 { margin: 0 0 var(--space-2); font-size: 15px; color: var(--navy); }
+  .board-editor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+  @media (max-width: 640px) { .board-editor-grid { grid-template-columns: 1fr; } }
+  .board-editor textarea { min-height: 72px; resize: vertical; }
+  .board-emotions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0 var(--space-3); }
+  .board-emotions button { min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; color: var(--navy); cursor: pointer; }
+  .board-emotions button.on { background: var(--teal); border-color: var(--teal); color: #FFFFFF; }
+  .board-emotion-emoji { font-size: 18px; vertical-align: -2px; }
+  .board-swatches { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+  .board-swatch { width: 44px; height: 44px; border-radius: var(--radius-circle); border: 2px solid var(--border); cursor: pointer; padding: 0; }
+  .board-swatch.on { border-color: var(--teal); outline: 2px solid var(--teal); outline-offset: 1px; }
+  .board-swatch.amber { background: #FEF3C7; } .board-swatch.teal { background: #CCFBF1; }
+  .board-swatch.rose { background: #FFE4E6; } .board-swatch.blue { background: #DBEAFE; }
+  .board-editor-actions { display: flex; gap: var(--space-3); margin-top: var(--space-4); }
+  .board-editor-actions button { min-height: 44px; flex: 1; }
+  .board-delete { color: #B91C1C; border-color: #FECACA; }
   /* Choice cards: preset, emotion, Mixed decision (score/priority stay pills) */
   .choice-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
   .choice-card { min-height: 72px; padding: var(--space-4); border: 2px solid var(--border); border-radius: var(--radius-card); background: #FFFFFF; font: inherit; color: var(--navy); text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -1040,6 +1087,50 @@
       </div>
     </section>
 
+
+    <section class="eval-section hidden" id="board-section" aria-label="Journey board">
+      <div class="eval-section-head"><span class="step-num" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="M11 7h6a2 2 0 0 1 2 2v4"/></svg></span><h3>Journey board</h3><span class="muted" id="board-count"></span></div>
+      <p class="board-sub">Map steps, emotions and pain points. Saved offline with this review.</p>
+      <div class="board-toolbar" role="group" aria-label="Board tools">
+        <button type="button" id="board-add" class="on">+ Note</button>
+        <button type="button" id="board-seed">From steps</button>
+        <button type="button" id="board-connect" aria-pressed="false">Arrow</button>
+        <button type="button" id="board-export">Export PNG</button>
+      </div>
+      <p class="board-hint" id="board-hint">Drag notes to arrange. Tap to edit, double-tap to change colour.</p>
+      <div class="board-canvas" id="board-canvas"></div>
+      <div class="board-editor hidden" id="board-editor">
+        <h4>Edit note</h4>
+        <div class="board-editor-grid">
+          <div><label class="field-label" for="board-note-title">Title</label>
+          <input type="text" id="board-note-title" maxlength="60" placeholder="Step or pain point"></div>
+          <div><label class="field-label" for="board-note-tag">Tag</label>
+          <select id="board-note-tag"><option value="">No tag</option><option>Pass</option><option>Fail</option><option>Mixed</option><option>Pain point</option><option>Idea</option></select></div>
+        </div>
+        <span class="field-label" id="board-emotion-label">Emotion</span>
+        <div class="board-emotions" role="group" aria-labelledby="board-emotion-label">
+          <button type="button" data-board-emotion="" aria-pressed="false">None</button>
+          <button type="button" data-board-emotion="Calm" aria-pressed="false"><span class="board-emotion-emoji" aria-hidden="true">😌</span> Calm</button>
+          <button type="button" data-board-emotion="Confused" aria-pressed="false"><span class="board-emotion-emoji" aria-hidden="true">😕</span> Confused</button>
+          <button type="button" data-board-emotion="Anxious" aria-pressed="false"><span class="board-emotion-emoji" aria-hidden="true">😰</span> Anxious</button>
+          <button type="button" data-board-emotion="Frustrated" aria-pressed="false"><span class="board-emotion-emoji" aria-hidden="true">😖</span> Frustrated</button>
+          <button type="button" data-board-emotion="Delighted" aria-pressed="false"><span class="board-emotion-emoji" aria-hidden="true">😊</span> Delighted</button>
+        </div>
+        <label class="field-label" for="board-note-body">Note</label>
+        <textarea id="board-note-body" maxlength="240" placeholder="Emotion, evidence, fix…"></textarea>
+        <div class="board-swatches" role="group" aria-label="Note colour">
+          <button type="button" class="board-swatch amber" data-board-color="amber" aria-label="Amber note"></button>
+          <button type="button" class="board-swatch teal" data-board-color="teal" aria-label="Teal note"></button>
+          <button type="button" class="board-swatch rose" data-board-color="rose" aria-label="Rose note"></button>
+          <button type="button" class="board-swatch blue" data-board-color="blue" aria-label="Blue note"></button>
+        </div>
+        <div class="board-editor-actions">
+          <button type="button" class="secondary board-delete" id="board-delete">Delete note</button>
+          <button type="button" class="primary" id="board-done">Done</button>
+        </div>
+      </div>
+    </section>
+
     <section class="eval-section">
       <div class="eval-section-head">
         <span class="step-num">3</span><h3>Criteria</h3>
@@ -1278,6 +1369,11 @@ let currentScores = {};
 let evalType = "screen";
 let journeySteps = [];
 let activeJourneyStepId = "";
+let boardNotes = [];
+let boardArrows = [];
+let boardSelectedId = "";
+let boardConnectMode = false;
+let boardConnectFrom = "";
 let scoreFields = {};
 // Re-review carry-forward: { id, date, project } of the prior review, or null.
 let reReviewOf = null;
@@ -1419,6 +1515,7 @@ function setEvalType(type) {
   if (screenBtn) { screenBtn.classList.toggle("on", !isJourney()); screenBtn.setAttribute("aria-pressed", String(!isJourney())); }
   if (journeyBtn) { journeyBtn.classList.toggle("on", isJourney()); journeyBtn.setAttribute("aria-pressed", String(isJourney())); }
   renderJourneyStrip();
+  renderBoard();
   const scoring = document.getElementById("scoring-area");
   if (scoring && !scoring.classList.contains("hidden") && selected.length) startScoring(true);
   saveDraftSoon();
@@ -1434,6 +1531,373 @@ function setStepEmotion(emotion) {
   if (scoring && !scoring.classList.contains("hidden")) startScoring(true);
   saveDraftSoon();
 }
+
+// Journey board: sticky notes (HTML, drag/edit) + arrows (one SVG layer,
+// endpoints recalculated from note centres). Stored on the evaluation
+// and in the draft, so it works fully offline in localStorage.
+const BOARD_COLORS = ["amber", "teal", "rose", "blue"];
+const BOARD_TAGS = ["", "Pass", "Fail", "Mixed", "Pain point", "Idea"];
+function newBoardId() { return "note-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7); }
+function clampBoardPos(v) { const n = Number(v); return isFinite(n) ? Math.max(0, Math.min(96, n)) : 4; }
+function normalizeBoardNote(n, i) {
+  let body = String(n.body || "").slice(0, 240);
+  let emotion = JOURNEY_EMOTIONS.includes(n.emotion) ? n.emotion : "";
+  // Legacy boards stored emotion as the first body line ("😰 Anxious\n…").
+  // Lift it into the structured field so the emoji renders once, cleanly.
+  for (const candidate of JOURNEY_EMOTIONS) {
+    const label = journeyEmotionLabel(candidate);
+    if (body === label || body.startsWith(label + "\n") || body.startsWith(label + " · ") || body.startsWith(label + " - ")) {
+      if (!emotion) emotion = candidate;
+      body = body.slice(label.length).replace(/^(\n| · | - )/, "").trim();
+      break;
+    }
+    if (body === candidate || body.startsWith(candidate + "\n")) {
+      if (!emotion) emotion = candidate;
+      body = body.slice(candidate.length).replace(/^\n/, "").trim();
+      break;
+    }
+  }
+  return {
+    id: String(n.id || ("note-" + (i + 1))),
+    title: String(n.title || "Note").slice(0, 60),
+    body, emotion,
+    tag: BOARD_TAGS.includes(n.tag) ? n.tag : "",
+    color: BOARD_COLORS.includes(n.color) ? n.color : BOARD_COLORS[i % 4],
+    x: clampBoardPos(n.x), y: clampBoardPos(n.y)
+  };
+}
+function normalizeBoard(board) {
+  const rawNotes = board && Array.isArray(board.notes) ? board.notes : [];
+  const notes = rawNotes.filter(n => n && typeof n === "object").slice(0, 60).map(normalizeBoardNote);
+  const ids = new Set(notes.map(n => n.id));
+  const seen = new Set();
+  const arrows = (board && Array.isArray(board.arrows) ? board.arrows : [])
+    .filter(a => a && ids.has(String(a.from)) && ids.has(String(a.to)) && a.from !== a.to)
+    .filter(a => { const k = a.from + ">" + a.to; if (seen.has(k)) return false; seen.add(k); return true; })
+    .slice(0, 120).map(a => ({ id: String(a.id || ("arrow-" + a.from + "-" + a.to)), from: String(a.from), to: String(a.to) }));
+  return { notes, arrows };
+}
+function boardSnapshot() { return JSON.parse(JSON.stringify(normalizeBoard({ notes: boardNotes, arrows: boardArrows }))); }
+function setBoard(board) {
+  const clean = normalizeBoard(board);
+  boardNotes = clean.notes; boardArrows = clean.arrows;
+  boardSelectedId = ""; boardConnectMode = false; boardConnectFrom = "";
+  renderBoard();
+}
+function boardNoteById(id) { return boardNotes.find(n => n.id === id) || null; }
+function boardTagClass(tag) { return tag === "Fail" ? "fail" : tag === "Pass" ? "pass" : tag === "Mixed" ? "mixed" : ""; }
+function renderBoard() {
+  const section = document.getElementById("board-section");
+  if (!section) return;
+  section.classList.toggle("hidden", !isJourney());
+  if (!isJourney()) return;
+  const count = document.getElementById("board-count");
+  if (count) count.textContent = boardNotes.length ? boardNotes.length + " notes · saved offline" : "";
+  const connectBtn = document.getElementById("board-connect");
+  if (connectBtn) { connectBtn.classList.toggle("on", boardConnectMode); connectBtn.setAttribute("aria-pressed", String(boardConnectMode)); }
+  const exportBtn = document.getElementById("board-export");
+  if (exportBtn) exportBtn.disabled = !boardNotes.length;
+  const hint = document.getElementById("board-hint");
+  if (hint) hint.textContent = boardConnectMode
+    ? (boardConnectFrom ? "Now tap the note the arrow points to." : "Tap the first note, then the note it leads to.")
+    : "Drag notes to arrange. Tap to edit, double-tap to change colour.";
+  const canvas = document.getElementById("board-canvas");
+  if (!canvas) return;
+  canvas.innerHTML = `<svg class="board-svg" aria-hidden="true"><defs><marker id="board-arrow-head" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0L7 3L0 6z" fill="#94A3B8"/></marker></defs>${boardArrows.map(a => `<path class="board-arrow" data-board-arrow="${escapeHTML(a.id)}" marker-end="url(#board-arrow-head)"></path>`).join("")}</svg>` +
+    (boardNotes.length ? boardNotes.map(n => `<div class="board-note ${n.color}${n.id === boardSelectedId ? " selected" : ""}${n.id === boardConnectFrom ? " connect-from" : ""}" data-board-note="${escapeHTML(n.id)}" tabindex="0" role="button" aria-label="Board note ${escapeHTML(n.title)}${n.emotion ? ", " + escapeHTML(n.emotion) : ""}" style="left:${n.x}%;top:${n.y}%">
+      <div class="board-note-title">${escapeHTML(n.title)}</div>
+      ${n.emotion ? `<div class="board-note-emotion"><span class="board-note-emoji" aria-hidden="true">${JOURNEY_EMOTION_EMOJI[n.emotion]}</span><span>${escapeHTML(n.emotion)}</span></div>` : ""}
+      ${n.body ? `<div class="board-note-body">${escapeHTML(n.body)}</div>` : ""}
+      ${n.tag ? `<span class="board-note-tag ${boardTagClass(n.tag)}">${escapeHTML(n.tag)}</span>` : ""}
+    </div>`).join("")
+    : `<div class="board-empty"><div><b>No notes yet</b><br>Add a note, or build the board from your journey steps.</div></div>`);
+  updateBoardArrows();
+  renderBoardEditor();
+}
+function boardNoteCentre(el, canvasRect) {
+  const r = el.getBoundingClientRect();
+  return { x: r.left - canvasRect.left + r.width / 2, y: r.top - canvasRect.top + r.height / 2, w: r.width, h: r.height };
+}
+function boardArrowPathD(from, to) {
+  // Trim endpoints to the note edges so arrowheads stay visible.
+  const dx = to.x - from.x, dy = to.y - from.y;
+  const dist = Math.max(1, Math.hypot(dx, dy));
+  const ux = dx / dist, uy = dy / dist;
+  const trim = (c, sign) => {
+    const tx = Math.abs(ux) > 0.01 ? (c.w / 2 + 4) / Math.abs(ux) : Infinity;
+    const ty = Math.abs(uy) > 0.01 ? (c.h / 2 + 4) / Math.abs(uy) : Infinity;
+    const t = Math.min(tx, ty, dist / 2);
+    return { x: c.x + sign * ux * t, y: c.y + sign * uy * t };
+  };
+  const a = trim(from, 1), b = trim(to, -1);
+  const bend = Math.min(70, Math.max(24, dist * 0.22));
+  return `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} C ${(a.x + ux * bend).toFixed(1)} ${(a.y + uy * bend).toFixed(1)}, ${(b.x - ux * bend).toFixed(1)} ${(b.y - uy * bend).toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+}
+function updateBoardArrows() {
+  const canvas = document.getElementById("board-canvas");
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width) return;
+  const centres = {};
+  canvas.querySelectorAll("[data-board-note]").forEach(el => { centres[el.dataset.boardNote] = boardNoteCentre(el, rect); });
+  boardArrows.forEach(a => {
+    const path = canvas.querySelector(`[data-board-arrow="${CSS.escape(a.id)}"]`);
+    if (path && centres[a.from] && centres[a.to]) path.setAttribute("d", boardArrowPathD(centres[a.from], centres[a.to]));
+  });
+}
+window.addEventListener("resize", () => updateBoardArrows());
+function renderBoardEditor() {
+  const editor = document.getElementById("board-editor");
+  if (!editor) return;
+  const note = boardNoteById(boardSelectedId);
+  editor.classList.toggle("hidden", !note || boardConnectMode);
+  if (!note) return;
+  const title = document.getElementById("board-note-title");
+  const body = document.getElementById("board-note-body");
+  const tag = document.getElementById("board-note-tag");
+  if (document.activeElement !== title) title.value = note.title;
+  if (document.activeElement !== body) body.value = note.body;
+  if (document.activeElement !== tag) tag.value = note.tag;
+  editor.querySelectorAll("[data-board-color]").forEach(b => b.classList.toggle("on", b.dataset.boardColor === note.color));
+  editor.querySelectorAll("[data-board-emotion]").forEach(b => {
+    const on = b.dataset.boardEmotion === (note.emotion || "");
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+  });
+}
+function selectBoardNote(id) { boardSelectedId = id || ""; renderBoard(); }
+function nextBoardColor() {
+  const last = boardNotes.length ? boardNotes[boardNotes.length - 1].color : "";
+  const choices = BOARD_COLORS.filter(c => c !== last);
+  return choices[Math.floor(Math.random() * choices.length)];
+}
+function cycleBoardNoteColor(id) {
+  const note = boardNoteById(id); if (!note) return;
+  note.color = BOARD_COLORS[(BOARD_COLORS.indexOf(note.color) + 1) % BOARD_COLORS.length];
+  boardSelectedId = id;
+  renderBoard(); saveDraftSoon();
+}
+function addBoardNote(seed = {}) {
+  const i = boardNotes.length;
+  const note = {
+    id: newBoardId(),
+    title: seed.title || "New note",
+    body: seed.body || "",
+    emotion: JOURNEY_EMOTIONS.includes(seed.emotion) ? seed.emotion : "",
+    tag: BOARD_TAGS.includes(seed.tag) ? seed.tag : "",
+    color: BOARD_COLORS.includes(seed.color) ? seed.color : nextBoardColor(),
+    x: seed.x !== undefined ? clampBoardPos(seed.x) : 6 + (i % 3) * 8,
+    y: seed.y !== undefined ? clampBoardPos(seed.y) : 6 + (i % 5) * 9
+  };
+  boardNotes.push(note);
+  boardSelectedId = note.id;
+  renderBoard(); saveDraftSoon();
+  const title = document.getElementById("board-note-title");
+  if (title && !seed.title) { title.focus(); title.select(); }
+  return note;
+}
+async function seedBoardFromSteps() {
+  ensureJourneySteps();
+  if (!journeySteps.length) { showToast("Upload journey screens first, then build from steps"); return; }
+  if (boardNotes.length && !await confirmDialog("Replace the board with notes from your journey steps?", "Replace board", true)) return;
+  const spots = [[4, 5], [50, 20], [8, 46], [52, 64], [4, 70], [50, 5], [8, 24], [52, 42]];
+  boardNotes = journeySteps.map((step, i) => ({
+    id: newBoardId(),
+    title: journeyStepLabel(step, i),
+    body: "",
+    emotion: JOURNEY_EMOTIONS.includes(step.emotion) ? step.emotion : "",
+    tag: "", color: BOARD_COLORS[i % 4],
+    x: spots[i % spots.length][0], y: spots[i % spots.length][1] + Math.floor(i / spots.length) * 4
+  }));
+  boardArrows = boardNotes.slice(1).map((n, i) => ({ id: "arrow-" + boardNotes[i].id + "-" + n.id, from: boardNotes[i].id, to: n.id }));
+  boardSelectedId = boardNotes[0] ? boardNotes[0].id : "";
+  boardConnectMode = false; boardConnectFrom = "";
+  renderBoard(); saveDraftSoon();
+  showToast("Board built from " + boardNotes.length + " steps");
+}
+function toggleBoardConnect() {
+  boardConnectMode = !boardConnectMode;
+  boardConnectFrom = "";
+  renderBoard();
+}
+function boardConnectTap(id) {
+  if (!boardConnectFrom) { boardConnectFrom = id; renderBoard(); return; }
+  if (boardConnectFrom === id) { boardConnectFrom = ""; renderBoard(); return; }
+  if (!boardArrows.some(a => a.from === boardConnectFrom && a.to === id))
+    boardArrows.push({ id: "arrow-" + boardConnectFrom + "-" + id, from: boardConnectFrom, to: id });
+  boardConnectFrom = ""; boardConnectMode = false; boardSelectedId = id;
+  renderBoard(); saveDraftSoon();
+  showToast("Arrow connected");
+}
+function deleteBoardNote(id) {
+  boardNotes = boardNotes.filter(n => n.id !== id);
+  boardArrows = boardArrows.filter(a => a.from !== id && a.to !== id);
+  if (boardSelectedId === id) boardSelectedId = "";
+  if (boardConnectFrom === id) boardConnectFrom = "";
+  renderBoard(); saveDraftSoon();
+  showToast("Note deleted");
+}
+function wrapBoardText(ctx, text, maxWidth, maxLines) {
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  const lines = []; let line = "";
+  for (const word of words) {
+    const trial = line ? line + " " + word : word;
+    if (ctx.measureText(trial).width > maxWidth && line) { lines.push(line); line = word; if (lines.length >= maxLines) break; }
+    else line = trial;
+  }
+  if (line && lines.length < maxLines) lines.push(line);
+  return lines;
+}
+function exportBoardPNG() {
+  if (!boardNotes.length) { showToast("Add a note first"); return; }
+  const W = 1200, H = 900, noteW = 300;
+  const fills = { amber: "#FFFBEB", teal: "#F0FDFA", rose: "#FFF1F2", blue: "#EFF6FF" };
+  const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#DCE6F2";
+  for (let x = 22; x < W; x += 44) for (let y = 22; y < H; y += 44) { ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill(); }
+  const boxes = {};
+  boardNotes.forEach(n => {
+    ctx.font = "700 30px system-ui, sans-serif";
+    const titleLines = wrapBoardText(ctx, n.title, noteW - 44, 2);
+    ctx.font = "400 24px system-ui, sans-serif";
+    const bodyLines = wrapBoardText(ctx, n.body, noteW - 44, 3);
+    const h = 40 + titleLines.length * 38 + (n.emotion ? 40 : 0) + (bodyLines.length ? 10 + bodyLines.length * 32 : 0) + (n.tag ? 52 : 14);
+    boxes[n.id] = { x: n.x / 100 * W, y: n.y / 100 * H, w: noteW, h, titleLines, bodyLines };
+  });
+  ctx.strokeStyle = "#94A3B8"; ctx.lineWidth = 4; ctx.lineCap = "round";
+  boardArrows.forEach(a => {
+    const f = boxes[a.from], t = boxes[a.to]; if (!f || !t) return;
+    const from = { x: f.x + f.w / 2, y: f.y + f.h / 2, w: f.w, h: f.h };
+    const to = { x: t.x + t.w / 2, y: t.y + t.h / 2, w: t.w, h: t.h };
+    ctx.stroke(new Path2D(boardArrowPathD(from, to)));
+    const ang = Math.atan2(to.y - from.y, to.x - from.x);
+    const tipX = to.x - Math.cos(ang) * (t.w / 2 + 8), tipY = to.y - Math.sin(ang) * (t.h / 2 + 8);
+    ctx.fillStyle = "#94A3B8"; ctx.beginPath();
+    ctx.moveTo(tipX, tipY);
+    ctx.lineTo(tipX - 18 * Math.cos(ang - 0.42), tipY - 18 * Math.sin(ang - 0.42));
+    ctx.lineTo(tipX - 18 * Math.cos(ang + 0.42), tipY - 18 * Math.sin(ang + 0.42));
+    ctx.closePath(); ctx.fill();
+  });
+  boardNotes.forEach(n => {
+    const b = boxes[n.id];
+    ctx.save();
+    ctx.shadowColor = "rgba(24,38,66,.16)"; ctx.shadowBlur = 22; ctx.shadowOffsetY = 8;
+    ctx.fillStyle = fills[n.color] || "#FFFBEB";
+    ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 28); ctx.fill();
+    ctx.restore();
+    let y = b.y + 48;
+    ctx.fillStyle = "#182642"; ctx.font = "800 30px system-ui, sans-serif";
+    b.titleLines.forEach(line => { ctx.fillText(line, b.x + 22, y); y += 38; });
+    if (n.emotion) {
+      y += 2; ctx.fillStyle = "#334155"; ctx.font = "700 25px system-ui, sans-serif";
+      ctx.fillText(JOURNEY_EMOTION_EMOJI[n.emotion] + " " + n.emotion, b.x + 22, y); y += 38;
+    }
+    if (b.bodyLines.length) {
+      y += 4; ctx.fillStyle = "#52607A"; ctx.font = "400 24px system-ui, sans-serif";
+      b.bodyLines.forEach(line => { ctx.fillText(line, b.x + 22, y); y += 32; });
+    }
+    if (n.tag) {
+      y += 8; ctx.font = "800 22px system-ui, sans-serif";
+      const w = ctx.measureText(n.tag).width + 30;
+      ctx.fillStyle = n.tag === "Fail" ? "#FFE4E6" : n.tag === "Pass" ? "#D1FAE5" : n.tag === "Mixed" ? "#FEF3C7" : "#E2E8F0";
+      ctx.beginPath(); ctx.roundRect(b.x + 22, y - 28, w, 40, 20); ctx.fill();
+      ctx.fillStyle = n.tag === "Fail" ? "#BE123C" : n.tag === "Pass" ? "#047857" : n.tag === "Mixed" ? "#92400E" : "#334155";
+      ctx.fillText(n.tag, b.x + 37, y);
+    }
+  });
+  canvas.toBlob(blob => {
+    if (!blob) { showToast("Export failed"); return; }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "journey-board.png";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    showToast("Board exported as PNG");
+  }, "image/png");
+}
+document.getElementById("board-add")?.addEventListener("click", () => addBoardNote());
+document.getElementById("board-seed")?.addEventListener("click", seedBoardFromSteps);
+document.getElementById("board-connect")?.addEventListener("click", toggleBoardConnect);
+document.getElementById("board-export")?.addEventListener("click", exportBoardPNG);
+document.getElementById("board-delete")?.addEventListener("click", () => { if (boardSelectedId) deleteBoardNote(boardSelectedId); });
+document.getElementById("board-done")?.addEventListener("click", () => selectBoardNote(""));
+["board-note-title", "board-note-body", "board-note-tag"].forEach(id => {
+  document.getElementById(id)?.addEventListener("input", event => {
+    const note = boardNoteById(boardSelectedId); if (!note) return;
+    if (id === "board-note-title") note.title = event.target.value.slice(0, 60) || "Note";
+    if (id === "board-note-body") note.body = event.target.value.slice(0, 240);
+    if (id === "board-note-tag") note.tag = event.target.value;
+    renderBoard(); saveDraftSoon();
+  });
+});
+document.querySelectorAll("[data-board-color]").forEach(btn => btn.addEventListener("click", () => {
+  const note = boardNoteById(boardSelectedId); if (!note) return;
+  note.color = btn.dataset.boardColor; renderBoard(); saveDraftSoon();
+}));
+document.querySelectorAll("[data-board-emotion]").forEach(btn => btn.addEventListener("click", () => {
+  const note = boardNoteById(boardSelectedId); if (!note) return;
+  note.emotion = JOURNEY_EMOTIONS.includes(btn.dataset.boardEmotion) ? btn.dataset.boardEmotion : "";
+  renderBoard(); saveDraftSoon();
+}));
+// Drag with pointer events (mouse + touch); arrows follow live.
+(function initBoardDrag() {
+  const canvas = document.getElementById("board-canvas");
+  if (!canvas) return;
+  let drag = null;
+  canvas.addEventListener("pointerdown", event => {
+    const el = event.target.closest("[data-board-note]");
+    if (!el) { if (!boardConnectMode) selectBoardNote(""); return; }
+    const id = el.dataset.boardNote;
+    if (boardConnectMode) { event.preventDefault(); boardConnectTap(id); return; }
+    const note = boardNoteById(id); if (!note) return;
+    boardSelectedId = id;
+    canvas.querySelectorAll(".board-note").forEach(n => n.classList.toggle("selected", n.dataset.boardNote === id));
+    renderBoardEditor();
+    const rect = canvas.getBoundingClientRect();
+    drag = { id, el, startX: event.clientX, startY: event.clientY, noteX: note.x, noteY: note.y,
+             rectW: rect.width, rectH: rect.height, noteW: el.offsetWidth, moved: false };
+    try { el.setPointerCapture?.(event.pointerId); } catch (e) {}
+    event.preventDefault();
+  });
+  canvas.addEventListener("pointermove", event => {
+    if (!drag) return;
+    const note = boardNoteById(drag.id); if (!note) return;
+    const dx = (event.clientX - drag.startX) / drag.rectW * 100;
+    const dy = (event.clientY - drag.startY) / drag.rectH * 100;
+    if (Math.abs(event.clientX - drag.startX) + Math.abs(event.clientY - drag.startY) > 3) drag.moved = true;
+    note.x = Math.max(0, Math.min(100 - drag.noteW / drag.rectW * 100, drag.noteX + dx));
+    note.y = Math.max(0, Math.min(88, drag.noteY + dy));
+    drag.el.style.left = note.x + "%"; drag.el.style.top = note.y + "%";
+    updateBoardArrows();
+  });
+  const endDrag = () => { if (!drag) return; const moved = drag.moved; drag = null; if (moved) saveDraftSoon(); };
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+  canvas.addEventListener("dblclick", event => {
+    const el = event.target.closest("[data-board-note]");
+    if (el && !boardConnectMode) cycleBoardNoteColor(el.dataset.boardNote);
+  });
+  canvas.addEventListener("keydown", event => {
+    const el = event.target.closest("[data-board-note]"); if (!el) return;
+    const note = boardNoteById(el.dataset.boardNote); if (!note) return;
+    const step = event.shiftKey ? 5 : 2;
+    if (event.key.startsWith("Arrow")) {
+      event.preventDefault();
+      if (event.key === "ArrowLeft") note.x = clampBoardPos(note.x - step);
+      if (event.key === "ArrowRight") note.x = clampBoardPos(note.x + step);
+      if (event.key === "ArrowUp") note.y = clampBoardPos(note.y - step);
+      if (event.key === "ArrowDown") note.y = Math.min(88, note.y + step);
+      el.style.left = note.x + "%"; el.style.top = note.y + "%";
+      updateBoardArrows(); saveDraftSoon();
+    } else if (event.key === "Enter") {
+      event.preventDefault(); selectBoardNote(note.id);
+      document.getElementById("board-note-title")?.focus();
+    } else if (event.key === "Delete" || event.key === "Backspace") {
+      event.preventDefault(); deleteBoardNote(note.id);
+    }
+  });
+})();
+
 function hasText(v) { return String(v || "").trim().length > 0; }
 function resultBucket(r) {
   if (!r || !r.score || r.score === "unscored") return "unscored";
@@ -1541,6 +2005,7 @@ function normalizeEvaluation(e) {
     annotations: arr(e.annotations).map(normalizeAnnotation).filter(Boolean),
     supportingDocs: arr(e.supportingDocs).filter(d => d && typeof d === "object"),
     evalType: e.evalType === "journey" ? "journey" : "screen",
+    board: normalizeBoard(e.board),
     journeySteps: arr(e.journeySteps).filter(x => x && typeof x === "object").map((x, i) => ({
       id: String(x.id || ("step-" + (i + 1))), name: String(x.name || ("Step " + (i + 1))),
       emotion: JOURNEY_EMOTIONS.includes(x.emotion) ? x.emotion : "",
@@ -1644,7 +2109,7 @@ function storedDraft() {
 function draftHasContent(d) {
   return !!(d && typeof d === "object" && (d.project || d.owner || d.projectOwner || d.dueDate || d.projectDueDate || d.notes || d.recommendation || d.nextReview || d.reviewer || d.designVersion ||
     (d.selected || []).length || (d.screenshots || []).length || d.evalType === "journey" || d.reReviewOf ||
-    (d.proposed || []).length || (d.supportingDocs || []).length));
+    (d.proposed || []).length || (d.supportingDocs || []).length || (d.board && (d.board.notes || []).length)));
 }
 function updateEvalState() {
   const banner = document.getElementById("eval-state-banner");
@@ -1829,7 +2294,7 @@ function collectDraft() {
     reviewer: val("reviewer"), designVersion: val("design-version"),
     nextReview: val("next-review"), selected, currentScores, fields, supportingDocs,
     screenshots: currentScreenshots, proposed: proposedScreenshots, currentNames, proposedNames, annotations,
-    evalType, journeySteps: JSON.parse(JSON.stringify(journeySteps)), activeJourneyStepId, reReviewOf,
+    evalType, journeySteps: JSON.parse(JSON.stringify(journeySteps)), activeJourneyStepId, reReviewOf, board: boardSnapshot(),
     scoringStarted: !document.getElementById("scoring-area").classList.contains("hidden")
   };
 }
@@ -1879,6 +2344,7 @@ function restoreDraft() {
   reReviewOf = d.reReviewOf && d.reReviewOf.id ? d.reReviewOf : null;
   supportingDocs = d.supportingDocs || [];
   currentScreenshots = d.screenshots || []; proposedScreenshots = d.proposed || []; currentNames = d.currentNames || []; proposedNames = d.proposedNames || []; annotations = JSON.parse(JSON.stringify(d.annotations || []));
+  setBoard(d.board);
   ensureJourneySteps(); setEvalType(evalType);
   renderScreenshotPreviews(); renderProposedPreviews();
   renderSelected(); renderCriteriaSelector(); renderDocsList();
@@ -1917,6 +2383,7 @@ function updateStartBar() {
 }
 function clearForm() {
   reReviewOf = null;
+  boardNotes = []; boardArrows = []; boardSelectedId = ""; boardConnectMode = false; boardConnectFrom = "";
   evalType = "screen"; journeySteps = []; activeJourneyStepId = ""; scoreFields = {};
   annotations = [];
   selected = [];
@@ -3388,6 +3855,7 @@ function generateAgenda(scroll = true) {
     reReviewOfDate: reReviewOf ? reReviewOf.date : "",
     evalType,
     journeySteps: isJourney() ? JSON.parse(JSON.stringify(ensureJourneySteps())) : [],
+    board: isJourney() ? boardSnapshot() : { notes: [], arrows: [] },
     project,
     owner: document.getElementById("project-owner")?.value.trim().slice(0, 60) || "",
     dueDate: validDueDate(document.getElementById("project-due")?.value),
@@ -3471,6 +3939,7 @@ async function saveEvaluationInternal(options = {}) {
   selected = [];
   currentScores = {};
   scoreFields = {};
+  boardNotes = []; boardArrows = []; boardSelectedId = "";
   evalType = "screen"; journeySteps = []; activeJourneyStepId = ""; setEvalType("screen");
   currentScreenshots = [];
   proposedScreenshots = [];
@@ -3543,6 +4012,7 @@ async function editEvaluation(idx) {
   document.getElementById("next-review").value = e.nextReview || ""; document.getElementById("reviewer").value = e.reviewer || ""; document.getElementById("design-version").value = e.designVersion || "";
   evalType = e.evalType === "journey" ? "journey" : "screen";
   journeySteps = JSON.parse(JSON.stringify(e.journeySteps || []));
+  setBoard(e.board);
   activeJourneyStepId = journeySteps[0] ? journeySteps[0].id : "";
   currentScreenshots = e.screenshots || (Array.isArray(e.screenshot) ? e.screenshot : (e.screenshot ? [e.screenshot] : []));
   proposedScreenshots = e.proposed || [];
@@ -3615,6 +4085,7 @@ async function startReReview(idx) {
   document.getElementById("design-version").value = "";
   evalType = e.evalType === "journey" ? "journey" : "screen";
   journeySteps = JSON.parse(JSON.stringify(e.journeySteps || []));
+  setBoard(e.board);
   activeJourneyStepId = journeySteps[0] ? journeySteps[0].id : "";
   currentScreenshots = JSON.parse(JSON.stringify(e.screenshots || (Array.isArray(e.screenshot) ? e.screenshot : (e.screenshot ? [e.screenshot] : []))));
   proposedScreenshots = JSON.parse(JSON.stringify(e.proposed || []));
@@ -5377,6 +5848,16 @@ function loadExampleReviews() {
       { kind: "current", index: 1, x: 82, y: 58, criterionId: "trust@example-step-details", criterionIds: ["trust@example-step-details"], title: "Trust signals are present", note: "Fee hidden in small print", score: "fail" },
       { kind: "current", index: 2, x: 50, y: 42, criterionId: "nextstep@example-step-verify", criterionIds: ["nextstep@example-step-verify"], title: "Next-step clarity", note: "Expiry and resend unclear", score: "fail" }
     ],
+    board: { notes: [
+      { id: "example-note-start", title: "Start", body: "Clear entry", emotion: "Calm", tag: "Pass", color: "amber", x: 4, y: 5 },
+      { id: "example-note-verify", title: "Verify code", body: "Expiry unclear", emotion: "Anxious", tag: "Fail", color: "teal", x: 50, y: 20 },
+      { id: "example-note-fee", title: "Fee hidden", body: "Trust issue\nShow total early", tag: "Fail", color: "rose", x: 10, y: 46 },
+      { id: "example-note-done", title: "Done", body: "Next step clear", emotion: "Delighted", tag: "Pass", color: "blue", x: 52, y: 64 }
+    ], arrows: [
+      { id: "example-arrow-1", from: "example-note-start", to: "example-note-verify" },
+      { id: "example-arrow-2", from: "example-note-verify", to: "example-note-fee" },
+      { id: "example-arrow-3", from: "example-note-fee", to: "example-note-done" }
+    ] },
     results: journeyResults,
     agenda: journeyResults.filter(r => ["action", "decision"].includes(resultBucket(r)))
       .map(r => ({ title: r.title, score: r.score, priority: r.priority, comment: r.comment, stepId: r.stepId, stepName: r.stepName })) };

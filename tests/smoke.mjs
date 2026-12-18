@@ -3167,6 +3167,138 @@ if (!(() => {
         !document.getElementById("research-nextstep").value.includes("<img") ||
         currentScreenshots.length !== 1)
       throw new Error("research camera photo key=" + researchCameraKey + " editor=" + document.getElementById("rich-nextstep").innerHTML.slice(0,120) + " files=" + researchCamera.files.length + " toast=" + [...document.querySelectorAll(".toast")].map(t=>t.textContent).join("|"));
+    // Journey board: seed from steps, add/edit, drag with live arrows,
+    // connect, delete, draft persistence, PNG export, screen hides it.
+    showView("eval");
+    const boardShot = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='360' height='560'><rect width='360' height='560' fill='#F8FAFC'/></svg>");
+    currentScreenshots = [boardShot, boardShot, boardShot];
+    currentNames = ["Start", "Verify", "Done"];
+    journeySteps = [
+      { id: "board-step-1", name: "Start", emotion: "Calm", eventStart: "", eventComplete: "" },
+      { id: "board-step-2", name: "Verify", emotion: "Anxious", eventStart: "", eventComplete: "" },
+      { id: "board-step-3", name: "Done", emotion: "Delighted", eventStart: "", eventComplete: "" }
+    ];
+    setBoard(null);
+    setEvalType("journey");
+    if (document.getElementById("board-section").classList.contains("hidden"))
+      throw new Error("board section hidden in journey");
+    document.getElementById("board-seed").click();
+    await wait(100);
+    if (boardNotes.length !== 3 || boardArrows.length !== 2 ||
+        document.querySelectorAll("[data-board-note]").length !== 3 ||
+        ![...document.querySelectorAll("[data-board-arrow]")].every(p => p.getAttribute("d")))
+      throw new Error("board seed " + boardNotes.length + "/" + boardArrows.length);
+    // Seeded steps carry structured emotion emoji, rendered on the notes.
+    if (boardNotes.map(n => n.emotion).join("|") !== "Calm|Anxious|Delighted" ||
+        ![...document.querySelectorAll(".board-note-emotion")].map(el => el.textContent.trim()).join("|")
+          .includes("😌") ||
+        ![...document.querySelectorAll(".board-note-emoji")].map(el => el.textContent).join("") .includes("😰😊"))
+      throw new Error("board seeded emoji " + JSON.stringify(boardNotes.map(n => n.emotion)));
+    const colourBeforeAdd = boardNotes[boardNotes.length - 1].color;
+    document.getElementById("board-add").click();
+    await wait(50);
+    if (boardNotes.length !== 4 || document.getElementById("board-editor").classList.contains("hidden") ||
+        !BOARD_COLORS.includes(boardNotes[3].color) || boardNotes[3].color === colourBeforeAdd)
+      throw new Error("board add note colour " + colourBeforeAdd + "->" + boardNotes[3].color);
+    const boardTitle = document.getElementById("board-note-title");
+    boardTitle.value = "Fee hidden";
+    boardTitle.dispatchEvent(new Event("input", { bubbles: true }));
+    const boardTag = document.getElementById("board-note-tag");
+    boardTag.value = "Fail";
+    boardTag.dispatchEvent(new Event("input", { bubbles: true }));
+    if (!boardNotes.some(n => n.title === "Fee hidden" && n.tag === "Fail") ||
+        !document.querySelector("[data-board-note].selected .board-note-tag.fail"))
+      throw new Error("board edit note");
+    // Emotion picker: tap sets emoji on the note, selected state follows.
+    document.querySelector('[data-board-emotion="Frustrated"]').click();
+    await wait(50);
+    const frustratedBtn = document.querySelector('[data-board-emotion="Frustrated"]');
+    if (boardNotes[3].emotion !== "Frustrated" ||
+        !frustratedBtn.classList.contains("on") ||
+        frustratedBtn.getAttribute("aria-pressed") !== "true" ||
+        frustratedBtn.getBoundingClientRect().height < 44 ||
+        !document.querySelector("[data-board-note].selected .board-note-emotion")?.textContent.includes("😖"))
+      throw new Error("board emotion picker " + boardNotes[3].emotion);
+    // Legacy body-label boards migrate to structured emotion, no duplicate.
+    const legacyBoard = normalizeBoard({ notes: [
+      { id: "legacy-1", title: "Verify", body: "😰 Anxious\\nExpiry unclear", x: 4, y: 5 },
+      { id: "legacy-2", title: "Start", body: "😌 Calm", x: 50, y: 20 }
+    ], arrows: [] });
+    if (legacyBoard.notes[0].emotion !== "Anxious" || legacyBoard.notes[0].body !== "Expiry unclear" ||
+        legacyBoard.notes[1].emotion !== "Calm" || legacyBoard.notes[1].body !== "")
+      throw new Error("board legacy emoji migration " + JSON.stringify(legacyBoard.notes));
+    // Double-tap cycles the sticky colour; editor swatch follows.
+    const colourBeforeTap = boardNotes[3].color;
+    document.querySelector('[data-board-note="' + boardNotes[3].id + '"]')
+      .dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    await wait(50);
+    if (boardNotes[3].color === colourBeforeTap ||
+        !document.querySelector('[data-board-color="' + boardNotes[3].color + '"].on') ||
+        !document.querySelector("[data-board-note].selected." + boardNotes[3].color))
+      throw new Error("board tap colour cycle " + colourBeforeTap + "->" + boardNotes[3].color);
+    const dragNote = boardNotes[0];
+    const dragEl = document.querySelector('[data-board-note="' + dragNote.id + '"]');
+    const dragRect = dragEl.getBoundingClientRect();
+    const arrowBefore = document.querySelector("[data-board-arrow]").getAttribute("d");
+    const startX = dragNote.x;
+    dragEl.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 7,
+      clientX: dragRect.left + 20, clientY: dragRect.top + 20 }));
+    dragEl.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 7,
+      clientX: dragRect.left + 90, clientY: dragRect.top + 70 }));
+    dragEl.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 7,
+      clientX: dragRect.left + 90, clientY: dragRect.top + 70 }));
+    await wait(50);
+    const arrowAfter = document.querySelector("[data-board-arrow]").getAttribute("d");
+    if (!(dragNote.x > startX + 3) || arrowAfter === arrowBefore)
+      throw new Error("board drag " + startX + "->" + dragNote.x);
+    document.getElementById("board-connect").click();
+    const tapNote = id => document.querySelector('[data-board-note="' + id + '"]')
+      .dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 8, clientX: 10, clientY: 10 }));
+    tapNote(boardNotes[0].id);
+    if (boardConnectFrom !== boardNotes[0].id) throw new Error("board connect from");
+    tapNote(boardNotes[3].id);
+    await wait(50);
+    if (boardConnectMode || !boardArrows.some(a => a.from === boardNotes[0].id && a.to === boardNotes[3].id))
+      throw new Error("board connect arrow");
+    document.getElementById("project-name").value = "Board journey";
+    saveDraftSoon();
+    await wait(700);
+    const savedDraft = storedDraft();
+    if (!savedDraft || !savedDraft.board || savedDraft.board.notes.length !== 4 ||
+        savedDraft.board.arrows.length !== 3 ||
+        savedDraft.board.notes.find(n => n.title === "Fee hidden")?.color !== boardNotes[3].color ||
+        savedDraft.board.notes.find(n => n.title === "Fee hidden")?.emotion !== "Frustrated" ||
+        savedDraft.board.notes[0].emotion !== "Calm")
+      throw new Error("board draft save " + JSON.stringify(savedDraft && savedDraft.board));
+    const roundTrip = normalizeEvaluation({ project: "Board journey", evalType: "journey",
+      results: [], board: boardSnapshot() });
+    if (roundTrip.board.notes.length !== 4 || roundTrip.board.arrows.length !== 3 ||
+        roundTrip.board.notes.map(n => n.emotion).join("|") !== "Calm|Anxious|Delighted|Frustrated")
+      throw new Error("board normalize round-trip");
+    // PNG export draws the emoji + emotion label for every note.
+    const boardDrawnText = [];
+    const originalFillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function(text, ...rest) {
+      boardDrawnText.push(String(text));
+      return originalFillText.call(this, text, ...rest);
+    };
+    document.getElementById("board-export").click();
+    for (let i = 0; i < 40 && ![...document.querySelectorAll(".toast")].some(t => t.textContent.includes("Board exported")); i++) await wait(250);
+    CanvasRenderingContext2D.prototype.fillText = originalFillText;
+    if (![...document.querySelectorAll(".toast")].some(t => t.textContent.includes("Board exported")) ||
+        !["😌 Calm", "😰 Anxious", "😊 Delighted", "😖 Frustrated"].every(label => boardDrawnText.includes(label)))
+      throw new Error("board PNG export emoji " + JSON.stringify(boardDrawnText));
+    const deletedId = boardNotes[3].id;
+    selectBoardNote(deletedId);
+    document.getElementById("board-delete").click();
+    await wait(50);
+    if (boardNotes.length !== 3 || boardArrows.length !== 2 ||
+        boardArrows.some(a => a.from === deletedId || a.to === deletedId))
+      throw new Error("board delete " + boardNotes.length + "/" + boardArrows.length);
+    setEvalType("screen");
+    if (!document.getElementById("board-section").classList.contains("hidden"))
+      throw new Error("board section visible in screen");
+
     clearForm(); clearDraft(); showView("home");
   }
 

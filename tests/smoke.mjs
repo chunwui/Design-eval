@@ -2218,6 +2218,131 @@ if (!(() => {
     clearForm(); clearDraft(); showView("home");
   }
 
+  // Fast capture: paste/drop anywhere (screenshot-first); camera lives
+  // in Research, not Designs.
+  // obvious capture bar, quick pin + score in one sheet.
+  {
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    clearForm(); clearDraft(); showView("home");
+    const lockEl = document.getElementById("lock-screen"); if (lockEl) lockEl.style.display = "none";
+    const png = name => new File([new Uint8Array([137,80,78,71,13,10,26,10])], name, { type: "image/png" });
+    const firePaste = (target, file) => {
+      const e = new Event("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(e, "clipboardData", { value: {
+        files: [file],
+        items: [{ type: file.type, getAsFile: () => file }]
+      }});
+      target.dispatchEvent(e);
+      return e;
+    };
+    // Paste on Home opens the evaluation and adds the screenshot.
+    const pasteEvent = firePaste(document.body, png("home-paste.png"));
+    for (let i = 0; i < 20 && currentScreenshots.length !== 1; i++) await wait(250);
+    if (!pasteEvent.defaultPrevented || currentView !== "eval" ||
+        currentScreenshots.length !== 1)
+      throw new Error("fast capture paste from home " + currentView + "/" + currentScreenshots.length);
+    // Capture bar: Add/Paste/Capture screen only — no Camera in Designs.
+    const captureBtns = [...document.querySelectorAll(".fast-capture button")];
+    if (captureBtns.map(b => b.textContent).join("|") !== "Add|Paste|Capture screen" ||
+        captureBtns.some(b => b.getBoundingClientRect().height < 44) ||
+        document.getElementById("screenshot-camera"))
+      throw new Error("fast capture bar " + captureBtns.map(b => b.textContent).join("|"));
+    if (!document.querySelector(".fast-capture-hint")?.textContent.includes("Ctrl/⌘V"))
+      throw new Error("fast capture hint");
+    // Paste while writing is never hijacked.
+    firePaste(document.getElementById("project-name"), png("field-paste.png"));
+    await wait(200);
+    if (currentScreenshots.length !== 1) throw new Error("paste hijacked text field");
+    // Drag overlay shows, drop on Proposed lands there, overlay hides.
+    const dropOn = (target, files) => {
+      const enter = new Event("dragenter", { bubbles: true, cancelable: true });
+      Object.defineProperty(enter, "dataTransfer", { value: { types: ["Files"], files } });
+      target.dispatchEvent(enter);
+      const overlayOn = getComputedStyle(document.getElementById("drop-overlay")).display === "flex";
+      const drop = new Event("drop", { bubbles: true, cancelable: true });
+      Object.defineProperty(drop, "dataTransfer", { value: { types: ["Files"], files, dropEffect: "" } });
+      target.dispatchEvent(drop);
+      return { overlayOn, prevented: drop.defaultPrevented };
+    };
+    const proposedZone = document.querySelector("[data-drop-kind='proposed']");
+    const dropped = dropOn(proposedZone, [png("proposed-drop.png")]);
+    for (let i = 0; i < 20 && proposedScreenshots.length !== 1; i++) await wait(250);
+    if (!dropped.overlayOn || !dropped.prevented || proposedScreenshots.length !== 1 ||
+        getComputedStyle(document.getElementById("drop-overlay")).display !== "none")
+      throw new Error("fast capture drop proposed " + JSON.stringify(dropped) + "/" + proposedScreenshots.length);
+    // Non-image drop is refused with a message, adds nothing.
+    dropOn(document.body, [new File(["x"], "notes.txt", { type: "text/plain" })]);
+    await wait(200);
+    if (currentScreenshots.length !== 1 || proposedScreenshots.length !== 1 ||
+        ![...document.querySelectorAll(".toast")].some(t => t.textContent.includes("Only images")))
+      throw new Error("fast capture non-image refusal");
+    // Quick pin + score: tap screenshot, criterion pre-ticked, Fail +
+    // one-line problem in the same sheet writes score and Problem.
+    selected = [LIBRARY.find(c => c.id === "nextstep"), LIBRARY.find(c => c.id === "trust")];
+    renderSelected(); renderCriteriaSelector();
+    openLightbox("current", 0);
+    await wait(100);
+    const pinImg = document.querySelector(".lightbox .pin-wrap img");
+    const pinRect = pinImg.getBoundingClientRect();
+    pinImg.dispatchEvent(new MouseEvent("click", { bubbles: true,
+      clientX: pinRect.left + pinRect.width / 2,
+      clientY: pinRect.top + pinRect.height / 2 }));
+    await wait(100);
+    const pinDialog = document.querySelector(".modal[aria-label='Add pin']");
+    if (!pinDialog) throw new Error("quick pin dialog missing");
+    const ticked = [...pinDialog.querySelectorAll("#pin-criteria input:checked")];
+    if (ticked.length !== 1 || ticked[0].value !== "nextstep")
+      throw new Error("quick pin preselect " + ticked.map(i => i.value).join(","));
+    pinDialog.querySelector("[data-pin-score='fail']").click();
+    pinDialog.querySelector("#pin-note").value = "Fee hidden until the end";
+    pinDialog.querySelector("[data-act='ok']").click();
+    await wait(200);
+    if (annotations.length !== 1 || annotations[0].score !== "fail" ||
+        currentScores.nextstep?.score !== "fail" ||
+        scoreFields.nextstep?.comment !== "Fee hidden until the end")
+      throw new Error("quick pin score " + JSON.stringify({ a: annotations, s: currentScores.nextstep, f: scoreFields.nextstep }));
+    closeLightbox();
+    // Camera moved to Research: exact tap beside Research note opens
+    // that note and the rear-camera input; the photo lands in the note,
+    // not in Current design screenshots.
+    document.getElementById("project-name").value = "Research camera";
+    startScoring(true);
+    await wait(100);
+    const researchCamera = document.getElementById("research-camera");
+    if (!researchCamera || researchCamera.getAttribute("capture") !== "environment" ||
+        researchCamera.accept !== "image/*") throw new Error("research camera input");
+    const cameraBtn = document.querySelector(".eval-row[data-id='nextstep'] .research-camera");
+    if (!cameraBtn || cameraBtn.textContent !== "Camera" ||
+        cameraBtn.getBoundingClientRect().height < 44)
+      throw new Error("research camera button");
+    let cameraInputTapped = false;
+    const realCameraClick = researchCamera.click.bind(researchCamera);
+    researchCamera.click = () => { cameraInputTapped = true; };
+    cameraBtn.click();
+    researchCamera.click = realCameraClick;
+    if (!cameraInputTapped || researchCameraKey !== "nextstep" ||
+        document.getElementById("research-wrap-nextstep").classList.contains("hidden"))
+      throw new Error("research camera exact tap");
+    const photoCanvas = document.createElement("canvas");
+    photoCanvas.width = 80; photoCanvas.height = 60;
+    const photoCtx = photoCanvas.getContext("2d");
+    photoCtx.fillStyle = "#0F766E"; photoCtx.fillRect(0, 0, 80, 60);
+    const photoBlob = await new Promise(r => photoCanvas.toBlob(r, "image/png"));
+    const photoFile = new File([photoBlob], "whiteboard.png", { type: "image/png" });
+    const photoTransfer = new DataTransfer();
+    photoTransfer.items.add(photoFile);
+    researchCamera.files = photoTransfer.files;
+    researchCamera.dispatchEvent(new Event("change", { bubbles: true }));
+    for (let i = 0; i < 20 && !document.querySelector("#rich-nextstep img"); i++) await wait(250);
+    const researchImg = document.querySelector("#rich-nextstep img");
+    if (!researchImg || researchImg.alt !== "Research photo" ||
+        !researchImg.src.startsWith("data:image/") || !researchImg.src.includes(";base64,") ||
+        !document.getElementById("research-nextstep").value.includes("<img") ||
+        currentScreenshots.length !== 1)
+      throw new Error("research camera photo key=" + researchCameraKey + " editor=" + document.getElementById("rich-nextstep").innerHTML.slice(0,120) + " files=" + researchCamera.files.length + " toast=" + [...document.querySelectorAll(".toast")].map(t=>t.textContent).join("|"));
+    clearForm(); clearDraft(); showView("home");
+  }
+
   document.title = "SMOKE-OK";
 } catch (e) { document.title = "SMOKE-FAIL:" + e.message; } })();
 </` + `script>`;

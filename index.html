@@ -276,6 +276,10 @@
   .rich-editor:empty::before { content: attr(data-placeholder); color: var(--placeholder); }
   .rich-editor ul, .rich-editor ol, .result-detail-value ul, .result-detail-value ol { margin: 4px 0; padding-left: 20px; }
   .research-toggle { background: none; border: none; color: var(--teal); font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px 0; }
+  .research-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+  .research-camera { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); background: #F8FAFC; color: var(--navy); border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .research-camera:hover, .research-camera:focus-visible { border-color: var(--teal); background: #F0FDFA; color: var(--teal); }
+  .rich-editor img, .result-detail-value img, .history-finding-detail img { display: block; max-width: 100%; height: auto; border-radius: 12px; margin: var(--space-3) 0; }
   #criteria-selector { max-height: 420px; overflow-y: auto; padding: 0 var(--space-3) var(--space-4); margin-bottom: 0; }
   #selected-criteria { padding: var(--space-4); }
   .criteria-cat-head { display: flex; justify-content: space-between; align-items: baseline; position: sticky; top: 0; background: white; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--navy); padding: var(--space-4) 0 var(--space-3); z-index: 1; }
@@ -353,6 +357,19 @@
   .thumb-add .plus { font-size: 28px; line-height: 1; font-weight: 400; }
   .shot-count { color: var(--muted); font-weight: 400; font-size: 13px; }
   .shot-actions { display: flex; gap: 16px; margin-top: var(--space-3); }
+  /* Fast capture: one obvious row — add, paste, screen —
+     plus paste/drop anywhere, so a screenshot never needs saving
+     to a file first. */
+  .fast-capture { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+  .fast-capture button { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); background: #F8FAFC; color: var(--navy); border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .fast-capture button:hover, .fast-capture button:focus-visible { border-color: var(--teal); background: #F0FDFA; color: var(--teal); }
+  .fast-capture-hint { font-size: 12px; color: var(--muted); margin-top: var(--space-2); line-height: 1.5; }
+  .home-capture-hint { font-size: 12px; color: var(--muted); margin: calc(-1 * var(--space-2)) 0 var(--space-4); }
+  .drop-overlay { position: fixed; inset: 12px; z-index: 250; border: 2px dashed var(--teal); border-radius: 20px; background: rgba(240,253,250,0.92); display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; pointer-events: none; color: var(--navy); font-size: 20px; font-weight: 800; }
+  .drop-overlay.hidden { display: none; }
+  .drop-overlay span { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 6px; }
+  [data-drop-kind].drag-over { outline: 2px dashed var(--teal); outline-offset: -6px; }
+  .pin-score-btns { margin: var(--space-2) 0 var(--space-3); }
   .thumb-move { display: flex; justify-content: center; gap: 4px; margin-top: 2px; }
   .thumb-move button { border: 1px solid var(--border); background: white; border-radius: 6px; width: 28px; height: 22px; font-size: 15px; line-height: 1; color: var(--muted); cursor: pointer; }
   .thumb-name { width: 100%; border: none; background: transparent; text-align: center; font-size: 11px; color: var(--muted); margin-top: 4px; padding: 2px 0; font-weight: 600; resize: none; overflow: hidden; field-sizing: content; min-height: 16px; font-family: inherit; line-height: 1.35; }
@@ -659,7 +676,7 @@
   <div id="view-home">
     <div id="home-resume"></div>
     <div class="home-head"><h2 class="home-headline" id="home-headline">Evaluations</h2><button id="home-new-btn" class="primary" onclick="startBlankEvaluation()">+ New</button></div><p class="home-subline" id="home-subline">Calm stock-take for your UX team.</p><div id="home-stats"></div>
-    <div id="home-attention"></div>
+    <p class="home-capture-hint">Fast capture: paste or drop a screenshot anywhere to start.</p><div id="home-attention"></div>
     <div id="home-list"></div>
   </div>
 
@@ -711,17 +728,19 @@
       </details>
     </section>
 
-    <section class="eval-section">
+    <section class="eval-section" data-drop-kind="current">
       <div class="eval-section-head"><span class="step-num">2</span><h3>Designs &amp; documents</h3></div>
       <label class="field-label-main"><span id="current-design-label">Current design</span> <span class="shot-count" id="current-count"></span></label><div id="journey-strip-wrap"></div>
       <div id="screenshot-preview" class="thumb-grid"></div>
       <input type="file" id="screenshot" accept="image/*" multiple style="display:none" onchange="previewScreenshots(event)">
-      <div class="shot-actions">
-        <button type="button" class="text-link" onclick="captureScreen()">Capture screen</button>
-        <button type="button" class="text-link" onclick="pasteFromClipboard()">Paste</button>
+      <div class="fast-capture" role="group" aria-label="Fast capture">
+        <button type="button" onclick="document.getElementById('screenshot').click()">Add</button>
+        <button type="button" onclick="pasteFromClipboard()">Paste</button>
+        <button type="button" onclick="captureScreen()">Capture screen</button>
       </div>
+      <div class="fast-capture-hint">Paste with Ctrl/⌘V or drop images here — no need to save a file first. Tap a screenshot to pin and score it.</div>
 
-      <div>
+      <div data-drop-kind="proposed">
           <label class="field-label-main">Proposed design <span class="muted">(optional)</span> <span class="shot-count" id="proposed-count"></span></label>
           <div id="proposed-preview" class="thumb-grid"></div>
           <input type="file" id="proposed-screenshot" accept="image/*" multiple style="display:none" onchange="previewProposed(event)">
@@ -778,6 +797,8 @@
     <div id="history-list"></div>
   </div>
 </div>
+<div id="drop-overlay" class="drop-overlay hidden" aria-hidden="true"><div>Drop screenshots to add<span>They land in the current evaluation</span></div></div>
+<input type="file" id="research-camera" accept="image/*" capture="environment" style="display:none" onchange="addResearchPhoto(event)">
 
 <script>
 const LIBRARY = [
@@ -1232,7 +1253,13 @@ let currentNames = [];
 let proposedNames = [];
 let supportingDocs = [];
 let annotations = [];
-function pinScore(a) { const ids = Array.isArray(a.criterionIds) ? a.criterionIds : [a.criterionIds || a.criterionId].filter(Boolean); const sc = ids.map(id => (currentScores[id] || currentScores[String(id).replace("@", "::")] || {}).score || ""); return sc.includes("fail") ? "fail" : sc.includes("mixed") ? "mixed" : sc.includes("pass") ? "pass" : (a.score || ""); }
+function pinScoreKey(value) {
+  const v = String(value || "");
+  if (!v.includes("@")) return v;
+  const [criterionId, stepId] = v.split("@");
+  return stepId + "::" + criterionId;
+}
+function pinScore(a) { const ids = Array.isArray(a.criterionIds) ? a.criterionIds : [a.criterionIds || a.criterionId].filter(Boolean); const sc = ids.map(id => (currentScores[pinScoreKey(id)] || {}).score || ""); return sc.includes("fail") ? "fail" : sc.includes("mixed") ? "mixed" : sc.includes("pass") ? "pass" : (a.score || ""); }
 function pinPos(v) { const n = Number(v); return isFinite(n) ? Math.max(0, Math.min(100, n)) : 0; }
 
 function formatDate(ts) {
@@ -1726,32 +1753,90 @@ function openHistoryLightbox(idx, kind, index) {
 }
 async function addAnnotation(kind, index, x, y) {
   if (!selected.length) { showToast("Select criteria first, then add pins"); return; }
+  // Quick pin + score: one sheet — criterion pre-ticked (last used,
+  // else first unscored), optional Fail/Mixed/Pass, one-line problem.
+  // Scoring here writes the same currentScores the Scoring step uses.
+  const step = isJourney() && kind === "current" ? journeySteps[index] : null;
+  const valueFor = c => step ? c.id + "@" + step.id : c.id;
+  const values = selected.map(valueFor);
+  const preselect = values.includes(window._lastPinValue) ? window._lastPinValue
+    : (values.find(v => !currentScores[pinScoreKey(v)]?.score) || values[0]);
+  let chosenScore = currentScores[pinScoreKey(preselect)]?.score || "";
   const wrap = document.createElement("div");
   wrap.className = "modal-backdrop";
-  wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
+  wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="Add pin">
     <p><b>Add pin</b></p>
     <label class="field-label">Criterion</label>
-    <div id="pin-criteria" style="max-height:180px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:10px;">${selected.map(c => { const step = isJourney() && kind === "current" ? journeySteps[index] : null; const value = step ? c.id + "@" + step.id : c.id; return `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 4px;font-size:14px;"><input type="checkbox" value="${escapeHTML(value)}" style="margin-top:3px;">${escapeHTML(c.title)}${step ? " · " + escapeHTML(step.name) : ""}</label>`; }).join("")}</div>
-    <label class="field-label">Note</label>
+    <div id="pin-criteria" style="max-height:180px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:10px;">${selected.map(c => { const value = valueFor(c); return `<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 4px;font-size:14px;"><input type="checkbox" value="${escapeHTML(value)}" ${value === preselect ? "checked" : ""} style="margin-top:3px;">${escapeHTML(c.title)}${step ? " · " + escapeHTML(step.name) : ""}</label>`; }).join("")}</div>
+    <label class="field-label">Score <span class="muted">(optional, applies to ticked)</span></label>
+    <div class="score-btns pin-score-btns" role="group" aria-label="Pin score">
+      ${["fail", "mixed", "pass"].map(sc => `<button type="button" class="${sc}${chosenScore === sc ? " selected" : ""}" data-pin-score="${sc}" aria-pressed="${chosenScore === sc}">${sc[0].toUpperCase() + sc.slice(1)}</button>`).join("")}
+    </div>
+    <label class="field-label">Problem / note</label>
     <input type="text" id="pin-note" placeholder="What is the issue?" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:12px;">
     <div class="modal-actions"><button class="secondary" data-act="cancel">Cancel</button><button class="primary" data-act="ok">Add pin</button></div></div>`;
   document.body.appendChild(wrap);
-  wrap.querySelector("#pin-note").focus();
+  wrap.querySelectorAll("[data-pin-score]").forEach(btn =>
+    btn.addEventListener("click", () => {
+      chosenScore = chosenScore === btn.dataset.pinScore ? "" : btn.dataset.pinScore;
+      wrap.querySelectorAll("[data-pin-score]").forEach(b => {
+        const on = b.dataset.pinScore === chosenScore;
+        b.classList.toggle("selected", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+    }));
+  const noteEl = wrap.querySelector("#pin-note");
+  noteEl.focus();
   const result = await new Promise(resolve => {
+    const finish = act => {
+      const ids = [...wrap.querySelectorAll("#pin-criteria input:checked")].map(el => el.value);
+      const v = act === "ok" && ids.length
+        ? { ids, note: noteEl.value.trim(), score: chosenScore } : null;
+      wrap.remove(); resolve(v);
+    };
     wrap.addEventListener("click", e => {
       const act = e.target.dataset && e.target.dataset.act;
-      if (act || e.target === wrap) {
-        const ids = [...wrap.querySelectorAll("#pin-criteria input:checked")].map(el => el.value); const v = act === "ok" && ids.length ? { ids, note: wrap.querySelector("#pin-note").value.trim() } : null;
-        wrap.remove(); resolve(v);
-      }
+      if (act) finish(act);
+      else if (e.target === wrap) finish("cancel");
+    });
+    noteEl.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); finish("ok"); }
     });
   });
   if (!result) return;
+  window._lastPinValue = result.ids[0];
+  if (result.score) {
+    result.ids.forEach(value => {
+      const key = pinScoreKey(value);
+      const btn = document.querySelector(
+        `.eval-row[data-id="${CSS.escape(key)}"] .score-btns button.${result.score}`);
+      if (btn) setScore(key, result.score, btn);
+      else {
+        currentScores[key] = { ...(currentScores[key] || {}), score: result.score };
+        updateScoreProgress(); refreshAgendaSoon();
+      }
+      // One-line problem becomes the criterion Problem if still blank,
+      // so the verdict/agenda carry it without retyping.
+      if (result.note && ["fail", "mixed"].includes(result.score) &&
+          !(scoreFields[key]?.comment || "").trim()) {
+        scoreFields[key] = { ...(scoreFields[key] || {}), comment: result.note };
+        const commentEl = document.getElementById("comment-" + key);
+        if (commentEl && !commentEl.value.trim()) {
+          commentEl.value = result.note;
+          autoGrowTextarea(commentEl);
+          updateMixedChips(key);
+        }
+      }
+    });
+  }
   const cs = selected.filter(c => result.ids.some(id => id === c.id || id.startsWith(c.id + "@")));
-  const scores = result.ids.map(id => (currentScores[id] || currentScores[String(id).replace("@", "::")] || {}).score || "");
+  const scores = result.ids.map(id => (currentScores[pinScoreKey(id)] || {}).score || "");
   const worst = scores.includes("fail") ? "fail" : scores.includes("mixed") ? "mixed" : scores.includes("pass") ? "pass" : "";
   annotations.push({ kind, index, x, y, criterionId: result.ids[0], criterionIds: result.ids, title: cs.map(c => c.title).join(", "), note: result.note, score: worst });
   saveDraftSoon(); renderLightbox();
+  showToast(result.score
+    ? "Pin added · " + result.score[0].toUpperCase() + result.score.slice(1)
+    : "Pin added");
 }
 function renderLightbox() {
   document.querySelector(".lightbox")?.remove();
@@ -1879,29 +1964,51 @@ function attachThumbDrag(el, kind) {
     });
   });
 }
-function previewProposed(event) {
-  const files = Array.from(event.target.files);
-  files.forEach(file => {
+// Fast capture intake: file picker, paste and drop all land
+// here. Images only; anything else is refused with a message, never
+// silently. No backend — files are read locally as before.
+function addImageFiles(kind, files) {
+  const list = Array.from(files || []);
+  const images = list.filter(f => f && String(f.type || "").startsWith("image/"));
+  if (!images.length) {
+    if (list.length) showToast("Only images can be added as screenshots");
+    return 0;
+  }
+  images.forEach(file => {
     const reader = new FileReader();
-    reader.onload = e => {
-      addScreenshot("proposed", e.target.result);
-    };
+    reader.onload = e => addScreenshot(kind, e.target.result);
     reader.readAsDataURL(file);
   });
+  showToast(images.length === 1
+    ? (kind === "proposed" ? "Proposed screenshot added" : "Screenshot added — tap it to pin and score")
+    : images.length + " screenshots added");
+  return images.length;
+}
+function captureLocked() {
+  const lock = document.getElementById("lock-screen");
+  return !!lock && lock.style.display !== "none" && !lock.classList.contains("hidden");
+}
+function ensureEvalForCapture() {
+  if (captureLocked()) return false;
+  // Screenshot-first: paste/drop from Home or History opens the
+  // evaluation (restoring any draft) instead of losing the capture.
+  if (typeof currentView !== "undefined" && currentView !== "eval") showView("eval");
+  return true;
+}
+function isTextEntryTarget(target) {
+  return !!(target && target.closest &&
+    target.closest("input, textarea, select, [contenteditable='true']"));
+}
+function previewProposed(event) {
+  addImageFiles("proposed", event.target.files);
+  event.target.value = "";
 }
 
 function renderProposedPreviews() { renderThumbGrid("proposed-preview", "proposed-count", "proposed", proposedScreenshots, "proposed-screenshot"); }
 
 function previewScreenshots(event) {
-  const files = Array.from(event.target.files);
-  if (!files.length) return;
-  files.forEach(file => {
-    const reader = new FileReader();
-    reader.onload = e => {
-      addScreenshot("current", e.target.result);
-    };
-    reader.readAsDataURL(file);
-  });
+  addImageFiles("current", event.target.files);
+  event.target.value = "";
 }
 
 function renderScreenshotPreviews() { renderThumbGrid("screenshot-preview", "current-count", "current", currentScreenshots, "screenshot"); renderJourneyStrip(); }
@@ -1922,7 +2029,7 @@ async function captureScreen() {
     canvas.height = video.videoHeight;
     canvas.getContext("2d").drawImage(video, 0, 0);
     stream.getTracks().forEach(t => t.stop());
-    addScreenshot("current", canvas.toDataURL("image/png"));
+    addScreenshot("current", canvas.toDataURL("image/png")); showToast("Screenshot added — tap it to pin and score");
   } catch (err) {
     if (err.name !== "NotAllowedError") {
       showToast("Screen capture failed: " + (err.message || "Unknown error"));
@@ -1937,41 +2044,72 @@ async function pasteFromClipboard() {
       return;
     }
     const items = await navigator.clipboard.read();
-    let found = false;
+    const blobs = [];
     for (const item of items) {
       for (const type of item.types) {
-        if (type.startsWith("image/")) {
-          found = true;
-          const blob = await item.getType(type);
-          const reader = new FileReader();
-          reader.onload = e => {
-            addScreenshot("current", e.target.result);
-          };
-          reader.readAsDataURL(blob);
-        }
+        if (type.startsWith("image/")) blobs.push(await item.getType(type));
       }
     }
-    if (!found) showToast("No image found on the clipboard.");
+    if (!blobs.length) showToast("No image found on the clipboard.");
+    else if (ensureEvalForCapture()) addImageFiles("current", blobs);
   } catch (err) {
     showToast("Could not read clipboard. Make sure an image is copied and permission is granted, or use Ctrl+V / Cmd+V.");
   }
 }
 
-document.addEventListener("paste", async (e) => {
-  const items = e.clipboardData?.items;
-  if (!items) return;
-  for (const item of items) {
-    if (item.type.startsWith("image/")) {
-      e.preventDefault();
-      const blob = item.getAsFile();
-      if (!blob) continue;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        addScreenshot("current", ev.target.result);
-      };
-      reader.readAsDataURL(blob);
-    }
-  }
+document.addEventListener("paste", (e) => {
+  // Never hijack paste while writing — Problem/Fix/notes keep theirs.
+  if (isTextEntryTarget(e.target) || captureLocked()) return;
+  const files = Array.from(e.clipboardData?.files || [])
+    .filter(f => String(f.type || "").startsWith("image/"));
+  const itemFiles = files.length ? files
+    : Array.from(e.clipboardData?.items || [])
+        .filter(item => item.type.startsWith("image/"))
+        .map(item => item.getAsFile()).filter(Boolean);
+  if (!itemFiles.length) return;
+  e.preventDefault();
+  if (ensureEvalForCapture()) addImageFiles("current", itemFiles);
+});
+
+// Drag & drop: dropping an image must never navigate the browser away
+// from the evaluation. Overlay shows where it will land; dropping on
+// Proposed adds there, anywhere else adds to Current design.
+let dragDepth = 0;
+function dragHasFiles(e) {
+  return Array.from(e.dataTransfer?.types || []).includes("Files");
+}
+function setDropOverlay(on) {
+  document.getElementById("drop-overlay")?.classList.toggle("hidden", !on);
+  if (!on) document.querySelectorAll("[data-drop-kind].drag-over")
+    .forEach(el => el.classList.remove("drag-over"));
+}
+window.addEventListener("dragenter", (e) => {
+  if (!dragHasFiles(e)) return;
+  e.preventDefault();
+  dragDepth++;
+  if (!captureLocked()) setDropOverlay(true);
+});
+window.addEventListener("dragover", (e) => {
+  if (!dragHasFiles(e)) return;
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+  document.querySelectorAll("[data-drop-kind]").forEach(el =>
+    el.classList.toggle("drag-over", el.contains(e.target)));
+});
+window.addEventListener("dragleave", (e) => {
+  if (!dragHasFiles(e)) return;
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (!dragDepth) setDropOverlay(false);
+});
+window.addEventListener("drop", (e) => {
+  if (!dragHasFiles(e)) return;
+  e.preventDefault();
+  dragDepth = 0;
+  setDropOverlay(false);
+  if (captureLocked()) return;
+  const zone = e.target && e.target.closest ? e.target.closest("[data-drop-kind]") : null;
+  const kind = zone && zone.dataset.dropKind === "proposed" ? "proposed" : "current";
+  if (ensureEvalForCapture()) addImageFiles(kind, e.dataTransfer.files);
 });
 
 
@@ -2033,10 +2171,8 @@ function updateHistoryBadge() {}
 function handleDrop(event, inputId) {
   event.preventDefault();
   event.currentTarget.classList.remove("drag-over");
-  const input = document.getElementById(inputId);
-  if (!input || !event.dataTransfer.files.length) return;
-  input.files = event.dataTransfer.files;
-  input.dispatchEvent(new Event("change", { bubbles: true }));
+  addImageFiles(inputId === "proposed-screenshot" ? "proposed" : "current",
+    event.dataTransfer.files);
 }
 
 function criteriaMatches(c, q) {
@@ -2417,10 +2553,19 @@ function richToolbarHTML(id) {
 }
 function sanitizeRich(html) {
   const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
-  const allowed = new Set(["B","STRONG","I","EM","U","UL","OL","LI","A","BR","P","DIV"]);
+  const allowed = new Set(["B","STRONG","I","EM","U","UL","OL","LI","A","BR","P","DIV","IMG"]);
   doc.body.querySelectorAll("*").forEach(el => {
     if (!allowed.has(el.tagName)) { el.replaceWith(...el.childNodes); return; }
-    [...el.attributes].forEach(a => { if (!(el.tagName === "A" && a.name === "href")) el.removeAttribute(a.name); });
+    [...el.attributes].forEach(a => {
+      const keep = (el.tagName === "A" && a.name === "href") ||
+        (el.tagName === "IMG" && (a.name === "src" || a.name === "alt"));
+      if (!keep) el.removeAttribute(a.name);
+    });
+    if (el.tagName === "IMG") {
+      const src = el.getAttribute("src") || "";
+      if (!/^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(src)) { el.remove(); return; }
+      el.setAttribute("alt", el.getAttribute("alt") || "Research photo");
+    }
     if (el.tagName === "A") {
       const href = el.getAttribute("href") || "";
       if (!/^https?:\/\//i.test(href)) el.removeAttribute("href");
@@ -2437,6 +2582,36 @@ function syncRich(id) {
   const ed = document.getElementById("rich-" + id), ta = document.getElementById("research-" + id);
   if (ed && ta) ta.value = sanitizeRich(ed.innerHTML);
   saveDraftSoon(); refreshAgendaSoon();
+}
+let researchCameraKey = "";
+function openResearchCamera(id) {
+  researchCameraKey = id;
+  document.getElementById("research-wrap-" + id)?.classList.remove("hidden");
+  document.getElementById("research-camera")?.click();
+}
+function addResearchPhoto(event) {
+  const file = Array.from(event.target.files || [])[0];
+  event.target.value = "";
+  const id = researchCameraKey;
+  if (!file || !id) return;
+  if (!String(file.type || "").startsWith("image/")) {
+    showToast("Only a photo can be added to a research note");
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => compressImage(e.target.result, dataUrl => {
+    const ed = document.getElementById("rich-" + id);
+    if (!ed) return;
+    document.getElementById("research-wrap-" + id)?.classList.remove("hidden");
+    const img = document.createElement("img");
+    img.src = dataUrl;
+    img.alt = "Research photo";
+    ed.appendChild(img);
+    ed.appendChild(document.createElement("br"));
+    syncRich(id);
+    showToast("Research photo added");
+  });
+  reader.readAsDataURL(file);
 }
 async function richCmd(id, cmd) {
   const ed = document.getElementById("rich-" + id); if (!ed) return;
@@ -2596,7 +2771,10 @@ function startScoring(restoring = false) {
               <input type="date" id="due-${escapeHTML(key)}" onchange="saveDraftSoon(); refreshAgendaSoon()"></div>
             </div>
           </div>
-          <button type="button" class="research-toggle" onclick="document.getElementById('research-wrap-${escapeHTML(key)}').classList.toggle('hidden')">+ Research note</button>
+          <div class="research-actions">
+            <button type="button" class="research-toggle" onclick="document.getElementById('research-wrap-${escapeHTML(key)}').classList.toggle('hidden')">+ Research note</button>
+            <button type="button" class="research-camera" onclick="openResearchCamera('${escapeHTML(key)}')">Camera</button>
+          </div>
           <div id="research-wrap-${escapeHTML(key)}" class="hidden">
             <div class="rich-toolbar">${richToolbarHTML(key)}</div>
             <div class="rich-editor" contenteditable="true" data-placeholder="Research note" id="rich-${escapeHTML(key)}" oninput="syncRich('${escapeHTML(key)}')"></div>

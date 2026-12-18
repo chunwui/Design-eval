@@ -149,10 +149,10 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
         cs(q(".eval-section-head")).marginBottom === "20px" &&
         cs(q(".field-label-main")).marginTop === "20px" &&
         cs(q(".template-preview")).paddingTop === "20px",
-      snapped: cs(q(".attention-subrow")).marginTop === "12px" &&
+      snapped: cs(q(".attention-subrow")).marginTop === "8px" &&
         cs(q(".template-count")).marginTop === "8px" &&
         cs(q(".template-preview-row")).paddingTop === "12px",
-      historyGroup: cs(q(".history-meta")).marginTop === "16px" &&
+      historyGroup: cs(q(".history-meta")).marginTop === "12px" &&
         cs(q(".history-notes")).marginTop === "16px" &&
         cs(q(".history-expand-btn")).marginTop === "16px" &&
         cs(q(".history-actions")).marginTop === "20px"
@@ -313,8 +313,8 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
       gaps: Math.abs(steps[1].left - steps[0].right - 12) < 1 && Math.abs(steps[2].top - steps[0].bottom - 16) < 1,
       labelsAligned: Math.abs(names[0].top - names[1].top) < 1 && Math.abs(names[2].top - names[3].top) < 1 &&
         Math.abs(emotions[0].top - emotions[1].top) < 1 && Math.abs(emotions[2].top - emotions[3].top) < 1,
-      spacing: getComputedStyle(card.querySelector(".history-status-row")).marginTop === "12px" &&
-        getComputedStyle(card.querySelector(".history-meta")).marginTop === "16px" &&
+      spacing: getComputedStyle(card.querySelector(".history-status-row")).marginTop === "8px" &&
+        getComputedStyle(card.querySelector(".history-meta")).marginTop === "12px" &&
         getComputedStyle(journeyCard).paddingTop === "16px" &&
         getComputedStyle(card.querySelector(".journey-card-hint")).marginTop === "8px",
       hint: card.querySelector(".journey-card-hint").textContent.trim() === "Tap image to enlarge"
@@ -358,7 +358,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (!homeHero || document.querySelector(".home-tiles, .home-tile") ||
       getComputedStyle(homeHero).marginBottom !== "32px" ||
       getComputedStyle(exampleCard).paddingTop !== "20px" || getComputedStyle(exampleCard).marginBottom !== "16px" ||
-      getComputedStyle(exampleSummary).marginTop !== "16px" ||
+      getComputedStyle(exampleSummary).marginTop !== "12px" ||
       getComputedStyle(exampleCard.querySelector(".since-last")).marginTop !== "12px") {
     throw new Error("home spacing scale/grouping");
   }
@@ -816,7 +816,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   const tiles = [...document.querySelectorAll("[data-home-filter]")];
   if (tiles.length !== 4) throw new Error("home tiles missing " + tiles.length);
   const tileText = tiles.map(t => t.textContent.replace(/\\s+/g, " ").trim()).join("|");
-  if (!tileText.includes("2Ready") || !tileText.includes("2Open fails") || !tileText.includes("5Reviews") || !tileText.includes("4 projects") || !tileText.includes("2Need decision")) throw new Error("home tile counts " + tileText);
+  if (!tileText.includes("2Ready") || !tileText.includes("2Open fails") || !tileText.includes("5Reviews") || !tileText.includes("2Need decision")) throw new Error("home tile counts " + tileText);
   const homeTitles = () => [...document.querySelectorAll("#home-list .home-card-title")].map(t => t.textContent).join(",");
   if (homeTitles().split(",").length !== 4) throw new Error("home unfiltered " + homeTitles());
   document.querySelector('[data-home-filter="fails"]').click();
@@ -1038,8 +1038,9 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
       noOverflow: fdoc.documentElement.scrollWidth <= width + 1,
       titleOneLineFullWidth: title.getBoundingClientRect().height < 24 && title.getBoundingClientRect().width > 230,
       pillBelowTitle: pill.getBoundingClientRect().top >= title.getBoundingClientRect().bottom - 1,
-      metaOneLine: meta.getBoundingClientRect().height <= 16 && meta.scrollWidth <= meta.clientWidth + 1 &&
-        meta.textContent.includes("3 fails · 3 fixes") && Math.abs(centre(meta) - centre(pill)) < 2,
+      metaOneLine: meta.getBoundingClientRect().height <= 36 && meta.scrollWidth <= meta.clientWidth + 1 &&
+        getComputedStyle(meta).whiteSpace === "normal" &&
+        meta.textContent.includes("3 fails · 3 fixes"),
       subOneLine: sub.getBoundingClientRect().height <= 16,
       actionRed: getComputedStyle(pill).backgroundColor === "rgb(254, 242, 242)" &&
         getComputedStyle(pill).color === "rgb(185, 28, 28)" &&
@@ -1052,7 +1053,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
         cardPill.textContent.trim() === "● Action required",
       countsBesidePill: counts.textContent === "3 Fail · 4 Mixed · 4 Pass" &&
         Math.abs(centre(counts) - centre(cardPill)) < 3 && counts.scrollWidth <= counts.clientWidth + 1,
-      cardMetaOneLine: card.querySelector(".home-card-meta").getBoundingClientRect().height <= 18 &&
+      cardMetaOneLine: card.querySelector(".home-card-meta").getBoundingClientRect().height <= 38 &&
         !card.querySelector(".home-card-meta").textContent.includes(String(new Date().getFullYear())),
       attentionStandsOut: (() => { const ac = fdoc.querySelector(".attention-card"); const cs = getComputedStyle(ac);
         const head = ac.querySelector("h3"); const badge = ac.querySelector(".attention-count");
@@ -1633,7 +1634,7 @@ if (!(() => {
   if (getComputedStyle(card).paddingTop !== "20px" || getComputedStyle(card).marginBottom !== "16px" ||
       getComputedStyle(card.querySelector(".history-expand-btn")).marginTop !== "16px" ||
       getComputedStyle(card.querySelector(".history-expand-btn")).paddingTop !== "16px" ||
-      (historyFindingEl && getComputedStyle(historyFindingEl).paddingTop !== "20px") ||
+      (historyFindingEl && getComputedStyle(historyFindingEl).paddingTop !== "16px") ||
       (historyGradientEl && !["16px", "20px"].includes(getComputedStyle(historyGradientEl).paddingTop))) {
     throw new Error("history spacing scale/grouping");
   }
@@ -2011,6 +2012,51 @@ if (!(() => {
     if (!compare || !compare.textContent.includes("2 → 0 fails.") ||
         !compare.textContent.includes("Fail → Pass ✓") || !compare.textContent.includes("Mixed → Pass ✓")) {
       throw new Error("compare latest vs previous " + (compare?.textContent || "missing"));
+    }
+    // Text spacing: balanced titles, no mid-word breaks, compare row
+    // gives title room before pill, meta wraps, at 360/390px.
+    for (const wWidth of [360, 390]) {
+      const wFrame = document.createElement("iframe");
+      wFrame.style.cssText = "width:" + wWidth + "px;height:900px;border:0;";
+      document.body.appendChild(wFrame);
+      const wDoc = wFrame.contentDocument;
+      wDoc.open();
+      wDoc.write("<style>" + tStyles + "</style><div class='container'>" +
+        "<div class='home-filters'><button class='home-filter-chip reviews'><b>3</b><span>Reviews</span></button>" +
+        "<button class='home-filter-chip decision'><b>0</b><span>Need decision</span></button></div>" +
+        "<div class='card attention-card has-action'><button class='attention-row'>" +
+        "<span class='attention-main'><span class='attention-title'>Example · Sign-up journey</span></span>" +
+        "<span class='attention-subrow'><span class='attention-pill action'>Action required</span>" +
+        "<span class='attention-meta'>3 fails · 3 fixes · 1 overdue · 15 Dec</span></span></button></div>" +
+        "<div class='card history-card'><div class='history-title'>Example · Service sign up</div>" +
+        "<section class='compare-card'><div class='compare-headline'>2 → 0 fails.</div>" +
+        "<div class='compare-row'><div><div class='compare-title'>Handoff is clear</div></div>" +
+        "<span class='compare-change good'>Mixed → Pass ✓</span></div>" +
+        "<div class='compare-row'><div><div class='compare-title'>Error and empty states are helpful</div></div>" +
+        "<span class='compare-change good'>Mixed → Pass ✓</span></div></section>" +
+        "<div class='agenda-shots-label'>Current design</div></div></div>");
+      wDoc.close();
+      const wcs = el => wDoc.defaultView.getComputedStyle(el);
+      const wq = sel => wDoc.querySelector(sel);
+      const cmpTitle = wq(".compare-title"), cmpRow = wq(".compare-row"), pill = wq(".compare-change");
+      const histTitle = wq(".history-title"), meta = wq(".attention-meta");
+      const chipLabel = wq(".home-filter-chip span");
+      const checks = {
+        noOverflow: wDoc.documentElement.scrollWidth <= wWidth + 1,
+        compareGrid: wcs(cmpRow).display === "grid" && wcs(cmpTitle).fontSize === "15px" &&
+          wcs(cmpTitle).overflowWrap === "normal" && wcs(cmpTitle).wordBreak === "normal",
+        handoffOneLine: cmpTitle.getBoundingClientRect().height <= parseFloat(wcs(cmpTitle).lineHeight) + 1,
+        pillRight: pill.getBoundingClientRect().left > cmpTitle.getBoundingClientRect().right - 1 &&
+          Math.abs(pill.getBoundingClientRect().right - cmpRow.getBoundingClientRect().right) < 1,
+        historyTitleOneLine: histTitle.getBoundingClientRect().height <= parseFloat(wcs(histTitle).lineHeight) + 1 &&
+          wcs(histTitle).fontSize === "18px" && wcs(histTitle).overflowWrap === "normal",
+        metaWraps: wcs(meta).whiteSpace === "normal" && meta.scrollWidth <= meta.clientWidth + 1,
+        chipLabelOneLine: chipLabel.getBoundingClientRect().height <= 20 && wcs(chipLabel).whiteSpace === "nowrap",
+        shotsLabelGap: wcs(wq(".agenda-shots-label")).marginTop === "20px"
+      };
+      wFrame.remove();
+      if (Object.values(checks).some(v => !v))
+        throw new Error("text spacing geometry " + wWidth + " " + JSON.stringify(checks));
     }
     const journeyCard = [...document.querySelectorAll(".history-card")]
       .find(c => c.textContent.includes("Example · Sign-up journey"));

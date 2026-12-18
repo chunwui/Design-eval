@@ -649,6 +649,77 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   }
+
+  /* Text spacing tune: balanced titles, no mid-word breaks, rows give
+     the title room before the pill, meta wraps instead of truncating. */
+  body { font-size: 15px; line-height: 1.45; -webkit-text-size-adjust: 100%; }
+  h2, h3, h4, .home-headline, .compare-headline, .search-results h3 { text-wrap: balance; overflow-wrap: normal; word-break: normal; hyphens: none; }
+  .home-card-title, .history-title, .attention-title, .compare-title,
+  .history-finding-title, .result-title, .agenda-item-title, .search-hit-title,
+  .choice-card-name, .peek-title, .group-head-title, .history-gradient-title,
+  .journey-card-title, .template-preview h4, .selected-item-title {
+    text-wrap: balance; overflow-wrap: normal; word-break: normal; hyphens: none; line-height: 1.35;
+  }
+  .muted, .home-card-meta, .attention-meta, .history-meta, .compare-sub,
+  .search-hit-meta, .search-hit-problem, .history-finding-meta,
+  .history-gradient-sub, .journey-card-sub, .fast-capture-hint { line-height: 1.45; }
+  header h1 { font-size: 20px; line-height: 1.2; }
+  header .tagline { line-height: 1.35; margin-top: 2px; }
+  h2 { font-size: clamp(22px, 6vw, 28px); line-height: 1.2; }
+  .home-headline { line-height: 1.08; }
+  .home-subline { line-height: 1.45; }
+  .home-filter-chip { font-size: 13px; padding: var(--space-2) 10px; }
+  .home-filter-chip span { white-space: nowrap; overflow-wrap: normal; }
+  .home-filter-chip b { font-size: 20px; }
+  .home-card-title { font-size: 17px; }
+  .home-card-meta { white-space: normal; overflow: visible; text-overflow: clip; margin-top: var(--space-1); }
+  .home-card-summary { row-gap: var(--space-1); margin-top: var(--space-3); }
+  .home-rereview-btn { min-height: 44px; }
+  .attention-title { font-size: 15px; }
+  .attention-subrow { align-items: flex-start; margin-top: var(--space-2); }
+  .attention-meta { white-space: normal; overflow: visible; text-overflow: clip; min-width: 0; padding-top: 2px; }
+  .attention-pill { margin-top: 1px; }
+  .group-head-title { line-height: 1.35; }
+  .history-title { font-size: 18px; }
+  .history-card .history-title { padding-right: 48px; }
+  .history-status-row { margin-top: var(--space-2); row-gap: var(--space-2); }
+  .history-meta { margin-top: var(--space-3); }
+  .history-meta-secondary { margin-top: var(--space-1); }
+  .compare-card { padding: var(--space-4); margin-top: var(--space-4); }
+  .compare-headline { font-size: clamp(25px, 6vw, 34px); line-height: 1.1; }
+  .compare-sub { margin-top: var(--space-2); }
+  .compare-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: var(--space-3); padding: var(--space-3) 0; }
+  .compare-row:first-of-type { margin-top: var(--space-3); }
+  .compare-title { font-size: 15px; }
+  .compare-step { line-height: 1.4; margin-top: 2px; }
+  .compare-change { padding: 4px 8px; margin-top: 1px; line-height: 1.25; }
+  .history-card .agenda-shots-label { margin-top: var(--space-5); margin-bottom: var(--space-2); line-height: 1.35; }
+  .agenda-shots { margin-bottom: var(--space-4); }
+  .agenda-shots figure { flex-basis: 88px; }
+  .agenda-shots img { width: 88px; }
+  .agenda-shots figcaption { line-height: 1.35; overflow-wrap: normal; word-break: normal; }
+  .history-gradient-evidence { padding: var(--space-4); }
+  .history-finding { grid-template-columns: 60px minmax(0, 1fr); gap: var(--space-3); padding: var(--space-4) 0; }
+  .history-finding-title { font-size: 15px; }
+  .history-finding-detail { line-height: 1.55; margin-top: var(--space-2); }
+  .search-hit { padding: var(--space-3) 0; }
+  .search-hit-title { font-size: 15px; line-height: 1.35; }
+  .eval-section-head h3 { line-height: 1.3; }
+  .field-label-main, .field-label { line-height: 1.35; }
+  .optional-hint { white-space: nowrap; line-height: 1.35; }
+  .criteria-cat-head { line-height: 1.35; }
+  .criteria-pick { align-items: flex-start; line-height: 1.4; }
+  .criteria-pick input[type="checkbox"] { margin-top: 1px; }
+  .choice-card-desc { line-height: 1.4; overflow-wrap: normal; word-break: normal; }
+  .agenda-item { padding: var(--space-4); }
+  .agenda-item-title { font-size: 15px; }
+  .result-title { font-size: 15px; }
+  .peek-title { font-size: 20px; }
+  @media (max-width: 640px) {
+    .compare-card, .history-gradient-evidence { padding: var(--space-4); }
+    .agenda-item { padding: var(--space-4); }
+    .search-results { padding: var(--space-5) var(--space-4); }
+  }
 </style>
 </head>
 <body>
@@ -723,7 +794,7 @@
       <label class="field-label-main" for="project-notes">Notes</label>
       <textarea class="writing-area notes-area" id="project-notes" rows="4" placeholder="What is being reviewed?" oninput="saveDraftSoon()"></textarea>
       <details class="optional-group" id="optional-details">
-        <summary><span class="optional-label">Optional details</span> <span class="optional-hint">recommendation · reviewer · version · next review</span></summary>
+        <summary><span class="optional-label">Optional details</span> <span class="optional-hint">recommendation · reviewer · more</span></summary>
         <label class="field-label-main" for="recommendation">UX Team Recommendation</label>
         <textarea class="writing-area recommendation-area" id="recommendation" rows="5" placeholder="What should happen next?" oninput="saveDraftSoon()"></textarea>
         <label class="field-label-main" for="reviewer">Reviewer</label>
@@ -3869,6 +3940,19 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
   #verdict-view .c-mixed { color: #B45309; }
   #verdict-view .c-pass { color: #047857; }
   #verdict-view h2 { font-size: 18px; margin: 24px 0 4px; }
+  h1, h2, .top-issue-title, .issue-title { text-wrap: balance; overflow-wrap: normal; word-break: normal; hyphens: none; }
+  .subtitle { line-height: 1.45; }
+  #verdict-view h2 { line-height: 1.3; }
+  .top-issue { grid-template-columns: 62px minmax(0, 1fr); column-gap: 12px; }
+  .top-issue-title { font-size: 17px; line-height: 1.35; }
+  .top-issue .pill { width: 62px; }
+  .top-issue p { line-height: 1.5; }
+  @media (max-width: 640px) {
+    .page { padding: 18px 16px; margin: 10px; }
+    h1 { font-size: clamp(32px, 9vw, 44px); }
+    .verdict-evidence { padding: 14px; }
+  }
+
   .verdict-note { margin: 16px 0 0; color: var(--text-2); }
   .verdict-evidence { margin: 16px 0 0; background: linear-gradient(150deg, #FFF8EE 0%, #F3F6F8 58%, #ECFDF5 100%); border: 1px solid #D8DEE9; border-radius: 18px; padding: 16px; }
   #verdict-view .verdict-evidence h2 { margin: 0; }
@@ -5271,7 +5355,7 @@ function renderHome() {
       <div class="home-filters" role="group" aria-label="Filter projects">
       ${chip("ready", "ready", readyCount, "Ready")}
       ${chip("fails", "fails", openFails, "Open fails")}
-      ${chip("all", "reviews", evaluations.length, `Reviews · ${groups.length} project${groups.length === 1 ? "" : "s"}`)}
+      ${chip("all", "reviews", evaluations.length, "Reviews")}
       ${chip("decision", "decision", decisionCount, "Need decision")}
       </div>
     </div>`;

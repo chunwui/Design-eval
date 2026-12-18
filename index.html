@@ -518,12 +518,19 @@
   .history-finding-detail { color: #475569; font-size: 14px; line-height: 1.6; margin-top: var(--space-3); overflow-wrap: anywhere; }
   /* Project owner + due: one pair per project/review, never per
      criterion — accountability without micromanaging each issue. */
-  .owner-due-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 0.8fr); gap: var(--space-3); margin-top: var(--space-4); align-items: end; }
+  .owner-due-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 0.8fr); gap: var(--space-3); margin-top: var(--space-4); align-items: end; }
   .owner-due-fields > div { min-width: 0; }
-  .owner-due-fields .field-label { margin: 0 0 var(--space-2); color: var(--navy); line-height: 1.3; }
+  /* "(optional)" on its own line under both labels, aligned. */
+  .owner-due-fields .field-label { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 0 0 var(--space-2); color: var(--navy); line-height: 1.35; }
   .owner-due-fields .field-label .muted { font-size: 12px; font-weight: 500; }
-  .owner-due-fields input { height: 48px; min-height: 48px; margin-top: 0; padding: 0 var(--space-3); border-radius: var(--radius-control); background: white; }
-  @media (max-width: 420px) { .owner-due-fields { grid-template-columns: minmax(0, 1fr) minmax(138px, 0.9fr); gap: var(--space-3); } }
+  .owner-due-fields input { height: 48px; min-height: 48px; margin-top: 0; padding: 0 10px; border-radius: var(--radius-control); background: white; }
+  /* Native dd/mm/yyyy + calendar icon: keep both fully visible. */
+  .owner-due-fields input[type="date"] { padding-right: 6px; }
+  .owner-due-fields input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+  @media (max-width: 420px) {
+    .owner-due-fields { grid-template-columns: minmax(0, 1fr) 172px; }
+    .owner-due-fields .field-label > span:first-child { min-height: 36px; }
+  }
   .issue-meta-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
   .owner-chip, .due-chip { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 4px 11px 4px 5px; border-radius: var(--radius-pill); background: #F1F5F9; color: var(--navy); font-size: 13px; font-weight: 700; line-height: 1.2; }
   .due-chip { padding-left: 11px; background: #FFFBEB; color: #92400E; }
@@ -1073,9 +1080,9 @@
       <input type="text" id="project-name" list="project-names" placeholder="e.g. Transit disruption" oninput="updateStartBar(); saveDraftSoon();">
         <datalist id="project-names"></datalist>
       <div class="owner-due-fields">
-        <div><label class="field-label" for="project-owner">Project owner <span class="muted">(optional)</span></label>
+        <div><label class="field-label" for="project-owner"><span>Project owner</span> <span class="muted">(optional)</span></label>
         <input type="text" id="project-owner" list="project-owners" placeholder="Owner" maxlength="60" autocomplete="off" oninput="saveDraftSoon(); refreshAgendaSoon()"><datalist id="project-owners"></datalist></div>
-        <div><label class="field-label" for="project-due">Project due date <span class="muted">(optional)</span></label>
+        <div><label class="field-label" for="project-due"><span>Project due date</span> <span class="muted">(optional)</span></label>
         <input type="date" id="project-due" onchange="saveDraftSoon(); refreshAgendaSoon()"></div>
       </div>
       <label class="field-label-main" for="project-notes">Notes</label>
@@ -7565,15 +7572,20 @@ updateHistoryBadge();
 // Swipe left/right to navigate segments
 (function () {
   const order = ["home", "eval", "history", "library"];
-  let startX = 0, startY = 0;
+  let startX = null, startY = null;
+  // Board drags (and form/scroll surfaces) are not segment swipes:
+  // dragging a sticky right must never jump to Home.
+  const swipeIgnore = "input, textarea, select, .board-canvas, .agenda-shots, .journey-strip, .modal-backdrop, .peek-backdrop, .lightbox";
   document.addEventListener("touchstart", e => {
+    if (e.target.closest(swipeIgnore)) { startX = null; startY = null; return; }
     const t = e.changedTouches[0]; startX = t.clientX; startY = t.clientY;
   }, { passive: true });
   document.addEventListener("touchend", e => {
     if (document.getElementById("lock-screen")) return;
-    if (e.target.closest("input, textarea, select, .agenda-shots, .journey-strip, .modal-backdrop, .peek-backdrop, .lightbox")) return;
+    if (startX === null || e.target.closest(swipeIgnore)) { startX = null; startY = null; return; }
     const t = e.changedTouches[0];
     const dx = t.clientX - startX, dy = t.clientY - startY;
+    startX = null; startY = null;
     if (Math.abs(dx) < 70 || Math.abs(dy) > 60) return;
     const i = order.indexOf(currentView);
     const next = dx < 0 ? order[i + 1] : order[i - 1];

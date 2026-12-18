@@ -10,3 +10,7 @@ PWA: host `index.html` together with `manifest.webmanifest`, `sw.js`,
 **Install app** button (or browser menu → Install app / Add to Home
 Screen) for an installed, offline-launching copy. The single-file copy
 still works in the browser without install.
+
+Firebase Hosting is the chosen host: `firebase.json` + `.firebaserc`
+(placeholder project id, no credentials) are in this repo. Deploy and
+optional sync setup: see [FIREBASE.md](FIREBASE.md).

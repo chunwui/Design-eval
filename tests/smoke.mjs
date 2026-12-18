@@ -3133,6 +3133,34 @@ if (!(() => {
         Math.round(dueInput.getBoundingClientRect().height) !== 48 ||
         Math.abs(ownerInput.getBoundingClientRect().top - dueInput.getBoundingClientRect().top) > 1)
       throw new Error("project owner/due input alignment");
+    // Phone: native dd/mm/yyyy + calendar icon need real width; the
+    // "(optional)" qualifiers sit on their own aligned line.
+    for (const odWidth of [360, 390]) {
+      const odFrame = document.createElement("iframe");
+      odFrame.style.cssText = "width:" + odWidth + "px;height:320px;border:0;";
+      document.body.appendChild(odFrame);
+      const odDoc = odFrame.contentDocument;
+      const odStyles = [...document.querySelectorAll("style")].map(el => el.textContent).join(" ");
+      odDoc.open();
+      odDoc.write("<style>" + odStyles + "</style><div class='container'><section class='eval-section'>" +
+        document.querySelector(".owner-due-fields").outerHTML + "</section></div>");
+      odDoc.close();
+      const odOwner = odDoc.getElementById("project-owner");
+      const odDue = odDoc.getElementById("project-due");
+      odDue.value = "2026-12-18";
+      const odOwnerOpt = odDoc.querySelector("label[for='project-owner'] .muted");
+      const odDueOpt = odDoc.querySelector("label[for='project-due'] .muted");
+      const odDueStyle = odDoc.defaultView.getComputedStyle(odDue);
+      if (odDue.getBoundingClientRect().width < 168 ||
+          parseFloat(odDueStyle.paddingRight) > 10 ||
+          Math.abs(odOwner.getBoundingClientRect().top - odDue.getBoundingClientRect().top) > 1 ||
+          Math.abs(odOwnerOpt.getBoundingClientRect().top - odDueOpt.getBoundingClientRect().top) > 1 ||
+          odDoc.documentElement.scrollWidth > odWidth + 1)
+        throw new Error("project due phone fit " + odWidth + " dueW=" +
+          odDue.getBoundingClientRect().width + " padR=" + odDueStyle.paddingRight +
+          " optTops=" + odOwnerOpt.getBoundingClientRect().top + "/" + odDueOpt.getBoundingClientRect().top);
+      odFrame.remove();
+    }
     const researchToggle = researchRow.querySelector(".research-toggle");
     if (Math.round(cameraBtn.getBoundingClientRect().height) !== 44 ||
         researchToggle.getBoundingClientRect().height < 44 ||
@@ -3251,6 +3279,34 @@ if (!(() => {
     const arrowAfter = document.querySelector("[data-board-arrow]").getAttribute("d");
     if (!(dragNote.x > startX + 3) || arrowAfter === arrowBefore)
       throw new Error("board drag " + startX + "->" + dragNote.x);
+    // Exact phone drag: touch + pointer together, strongly rightward.
+    // The global segment swipe must not read this as swipe-to-Home.
+    const touchDragEl = document.querySelector('[data-board-note="' + dragNote.id + '"]');
+    const touchRect = touchDragEl.getBoundingClientRect();
+    const touchX0 = touchRect.left + 20, touchY0 = touchRect.top + 20;
+    const boardTouch = (type, x, y) => {
+      const touch = new Touch({ identifier: 11, target: touchDragEl, clientX: x, clientY: y });
+      touchDragEl.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true,
+        touches: type === "touchend" ? [] : [touch],
+        targetTouches: type === "touchend" ? [] : [touch],
+        changedTouches: [touch] }));
+    };
+    const xBeforeTouchDrag = dragNote.x;
+    boardTouch("touchstart", touchX0, touchY0);
+    touchDragEl.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 11,
+      pointerType: "touch", clientX: touchX0, clientY: touchY0 }));
+    touchDragEl.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 11,
+      pointerType: "touch", clientX: touchX0 + 120, clientY: touchY0 + 8 }));
+    touchDragEl.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 11,
+      pointerType: "touch", clientX: touchX0 + 120, clientY: touchY0 + 8 }));
+    boardTouch("touchend", touchX0 + 120, touchY0 + 8);
+    await wait(50);
+    if (currentView !== "eval" ||
+        !document.getElementById("nav-eval").classList.contains("active") ||
+        document.getElementById("board-section").classList.contains("hidden") ||
+        !(dragNote.x > xBeforeTouchDrag + 3))
+      throw new Error("board touch drag jumped view=" + currentView + " x=" +
+        xBeforeTouchDrag + "->" + dragNote.x);
     document.getElementById("board-connect").click();
     const tapNote = id => document.querySelector('[data-board-note="' + id + '"]')
       .dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerId: 8, clientX: 10, clientY: 10 }));
@@ -3483,8 +3539,22 @@ for (const icon of ["icon-192.png", "icon-512.png"]) {
 
 const firebaseDoc = readFileSync(new URL("../FIREBASE.md", import.meta.url), "utf8");
 if (!firebaseDoc.includes("request.auth.uid == uid") || !firebaseDoc.includes("Google") ||
-    !firebaseDoc.includes("Authorized domains"))
+    !firebaseDoc.includes("Authorized domains") ||
+    !firebaseDoc.includes("firebase deploy --only hosting"))
   { console.error("FAIL FIREBASE.md"); process.exit(1); }
+
+// Firebase Hosting: PWA shell served together, no credentials in repo.
+const hosting = JSON.parse(readFileSync(new URL("../firebase.json", import.meta.url), "utf8")).hosting;
+const headerFor = src => (hosting.headers || []).find(h => h.source === src)?.headers || [];
+if (hosting.public !== "." ||
+    !hosting.ignore.includes("tests/**") || !hosting.ignore.includes(".firebaserc") ||
+    !hosting.rewrites.some(r => r.source === "**" && r.destination === "/index.html") ||
+    !headerFor("/sw.js").some(h => h.key === "Cache-Control" && h.value === "no-cache") ||
+    !headerFor("/manifest.webmanifest").some(h => h.key === "Content-Type" && h.value === "application/manifest+json"))
+  { console.error("FAIL firebase.json hosting"); process.exit(1); }
+const firebaserc = JSON.parse(readFileSync(new URL("../.firebaserc", import.meta.url), "utf8"));
+if (firebaserc.projects.default !== "design-eval")
+  { console.error("FAIL .firebaserc project"); process.exit(1); }
 
 // Migration: pre-existing localStorage data loads and migrates to IndexedDB.
 const seed = `<script>

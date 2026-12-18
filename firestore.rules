@@ -7,6 +7,10 @@ service cloud.firestore {
    allow create, delete: if allowed() && request.resource.data.owner == request.auth.uid || allowed() && resource.data.owner == request.auth.uid;
    allow update: if false;
   }
+  match /shares/{token}/comments/{comment} {
+   allow read, create: if true;
+   allow update, delete: if allowed();
+  }
   match /users/{uid}/{document=**} {
    allow read, write: if allowed() && request.auth.uid == uid;
   }

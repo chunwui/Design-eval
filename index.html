@@ -7726,7 +7726,15 @@ async function loadSharedReview(){
  const snap=await _fbDb.collection("shares").doc(token).get();
  if(!snap.exists){ showToast("Share link revoked or not found"); return true; }
  const e=normalizeEvaluations([JSON.parse(snap.data().evaluation)])[0];
- evaluations=[e]; generateReportFromHistory(0); showToast("Read-only shared review"); return true;
+ evaluations=[e]; showSharedComments(token,e); return true;
+}
+async function showSharedComments(token,e){
+ document.body.innerHTML=`<main style="max-width:720px;margin:auto;padding:20px;font-family:system-ui;color:#182642"><section style="background:white;border:1px solid #DCE3EE;border-radius:18px;padding:20px"><span style="background:#ECFDF5;color:#047857;border-radius:99px;padding:4px 10px;font-weight:700">Read-only</span><h1>${escapeHTML(e.project)}</h1><button id="open-report" style="background:#0F766E;color:white;border:0;border-radius:12px;padding:12px 16px;font-weight:800">View report</button></section><section style="background:white;border:1px solid #DCE3EE;border-radius:18px;padding:20px;margin-top:16px"><h2>Comments</h2><div id="comments">Loading…</div><input id="c-name" placeholder="Your name" style="width:100%;padding:12px;margin-top:12px;border:1px solid #DCE3EE;border-radius:12px"><input id="c-email" placeholder="Email for reply notification (optional)" style="width:100%;padding:12px;margin-top:8px;border:1px solid #DCE3EE;border-radius:12px"><textarea id="c-text" placeholder="Add comment…" style="width:100%;padding:12px;margin-top:8px;border:1px solid #DCE3EE;border-radius:12px"></textarea><button id="c-post" style="background:#0F766E;color:white;border:0;border-radius:12px;padding:12px 16px;font-weight:800;margin-top:8px">Post</button></section></main>`;
+ document.getElementById("open-report").onclick=()=>generateReportFromHistory(0);
+ const ref=_fbDb.collection("shares").doc(token).collection("comments");
+ const render=async()=>{const snap=await ref.orderBy("createdAt").get();document.getElementById("comments").innerHTML=snap.empty?"<p>No comments yet.</p>":snap.docs.map(d=>{const c=d.data();return `<p><b>${escapeHTML(c.name||"Guest")}</b><br>${escapeHTML(c.text||"")}</p>`}).join("")};
+ await render();
+ document.getElementById("c-post").onclick=async()=>{const text=document.getElementById("c-text").value.trim();if(!text)return;await ref.add({name:document.getElementById("c-name").value.trim()||"Guest",email:document.getElementById("c-email").value.trim(),text,createdAt:firebase.firestore.FieldValue.serverTimestamp()});document.getElementById("c-text").value="";render()};
 }
 async function firebaseSignOut() {
   if (_fbAuth) await _fbAuth.signOut();

@@ -501,10 +501,11 @@
   .history-finding-title { font-size: 16px; font-weight: 800; color: var(--navy); line-height: 1.3; overflow-wrap: anywhere; }
   .history-finding-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
   .history-finding-detail { color: #475569; font-size: 14px; line-height: 1.6; margin-top: var(--space-3); overflow-wrap: anywhere; }
-  /* Owner + due: accountability without another dashboard. One quiet row. */
+  /* Project owner + due: one pair per project/review, never per
+     criterion — accountability without micromanaging each issue. */
   .owner-due-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 0.8fr); gap: var(--space-3); margin-top: var(--space-4); align-items: end; }
   .owner-due-fields > div { min-width: 0; }
-  .owner-due-fields .field-label { margin: 0 0 var(--space-2); color: var(--navy); line-height: 1.3; white-space: nowrap; }
+  .owner-due-fields .field-label { margin: 0 0 var(--space-2); color: var(--navy); line-height: 1.3; }
   .owner-due-fields .field-label .muted { font-size: 12px; font-weight: 500; }
   .owner-due-fields input { height: 48px; min-height: 48px; margin-top: 0; padding: 0 var(--space-3); border-radius: var(--radius-control); background: white; }
   @media (max-width: 420px) { .owner-due-fields { grid-template-columns: minmax(0, 1fr) minmax(138px, 0.9fr); gap: var(--space-3); } }
@@ -763,23 +764,29 @@
      Reviews: Project/Status, counts under project) — no horizontal scroll, due date
      never hidden. Desktop shows every column. Pills are nowrap with
      even padding so every score/status label fits its pill. */
-  .history-view-toggle { display: grid; max-width: 560px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #EEF2F7; border: 1px solid var(--border); border-radius: var(--radius-segment); padding: 4px; margin: 0 0 var(--space-4); }
-  .history-view-toggle button { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 44px; padding: 0 var(--space-2); border: 0; border-radius: var(--radius-control); background: transparent; font: inherit; font-size: 14px; font-weight: 700; color: #475569; cursor: pointer; white-space: nowrap; }
+  /* Mode nav (Cards/Issues/Reviews) is subordinate to the main nav:
+     quiet underline text tabs, no shell — main nav keeps the solid
+     teal segmented treatment so hierarchy reads at a glance. */
+  .history-view-toggle { display: grid; max-width: 560px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); background: transparent; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 0; margin: 0 0 var(--space-4); }
+  .history-view-toggle button { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; min-height: 44px; padding: 0 var(--space-2); border: 0; border-radius: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; box-shadow: inset 0 -3px 0 transparent; }
   .history-view-toggle button svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .history-view-toggle button.on { background: var(--teal); color: #FFFFFF; box-shadow: 0 4px 12px rgba(15,118,110,0.24); }
+  .history-view-toggle button.on { background: transparent; color: var(--navy); font-weight: 800; box-shadow: inset 0 -3px 0 var(--teal); }
   .history-view-toggle button:focus-visible { outline: 3px solid var(--teal); outline-offset: 1px; }
   .table-card { padding: 0; overflow: visible; }
   .data-table tbody tr:last-child td:first-child { border-bottom-left-radius: 18px; }
   .data-table tbody tr:last-child td:last-child { border-bottom-right-radius: 18px; }
-  .table-toolbar { padding: var(--space-4) var(--space-4) var(--space-3); }
+  .table-toolbar { padding: var(--space-4) var(--space-4) var(--space-3); } /* 16px inset matches first/last cell */
+  /* Desktop: filter controls and Group by share one row. Phone stacks
+     them (media query below) so controls keep full tap width. */
+  .table-controls-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
   .table-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
-  .table-filter-label { flex-basis: 100%; color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+  .table-filter-label { color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
   .table-chip { min-height: 44px; padding: 0 14px; border: 1px solid #CBD5E1; border-radius: var(--radius-pill); background: #FFFFFF; font: inherit; font-size: 13px; font-weight: 700; color: var(--navy); cursor: pointer; white-space: nowrap; }
   .table-chip.on { background: var(--navy); border-color: var(--navy); color: #FFFFFF; }
   .table-chip:focus-visible, .table-owner-select:focus-visible, .table-sort-select:focus-visible { outline: 3px solid var(--teal); outline-offset: 1px; }
   .table-owner-select, .table-sort-select { width: auto; min-height: 44px; margin-top: 0; padding: 0 32px 0 12px; border: 1px solid #CBD5E1; border-radius: var(--radius-pill); background-color: #FFFFFF; background-position: right 10px center; font: inherit; font-size: 13px; font-weight: 700; color: var(--navy); cursor: pointer; }
   .table-meta-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); }
-  .table-count { color: var(--muted); font-size: 13px; line-height: 1.4; }
+  .table-count { color: var(--muted); font-size: 13px; line-height: 1.4; font-variant-numeric: tabular-nums; }
   .table-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2) var(--space-3); }
   .table-sort { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--muted); font-size: 13px; font-weight: 700; }
   .table-export-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 14px; border: 1px solid var(--teal); border-radius: var(--radius-pill); background: #F0FDFA; font: inherit; font-size: 13px; font-weight: 800; color: var(--teal); cursor: pointer; white-space: nowrap; }
@@ -787,14 +794,18 @@
   .table-export-btn:hover:not(:disabled) { background: #CCFBF1; }
   .table-export-btn:disabled { border-color: #CBD5E1; background: #F8FAFC; color: #94A3B8; cursor: not-allowed; }
   .table-export-btn:focus-visible { outline: 3px solid var(--teal); outline-offset: 1px; }
-  .data-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  .data-table th { position: sticky; top: 62px; z-index: 2; background: #F8FAFC; color: var(--muted); font-size: 12px; font-weight: 800; text-align: left; padding: var(--space-3); border-top: 1px solid #EEF2F7; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  .data-table td { padding: var(--space-3); border-bottom: 1px solid #EEF2F7; vertical-align: top; font-size: 14px; line-height: 1.4; overflow-wrap: normal; word-break: normal; }
+  .data-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+  .data-table th { position: sticky; top: 62px; z-index: 2; background: #F8FAFC; color: var(--muted); font-size: 12px; font-weight: 800; line-height: 20px; text-align: left; vertical-align: bottom; padding: var(--space-3); border-top: 1px solid #EEF2F7; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  /* Baseline (not top) so title, plain text, pills, owner and due
+     share one first-line baseline in every row. */
+  .data-table td { padding: var(--space-3); border-bottom: 1px solid #EEF2F7; vertical-align: baseline; font-size: 14px; line-height: 20px; text-align: left; overflow-wrap: normal; word-break: normal; }
+  .data-table th:first-child, .data-table td:first-child { padding-left: var(--space-4); }
+  .data-table th:last-child, .data-table td:last-child { padding-right: var(--space-4); }
   .data-table tbody tr { cursor: pointer; }
   .data-table tbody tr:hover { background: #F0FDFA; }
   .data-table tbody tr:focus-visible { outline: 3px solid var(--teal); outline-offset: -3px; }
-  .data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
-  .table-title { display: block; font-weight: 800; color: var(--navy); line-height: 1.35; text-wrap: balance; overflow-wrap: normal; word-break: normal; hyphens: none; }
+  .data-table .num { text-align: right; font-variant-numeric: tabular-nums; padding-left: var(--space-2); padding-right: var(--space-2); }
+  .table-title { display: block; font-weight: 800; color: var(--navy); line-height: 20px; text-wrap: balance; overflow-wrap: normal; word-break: normal; hyphens: none; }
   .table-sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: 12px; line-height: 1.45; margin-top: 2px; overflow-wrap: anywhere; }
   .table-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 4px 10px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 800; line-height: 1.25; white-space: nowrap; }
   .table-pill.fail, .table-pill.action { background: #FEF2F2; color: #B91C1C; }
@@ -803,28 +814,65 @@
   .table-pill.unscored, .table-pill.progress { background: #F1F5F9; color: #475569; }
   .table-pill.consideration { background: #EEF4FB; color: #315A8A; }
   .phone-counts { display: none; }
-  .table-owner { display: inline-flex; white-space: nowrap; align-items: center; gap: 7px; font-weight: 700; color: var(--navy); overflow-wrap: anywhere; }
+  .table-owner { display: inline-flex; white-space: nowrap; align-items: center; line-height: 20px; gap: 7px; font-weight: 700; color: var(--navy); overflow-wrap: anywhere; }
   .table-owner.unassigned { color: var(--muted); font-weight: 600; }
-  .table-due { display: block; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .table-due { display: block; font-variant-numeric: tabular-nums; line-height: 20px; white-space: nowrap; }
   .table-due .table-pill { margin-bottom: 4px; }
-  .table-trend { font-size: 12.5px; letter-spacing: -0.01em; font-weight: 800; white-space: nowrap; }
+  /* Grouping by project owner/project: group headers carry workload
+     counts. Owner/due cells are static project values — no inline
+     per-issue editing. */
+  .table-group-row td { background: #EEF4FB; padding-top: var(--space-3); padding-bottom: var(--space-3); }
+  .data-table tbody tr.table-group-row { cursor: default; }
+  .data-table tbody tr.table-group-row:hover { background: transparent; }
+  .table-group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--space-3); }
+  .table-group-name { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; line-height: 20px; font-weight: 800; color: var(--navy); }
+  .table-group-meta { color: var(--muted); font-size: 12.5px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .table-group-meta .overdue-count { color: #B91C1C; font-weight: 800; }
+  .table-group-toggle-row { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
+  .table-group-label { color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+  .table-group-toggle { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #EEF2F7; border: 1px solid var(--border); border-radius: var(--radius-segment); padding: 4px; }
+  .table-group-toggle button { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--radius-control); background: transparent; font: inherit; font-size: 13px; font-weight: 700; color: #475569; cursor: pointer; white-space: nowrap; }
+  .table-group-toggle button.on { background: var(--navy); color: #FFFFFF; }
+  .table-group-toggle button:focus-visible { outline: 3px solid var(--teal); outline-offset: 1px; }
+  .table-owner { gap: 4px; }
+  .table-owner .owner-initial { width: 18px; height: 18px; font-size: 11px; }
+  .table-owner-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .table-due-line { display: inline-flex; align-items: center; gap: 5px; line-height: 20px; white-space: nowrap; }
+  .table-trend { font-size: 12.5px; line-height: 20px; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; font-weight: 800; white-space: nowrap; }
   .table-trend.improving { color: #059669; } .table-trend.worse { color: #DC2626; } .table-trend.same { color: #64748B; }
   .table-empty { padding: var(--space-5) var(--space-4); color: var(--muted); font-size: 14px; line-height: 1.5; }
   .col-phone-only { display: none; }
-  .issues-table .col-issue { width: 24%; } .issues-table .col-desktop:nth-child(2) { width: 16%; }
-  .issues-table th:nth-child(3) { width: 9%; } .issues-table th:nth-child(4) { width: 9%; }
-  .issues-table .col-owner { width: 12%; } .issues-table .col-due { width: 13%; }
-  .issues-table th:nth-child(7) { width: 17%; }
-  .reviews-table .col-project { width: 19%; } .reviews-table th:nth-child(2) { width: 8%; }
-  .reviews-table .col-status { width: 15%; } .reviews-table th:nth-child(4),
-  .reviews-table th:nth-child(5), .reviews-table th:nth-child(6) { width: 5.5%; }
-  .reviews-table th:nth-child(7) { width: 14%; } .reviews-table th:nth-child(8) { width: 11%; }
-  .reviews-table th:nth-child(9) { width: 8.5%; } .reviews-table th:nth-child(10) { width: 8%; }
+  /* Explicit colgroup widths: group/editor rows span all columns, and
+     without a colgroup fixed layout lets those colspan rows squeeze
+     the Issue column on phone. */
+  .issues-table col.c-issue { width: 25%; } .issues-table col.c-project { width: 16%; }
+  .issues-table col.c-score { width: 9%; } .issues-table col.c-priority { width: 9%; }
+  .issues-table col.c-owner { width: 13%; } .issues-table col.c-due { width: 12%; }
+  .issues-table col.c-status { width: 16%; }
+  /* Cell widths too: on phone the desktop cells are display:none, which
+     shifts visible cells into the zero-width columns unless the cells
+     themselves carry the width. */
+  .issues-table th.col-issue { width: 25%; } .issues-table th.c-project { width: 16%; }
+  .issues-table th.c-score { width: 9%; } .issues-table th.c-priority { width: 9%; }
+  .issues-table th.col-owner { width: 13%; } .issues-table th.col-due { width: 12%; }
+  .issues-table th.c-status { width: 16%; }
+  .reviews-table .col-project { width: 17%; } .reviews-table th:nth-child(2) { width: 6%; }
+  .reviews-table .col-status { width: 12%; } .reviews-table th:nth-child(4),
+  .reviews-table th:nth-child(5), .reviews-table th:nth-child(6) { width: 5.8%; }
+  .reviews-table th:nth-child(7) { width: 9%; } .reviews-table th:nth-child(8) { width: 8%; }
+  .reviews-table th:nth-child(9) { width: 8%; } .reviews-table th:nth-child(10) { width: 7.6%; }
+  .reviews-table th:nth-child(11) { width: 7%; } .reviews-table th:nth-child(12) { width: 8%; }
+  .phone-owner-due { display: none; }
   @media (max-width: 640px) {
     /* Phone filters stay fully visible: Issues Open/Overdue share a
        row with Owner full-width below; Reviews status chips wrap.
        No horizontal scrolling or squeezed controls. */
     .table-toolbar { padding: var(--space-3); }
+    .table-controls-row { display: block; }
+    .table-filter-label { flex-basis: 100%; }
+    .table-group-toggle-row { margin: var(--space-3) 0 0; }
+    .data-table th:first-child, .data-table td:first-child { padding-left: var(--space-3); }
+    .data-table th:last-child, .data-table td:last-child { padding-right: var(--space-3); }
     .table-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .table-filter-label { grid-column: 1 / -1; }
     .table-filters .table-chip, .table-filters .table-owner-select { width: 100%; min-width: 0; padding-left: var(--space-2); }
@@ -832,18 +880,31 @@
     .table-filters .table-owner-select { grid-column: 1 / -1; }
     .reviews-filters { display: flex; }
     .reviews-filters .table-chip { width: auto; flex: 1 1 auto; }
+    .table-group-toggle { flex: 1; min-width: 0; }
+    .table-group-toggle button { padding: 0 6px; }
     .col-desktop { display: none; }
     .col-phone-only { display: table-cell; }
     .data-table th, .data-table td { padding: var(--space-3) var(--space-2); }
-    .data-table th:first-child, .data-table td:first-child { padding-left: var(--space-4); }
-    .data-table th:last-child, .data-table td:last-child { padding-right: var(--space-4); }
-    .issues-table .col-issue { width: auto; }
-    .issues-table .col-owner { width: 98px; }
-    .issues-table .col-due { width: 82px; }
+    .issues-table col.c-project, .issues-table col.c-score,
+    .issues-table col.c-priority, .issues-table col.c-status { width: 0; }
+    .issues-table col.c-owner { width: 94px; }
+    .issues-table col.c-due { width: 82px; }
+    .issues-table col.c-issue { width: calc(100% - 176px); }
+    .issues-table th.col-issue, .issues-table td.col-issue { width: calc(100% - 176px); }
+    .issues-table th.col-owner, .issues-table td.col-owner { width: 94px; }
+    .issues-table th.col-due, .issues-table td.col-due { width: 82px; }
+    .issues-table th.col-owner, .issues-table td.col-owner,
+    .issues-table th.col-due, .issues-table td.col-due { padding-left: 4px; padding-right: 4px; }
+    .issues-table td.col-issue { padding-right: 4px; }
+    /* Collapse (not display:none) desktop cells so visible cells keep
+       their column mapping beside colspan group/editor rows. */
+    .issues-table th.col-desktop, .issues-table td.col-desktop {
+      display: table-cell; visibility: collapse; width: 0;
+      padding: 0; border: 0; overflow: hidden; }
     .reviews-table .col-project { width: auto; }
     .reviews-table th, .reviews-table td { padding-left: 6px; padding-right: 6px; }
-    .reviews-table th:first-child, .reviews-table td:first-child { padding-left: 10px; }
-    .reviews-table th:last-child, .reviews-table td:last-child { padding-right: 10px; }
+    .reviews-table th:first-child, .reviews-table td:first-child { padding-left: var(--space-3); }
+    .reviews-table th:last-child, .reviews-table td:last-child { padding-right: var(--space-3); }
     /* Phone Reviews: stacked rows, no squeezed columns. Project
        full width, then status pill, then counts on its own line —
        pill + counts side by side overflowed the right edge at real
@@ -852,12 +913,13 @@
     .reviews-table thead { display: none; }
     .reviews-table, .reviews-table tbody, .reviews-table tr,
     .reviews-table td.col-project, .reviews-table td.col-status { display: block; width: auto; }
-    .reviews-table tbody tr { padding: var(--space-3) 10px; border-bottom: 1px solid #EEF2F7; }
+    .reviews-table tbody tr { padding: var(--space-3); border-bottom: 1px solid #EEF2F7; }
     .reviews-table td.col-project { padding: 0; border-bottom: 0; }
     .reviews-table td.col-status { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; padding: var(--space-2) 0 0; border-bottom: 0; }
     .reviews-table .table-pill { padding: 4px 8px; max-width: 100%; white-space: normal; text-align: center; }
     .data-table.reviews-table .table-title { font-size: 15px; }
-    .phone-counts { display: block; max-width: 100%; white-space: normal; overflow-wrap: normal; word-break: normal; font-size: 13px; line-height: 1.4; color: var(--muted); }
+    .phone-owner-due { display: block; max-width: 100%; white-space: normal; overflow-wrap: normal; font-size: 13px; line-height: 20px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .phone-counts { display: block; max-width: 100%; white-space: normal; overflow-wrap: normal; word-break: normal; font-size: 13px; line-height: 20px; color: var(--muted); font-variant-numeric: tabular-nums; }
     .data-table .table-title { font-size: 14px; }
     .data-table th.col-desktop, .data-table td.col-desktop { width: 0; }
     .issues-table .col-issue, .reviews-table .col-project { width: auto; }
@@ -933,6 +995,12 @@
       <label class="field-label-main" for="project-name">Project / Flow</label>
       <input type="text" id="project-name" list="project-names" placeholder="e.g. Transit disruption" oninput="updateStartBar(); saveDraftSoon();">
         <datalist id="project-names"></datalist>
+      <div class="owner-due-fields">
+        <div><label class="field-label" for="project-owner">Project owner <span class="muted">(optional)</span></label>
+        <input type="text" id="project-owner" list="project-owners" placeholder="Owner" maxlength="60" autocomplete="off" oninput="saveDraftSoon(); refreshAgendaSoon()"><datalist id="project-owners"></datalist></div>
+        <div><label class="field-label" for="project-due">Project due date <span class="muted">(optional)</span></label>
+        <input type="date" id="project-due" onchange="saveDraftSoon(); refreshAgendaSoon()"></div>
+      </div>
       <label class="field-label-main" for="project-notes">Notes</label>
       <textarea class="writing-area notes-area" id="project-notes" rows="4" placeholder="What is being reviewed?" oninput="saveDraftSoon()"></textarea>
       <details class="optional-group" id="optional-details">
@@ -1276,11 +1344,9 @@ function captureScoreFields() {
     const comment = document.getElementById("comment-" + item.key);
     if (!comment) return;
     scoreFields[item.key] = {
-      ...(scoreFields[item.key]?.priorScore ? { priorScore: scoreFields[item.key].priorScore, priorComment: scoreFields[item.key].priorComment || "", priorFix: scoreFields[item.key].priorFix || "", priorOwner: scoreFields[item.key].priorOwner || "", priorDueDate: scoreFields[item.key].priorDueDate || "" } : {}),
+      ...(scoreFields[item.key]?.priorScore ? { priorScore: scoreFields[item.key].priorScore, priorComment: scoreFields[item.key].priorComment || "", priorFix: scoreFields[item.key].priorFix || "" } : {}),
       comment: comment.value || "",
       fix: document.getElementById("fix-" + item.key)?.value || "",
-      owner: document.getElementById("owner-" + item.key)?.value.trim() || "",
-      dueDate: validDueDate(document.getElementById("due-" + item.key)?.value),
       research: document.getElementById("research-" + item.key)?.value || ""
     };
   });
@@ -1386,30 +1452,67 @@ function todayISO() {
   const d = new Date();
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
-function isIssueOverdue(r) {
-  return ["action", "decision"].includes(resultBucket(r)) && !!validDueDate(r.dueDate) && r.dueDate < todayISO();
+function hasOpenIssue(e) {
+  return (e?.results || []).some(r => ["action", "decision"].includes(resultBucket(r)));
 }
-function ownerDueText(r) {
+function isProjectOverdue(e) {
+  return !!e && !!validDueDate(e.dueDate) && e.dueDate < todayISO() &&
+    (!Array.isArray(e.results) || hasOpenIssue(e));
+}
+function isIssueOverdue(r, e) {
+  return ["action", "decision"].includes(resultBucket(r)) && isProjectOverdue(e);
+}
+// Legacy migration: owner/due used to sit on every criterion. Collapse
+// them to one project pair — most common owner (ties: first seen),
+// earliest due date. Accepts result/agenda/field-shaped items.
+function legacyOwnerDue(items) {
+  const counts = new Map(); let dueDate = "";
+  (Array.isArray(items) ? items : []).forEach(item => {
+    if (!item || typeof item !== "object") return;
+    [item.owner, item.priorOwner].forEach(raw => {
+      const owner = String(raw || "").trim();
+      if (!owner) return;
+      const key = owner.toLowerCase();
+      const entry = counts.get(key) || { owner, count: 0 };
+      entry.count++; counts.set(key, entry);
+    });
+    [item.dueDate, item.priorDueDate].forEach(raw => {
+      const due = validDueDate(raw);
+      if (due && (!dueDate || due < dueDate)) dueDate = due;
+    });
+  });
+  let owner = "", best = 0;
+  counts.forEach(entry => { if (entry.count > best) { best = entry.count; owner = entry.owner; } });
+  return { owner, dueDate };
+}
+function projectOwnerDue(e) {
+  const legacy = legacyOwnerDue([...(e?.results || []), ...(e?.agenda || [])]);
+  return {
+    owner: String(e?.owner || e?.projectOwner || "").trim().slice(0, 60) || legacy.owner,
+    dueDate: validDueDate(e?.dueDate || e?.projectDueDate) || legacy.dueDate
+  };
+}
+function ownerDueText(e) {
+  const { owner, dueDate } = projectOwnerDue(e || {});
   const parts = [];
-  if (String(r.owner || "").trim()) parts.push("Owner " + String(r.owner).trim());
-  if (validDueDate(r.dueDate)) parts.push((isIssueOverdue(r) ? "Overdue · due " : "Due ") + formatCalendarDate(r.dueDate));
+  if (owner) parts.push("Project owner " + owner);
+  if (dueDate) parts.push((isProjectOverdue({ ...e, dueDate }) ? "Overdue · project due " : "Project due ") + formatCalendarDate(dueDate));
   return parts.join(" · ");
 }
-function ownerDueHTML(r) {
-  const owner = String(r.owner || "").trim();
-  const due = validDueDate(r.dueDate);
-  if (!owner && !due) return "";
-  const overdue = isIssueOverdue(r);
-  return `<div class="issue-meta-chips">${owner ? `<span class="owner-chip"><span class="owner-initial" aria-hidden="true">${escapeHTML(owner.slice(0, 1).toUpperCase())}</span>${escapeHTML(owner)}</span>` : ""}${due ? `<span class="due-chip${overdue ? " overdue" : ""}">${overdue ? "Overdue" : "◷ Due"} ${escapeHTML(formatCalendarDate(due))}</span>` : ""}</div>`;
+function ownerDueHTML(e) {
+  const { owner, dueDate } = projectOwnerDue(e || {});
+  if (!owner && !dueDate) return "";
+  const overdue = isProjectOverdue({ ...e, dueDate });
+  return `<div class="issue-meta-chips project-owner-due">${owner ? `<span class="owner-chip"><span class="owner-initial" aria-hidden="true">${escapeHTML(owner.slice(0, 1).toUpperCase())}</span>${escapeHTML(owner)}</span>` : ""}${dueDate ? `<span class="due-chip${overdue ? " overdue" : ""}">${overdue ? "Overdue" : "◷ Due"} ${escapeHTML(formatCalendarDate(dueDate))}</span>` : ""}</div>`;
 }
 function normalizeResult(r) {
   if (!r || typeof r !== "object") return null;
   const score = ["pass", "fail", "mixed", "unscored"].includes(r.score) ? r.score : "unscored";
-  return { ...r, id: String(r.id || ""), title: String(r.title || "Untitled criterion"), desc: String(r.desc || ""),
+  const { owner, dueDate, ...rest } = r;
+  return { ...rest, id: String(r.id || ""), title: String(r.title || "Untitled criterion"), desc: String(r.desc || ""),
     cat: String(r.cat || r.category || "Custom"), score,
     priority: ["high", "med", "low"].includes(r.priority) ? r.priority : "med",
     comment: String(r.comment || ""), researchNote: String(r.researchNote || ""), recommendedFix: String(r.recommendedFix || ""),
-    owner: String(r.owner || "").trim(), dueDate: validDueDate(r.dueDate),
     criterionId: String(r.criterionId || ""), stepId: String(r.stepId || ""), stepName: displayJourneyStepName(r) };
 }
 function normalizeAnnotation(a) {
@@ -1424,7 +1527,9 @@ function normalizeAnnotation(a) {
 function normalizeEvaluation(e) {
   if (!e || typeof e !== "object" || !Array.isArray(e.results)) return null;
   const arr = v => Array.isArray(v) ? v : [];
+  const migrated = projectOwnerDue(e);
   const out = { ...e, project: String(e.project || "Untitled"), notes: String(e.notes || ""),
+    owner: migrated.owner, dueDate: migrated.dueDate,
     recommendation: String(e.recommendation || ""), nextReview: String(e.nextReview || ""),
     reviewer: String(e.reviewer || ""), designVersion: String(e.designVersion || ""),
     reReviewOfId: String(e.reReviewOfId || ""), reReviewOfDate: String(e.reReviewOfDate || ""),
@@ -1442,8 +1547,12 @@ function normalizeEvaluation(e) {
       // Optional event-trigger placement: where the trigger sits when the
       // user interaction starts and when it completes on this step.
       eventStart: String(x.eventStart || ""), eventComplete: String(x.eventComplete || "") })),
-    agenda: arr(e.agenda).map(item => item && typeof item === "object"
-      ? { ...item, stepName: displayJourneyStepName(item) } : item) };
+    agenda: arr(e.agenda).map(item => {
+      if (!item || typeof item !== "object") return item;
+      const { owner, dueDate, ...rest } = item;
+      return { ...rest, stepName: displayJourneyStepName(item) };
+    }) };
+  delete out.projectOwner; delete out.projectDueDate;
   if (!out.id || typeof out.id !== "string") out.id = "eval-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
   return out;
 }
@@ -1533,7 +1642,7 @@ function storedDraft() {
   try { return JSON.parse(localStorage.getItem("evalLoopDraft") || "null"); } catch (e) { return null; }
 }
 function draftHasContent(d) {
-  return !!(d && typeof d === "object" && (d.project || d.notes || d.recommendation || d.nextReview || d.reviewer || d.designVersion ||
+  return !!(d && typeof d === "object" && (d.project || d.owner || d.projectOwner || d.dueDate || d.projectDueDate || d.notes || d.recommendation || d.nextReview || d.reviewer || d.designVersion ||
     (d.selected || []).length || (d.screenshots || []).length || d.evalType === "journey" || d.reReviewOf ||
     (d.proposed || []).length || (d.supportingDocs || []).length));
 }
@@ -1715,7 +1824,8 @@ function collectDraft() {
   captureScoreFields();
   const fields = { ...scoreFields };
   return {
-    project: val("project-name"), notes: val("project-notes"), recommendation: val("recommendation"),
+    project: val("project-name"), owner: val("project-owner").trim().slice(0, 60),
+    dueDate: validDueDate(val("project-due")), notes: val("project-notes"), recommendation: val("recommendation"),
     reviewer: val("reviewer"), designVersion: val("design-version"),
     nextReview: val("next-review"), selected, currentScores, fields, supportingDocs,
     screenshots: currentScreenshots, proposed: proposedScreenshots, currentNames, proposedNames, annotations,
@@ -1752,13 +1862,20 @@ function restoreDraft() {
   const d = storedDraft();
   if (!draftHasContent(d)) return false;
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ""; };
-  set("project-name", d.project); set("project-notes", d.notes);
+  const legacyDraft = legacyOwnerDue(Object.values(d.fields || {}));
+  set("project-name", d.project);
+  set("project-owner", String(d.owner || d.projectOwner || "").trim() || legacyDraft.owner);
+  set("project-due", validDueDate(d.dueDate || d.projectDueDate) || legacyDraft.dueDate);
+  set("project-notes", d.notes);
   set("recommendation", d.recommendation); set("next-review", d.nextReview); set("reviewer", d.reviewer); set("design-version", d.designVersion);
   selected = d.selected || []; currentScores = d.currentScores || {};
   evalType = d.evalType === "journey" ? "journey" : "screen";
   journeySteps = Array.isArray(d.journeySteps) ? d.journeySteps : [];
   activeJourneyStepId = d.activeJourneyStepId || "";
-  scoreFields = d.fields || {};
+  scoreFields = Object.fromEntries(Object.entries(d.fields || {}).map(([id, f]) => {
+    const { owner, dueDate, priorOwner, priorDueDate, ...rest } = f || {};
+    return [id, rest];
+  }));
   reReviewOf = d.reReviewOf && d.reReviewOf.id ? d.reReviewOf : null;
   supportingDocs = d.supportingDocs || [];
   currentScreenshots = d.screenshots || []; proposedScreenshots = d.proposed || []; currentNames = d.currentNames || []; proposedNames = d.proposedNames || []; annotations = JSON.parse(JSON.stringify(d.annotations || []));
@@ -1769,7 +1886,7 @@ function restoreDraft() {
   if (d.scoringStarted && selected.length) {
     startScoring(true);
     Object.entries(d.fields || {}).forEach(([id, f]) => {
-      set("comment-" + id, f.comment); set("fix-" + id, f.fix); set("owner-" + id, f.owner); set("due-" + id, f.dueDate); set("research-" + id, f.research);
+      set("comment-" + id, f.comment); set("fix-" + id, f.fix); set("research-" + id, f.research);
       if (f.research) { const r = document.getElementById("research-wrap-" + id); if (r) r.classList.remove("hidden"); }
     });
     restoreScoreButtons();
@@ -1794,6 +1911,9 @@ function updateStartBar() {
   const dl = document.getElementById("project-names");
   if (dl) dl.innerHTML = [...new Set(evaluations.map(e => e.project).filter(Boolean))]
     .map(n => `<option value="${escapeHTML(n)}">`).join("");
+  const owners = document.getElementById("project-owners");
+  if (owners) owners.innerHTML = [...new Set(evaluations.map(e => projectOwnerDue(e).owner).filter(Boolean))]
+    .map(n => `<option value="${escapeHTML(n)}">`).join("");
 }
 function clearForm() {
   reReviewOf = null;
@@ -1811,6 +1931,7 @@ function clearForm() {
   window._editingId = undefined;
   window._pendingEval = null;
   document.getElementById("project-name").value = "";
+  document.getElementById("project-owner").value = ""; document.getElementById("project-due").value = "";
   document.getElementById("project-notes").value = "";
   document.getElementById("recommendation").value = "";
   document.getElementById("next-review").value = ""; document.getElementById("reviewer").value = ""; document.getElementById("design-version").value = "";
@@ -2962,7 +3083,7 @@ function startScoring(restoring = false) {
       ${items.map(item => { const c = item.criterion; const key = item.key; return `
         <div class="eval-row" data-id="${escapeHTML(key)}" data-criterion-id="${escapeHTML(c.id)}" data-step-id="${escapeHTML(item.stepId)}">
           <b>${escapeHTML(c.title)}</b>
-          ${["fail", "mixed"].includes(scoreFields[key]?.priorScore) ? `<div class="prior-issue ${scoreFields[key].priorScore}"><div class="prior-issue-head">Prior ${scoreFields[key].priorScore === "fail" ? "Fail" : "Mixed"} <span>· verify fixed — Pass closes it</span></div>${scoreFields[key].priorComment ? `<div class="prior-issue-text">“${escapeHTML(scoreFields[key].priorComment)}”</div>` : ""}${scoreFields[key].priorFix ? `<div class="prior-issue-fix">Fix: ${escapeHTML(scoreFields[key].priorFix)}</div>` : ""}${ownerDueHTML({ score: scoreFields[key].priorScore, comment: scoreFields[key].priorComment, recommendedFix: scoreFields[key].priorFix, owner: scoreFields[key].priorOwner, dueDate: scoreFields[key].priorDueDate })}</div>` : ""}
+          ${["fail", "mixed"].includes(scoreFields[key]?.priorScore) ? `<div class="prior-issue ${scoreFields[key].priorScore}"><div class="prior-issue-head">Prior ${scoreFields[key].priorScore === "fail" ? "Fail" : "Mixed"} <span>· verify fixed — Pass closes it</span></div>${scoreFields[key].priorComment ? `<div class="prior-issue-text">“${escapeHTML(scoreFields[key].priorComment)}”</div>` : ""}${scoreFields[key].priorFix ? `<div class="prior-issue-fix">Fix: ${escapeHTML(scoreFields[key].priorFix)}</div>` : ""}</div>` : ""}
           <div class="muted">${descHTML(c.desc || "")}</div>${GUIDES[c.id] ? `<div class="muted" style="font-size:12px; margin-top:4px;">${escapeHTML(GUIDES[c.id])}</div>` : ""}
           <div class="score-btns">
             <button class="pass" onclick="setScore(this.closest('.eval-row').dataset.id,'pass', this)">Pass</button>
@@ -2987,14 +3108,6 @@ function startScoring(restoring = false) {
           <div id="fix-wrap-${escapeHTML(key)}" class="hidden">
             <label class="field-label" for="fix-${escapeHTML(key)}">Recommended fix</label>
             <textarea class="writing-area" placeholder="${scoreFields[key]?.priorFix ? "Update if changed" : "What should change?"}" rows="4" id="fix-${escapeHTML(key)}" oninput="saveDraftSoon(); refreshAgendaSoon(); updateMixedChips(this.closest('.eval-row').dataset.id)"></textarea>
-          </div>
-          <div id="owner-wrap-${escapeHTML(key)}" class="${["fail", "mixed"].includes(currentScores[key]?.score || scoreFields[key]?.priorScore) ? "" : "hidden"}">
-            <div class="owner-due-fields">
-              <div><label class="field-label" for="owner-${escapeHTML(key)}">Owner <span class="muted">(optional)</span></label>
-              <input type="text" id="owner-${escapeHTML(key)}" placeholder="Owner" autocomplete="off" oninput="saveDraftSoon(); refreshAgendaSoon()"></div>
-              <div><label class="field-label" for="due-${escapeHTML(key)}">Due date <span class="muted">(optional)</span></label>
-              <input type="date" id="due-${escapeHTML(key)}" onchange="saveDraftSoon(); refreshAgendaSoon()"></div>
-            </div>
           </div>
           <div class="research-actions">
             <button type="button" class="research-toggle" onclick="document.getElementById('research-wrap-${escapeHTML(key)}').classList.toggle('hidden')">+ Research note</button>
@@ -3033,7 +3146,7 @@ function startScoring(restoring = false) {
   centreJourneyStrip(area);
   Object.entries(scoreFields).forEach(([id, f]) => {
     const setF = (fid, v) => { const el = document.getElementById(fid); if (el && v) el.value = v; };
-    setF("comment-" + id, f.comment); setF("fix-" + id, f.fix); setF("owner-" + id, f.owner); setF("due-" + id, f.dueDate); setF("research-" + id, f.research);
+    setF("comment-" + id, f.comment); setF("fix-" + id, f.fix); setF("research-" + id, f.research);
     if (f.fix) { const w = document.getElementById("fix-wrap-" + id); if (w) w.classList.remove("hidden"); }
     if (f.research) { const r = document.getElementById("research-wrap-" + id); if (r) r.classList.remove("hidden"); }
   });
@@ -3042,7 +3155,7 @@ function startScoring(restoring = false) {
   if (window._draftFields) {
     Object.entries(window._draftFields).forEach(([id, f]) => {
       const setF = (fid, v) => { const el = document.getElementById(fid); if (el && v) el.value = v; };
-      setF("comment-" + id, f.comment); setF("fix-" + id, f.fix); setF("owner-" + id, f.owner); setF("due-" + id, f.dueDate); setF("research-" + id, f.research);
+      setF("comment-" + id, f.comment); setF("fix-" + id, f.fix); setF("research-" + id, f.research);
       if (f.research) { const r = document.getElementById("research-wrap-" + id); if (r) r.classList.remove("hidden"); }
     });
     restoreScoreButtons();
@@ -3080,8 +3193,6 @@ function restoreScoreButtons() {
     if (btn) btn.classList.add("selected");
     const fixWrap = document.getElementById("fix-wrap-" + key);
     if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass");
-    const ownerWrap = document.getElementById("owner-wrap-" + key);
-    if (ownerWrap) ownerWrap.classList.toggle("hidden", score === "pass");
     updateMixedChips(key); updateCommentField(key);
     autoGrowTextarea(document.getElementById("comment-" + key));
     autoGrowTextarea(document.getElementById("fix-" + key));
@@ -3140,8 +3251,6 @@ function setScore(id, score, btn) {
   btn.classList.add("selected", score);
   const fixWrap = document.getElementById("fix-wrap-" + id);
   if (fixWrap) fixWrap.classList.toggle("hidden", score === "pass");
-  const ownerWrap = document.getElementById("owner-wrap-" + id);
-  if (ownerWrap) ownerWrap.classList.toggle("hidden", score === "pass");
   if (score === "pass" && scoreFields[id]?.priorScore) {
     const commentEl = document.getElementById("comment-" + id);
     if (commentEl && commentEl.value === (scoreFields[id].priorComment || "")) commentEl.value = "";
@@ -3195,9 +3304,7 @@ function generateAgenda(scroll = true) {
       priority: currentScores[item.key]?.priority || "med",
       comment: ["fail", "mixed"].includes(currentScores[item.key]?.score) ? (f.comment || f.priorComment || "") : (f.comment || ""),
       researchNote: f.research || "",
-      recommendedFix: ["fail", "mixed"].includes(currentScores[item.key]?.score) ? (f.fix || f.priorFix || "") : (f.fix || ""),
-      owner: ["fail", "mixed"].includes(currentScores[item.key]?.score) ? (f.owner || f.priorOwner || "") : "",
-      dueDate: ["fail", "mixed"].includes(currentScores[item.key]?.score) ? validDueDate(f.dueDate || f.priorDueDate) : ""
+      recommendedFix: ["fail", "mixed"].includes(currentScores[item.key]?.score) ? (f.fix || f.priorFix || "") : (f.fix || "")
     };
   });
   const unscored = results.filter(r => resultBucket(r) === "unscored");
@@ -3212,6 +3319,7 @@ function generateAgenda(scroll = true) {
   const suggestions = generateSimpleSuggestions().filter(t => t !== "No screenshots uploaded.");
   area.innerHTML = `
     <h3>Critique Agenda — ${escapeHTML(document.getElementById("project-name").value.trim() || "Untitled")}</h3>
+    ${ownerDueHTML({ owner: document.getElementById("project-owner")?.value, dueDate: document.getElementById("project-due")?.value, results })}
     ${currentScreenshots.length ? `<div class="agenda-shots-label">Current design</div><div class="agenda-shots">
       ${currentScreenshots.map((src, i) => `<figure onclick="openLightbox('current', ${i})"><img src="${escapeHTML(src)}" alt="${escapeHTML(currentNames[i] || "Current design")}">${currentNames[i] ? `<figcaption>${escapeHTML(currentNames[i])}</figcaption>` : ""}</figure>`).join("")}
     </div>` : ""}
@@ -3230,7 +3338,6 @@ function generateAgenda(scroll = true) {
         </div>
         ${item.comment ? `<div class="agenda-fixbox"><div class="agenda-fixbox-label">Problem</div>${escapeHTML(item.comment)}</div>` : ""}
         ${item.recommendedFix ? `<div class="agenda-fixbox"><div class="agenda-fixbox-label">Recommended fix</div>${escapeHTML(item.recommendedFix)}</div>` : ""}
-        ${ownerDueHTML(item)}
       </div>
     `).join("") : (() => {
       const unfinished = unscored.length || missingFix.length;
@@ -3282,13 +3389,15 @@ function generateAgenda(scroll = true) {
     evalType,
     journeySteps: isJourney() ? JSON.parse(JSON.stringify(ensureJourneySteps())) : [],
     project,
+    owner: document.getElementById("project-owner")?.value.trim().slice(0, 60) || "",
+    dueDate: validDueDate(document.getElementById("project-due")?.value),
     reviewer: document.getElementById("reviewer")?.value.trim() || "",
     designVersion: document.getElementById("design-version")?.value.trim() || "",
     notes,
     recommendation,
     nextReview,
     results, 
-    agenda: agenda.map(item => ({ title: item.title, score: item.score, priority: item.priority, comment: item.comment, owner: item.owner || "", dueDate: item.dueDate || "", stepId: item.stepId || "", stepName: item.stepName || "" })),
+    agenda: agenda.map(item => ({ title: item.title, score: item.score, priority: item.priority, comment: item.comment, stepId: item.stepId || "", stepName: item.stepName || "" })),
     date: new Date().toISOString(), 
     screenshots: currentScreenshots.length ? currentScreenshots.slice() : null,
     proposed: proposedScreenshots.length ? proposedScreenshots.slice() : null,
@@ -3371,6 +3480,7 @@ async function saveEvaluationInternal(options = {}) {
   renderDocsList();
   renderProposedPreviews();
   document.getElementById("project-name").value = "";
+  document.getElementById("project-owner").value = ""; document.getElementById("project-due").value = "";
   document.getElementById("project-notes").value = "";
   document.getElementById("recommendation").value = "";
   document.getElementById("next-review").value = ""; document.getElementById("reviewer").value = ""; document.getElementById("design-version").value = "";
@@ -3411,7 +3521,7 @@ function deleteEvaluation(idx) {
 function duplicateEvaluation(idx) {
   const copy = JSON.parse(JSON.stringify(evaluations[idx]));
   copy.date = new Date().toISOString();
-  copy.annotations = []; copy.results = (copy.results || []).map(r => ({ ...r, score: "", comment: "", researchNote: "", recommendedFix: "", owner: "", dueDate: "" }));
+  copy.annotations = []; copy.results = (copy.results || []).map(r => { const { owner, dueDate, ...rest } = r; return { ...rest, score: "", comment: "", researchNote: "", recommendedFix: "" }; });
   copy.agenda = []; copy.reReviewOfId = ""; copy.reReviewOfDate = ""; delete copy.id; ensureEvaluationId(copy);
   evaluations.unshift(copy);
   persistEvaluations();
@@ -3426,6 +3536,8 @@ async function editEvaluation(idx) {
     if (!ok) return;
   }
   document.getElementById("project-name").value = (e.project && e.project !== "Untitled") ? e.project : "";
+  document.getElementById("project-owner").value = projectOwnerDue(e).owner;
+  document.getElementById("project-due").value = projectOwnerDue(e).dueDate;
   document.getElementById("project-notes").value = e.notes || "";
   document.getElementById("recommendation").value = e.recommendation || "";
   document.getElementById("next-review").value = e.nextReview || ""; document.getElementById("reviewer").value = e.reviewer || ""; document.getElementById("design-version").value = e.designVersion || "";
@@ -3453,7 +3565,7 @@ async function editEvaluation(idx) {
     const cid = r.criterionId || String(r.id || "").split("@")[0];
     const key = evalType === "journey" ? (r.stepId || "journey") + "::" + cid : r.id;
     currentScores[key] = { ...(r.score && r.score !== "unscored" ? { score: r.score } : {}), priority: r.priority || "med" };
-    scoreFields[key] = { comment: r.comment || "", fix: r.recommendedFix || "", owner: r.owner || "", dueDate: validDueDate(r.dueDate), research: r.researchNote || "" };
+    scoreFields[key] = { comment: r.comment || "", fix: r.recommendedFix || "", research: r.researchNote || "" };
   });
   ensureJourneySteps(); setEvalType(evalType);
   reReviewOf = e.reReviewOfId ? { id: e.reReviewOfId, date: e.reReviewOfDate || "", project: e.project || "" } : null;
@@ -3494,6 +3606,8 @@ async function startReReview(idx) {
   ensureEvaluationId(e);
   reReviewOf = { id: e.id, date: e.date || "", project: e.project || "" };
   document.getElementById("project-name").value = (e.project && e.project !== "Untitled") ? e.project : "";
+  document.getElementById("project-owner").value = projectOwnerDue(e).owner;
+  document.getElementById("project-due").value = projectOwnerDue(e).dueDate;
   document.getElementById("project-notes").value = e.notes || "";
   document.getElementById("recommendation").value = "";
   document.getElementById("next-review").value = "";
@@ -3524,8 +3638,8 @@ async function startReReview(idx) {
     const key = evalType === "journey" ? (r.stepId || "journey") + "::" + cid : (r.id || cid);
     currentScores[key] = { priority: r.priority || "med" };
     scoreFields[key] = ["fail", "mixed"].includes(r.score)
-      ? { priorScore: r.score, priorComment: r.comment || "", priorFix: r.recommendedFix || "", priorOwner: r.owner || "", priorDueDate: validDueDate(r.dueDate), comment: "", fix: "", owner: r.owner || "", dueDate: validDueDate(r.dueDate), research: "" }
-      : { comment: "", fix: "", owner: "", dueDate: "", research: "" };
+      ? { priorScore: r.score, priorComment: r.comment || "", priorFix: r.recommendedFix || "", comment: "", fix: "", research: "" }
+      : { comment: "", fix: "", research: "" };
   });
   ensureJourneySteps(); setEvalType(evalType);
   // Clear stale scoring DOM so captureScoreFields cannot resurrect old text.
@@ -3844,7 +3958,6 @@ function generateReport() {
       ${displayJourneyStepName(item) ? `<div class="journey-group-head">${escapeHTML(displayJourneyStepName(item))}</div>` : ""}
       <h3 class="issue-name">${criterionNameHTML(item)}</h3>
       ${rows}
-      ${ownerDueHTML(item)}
     </li>`;
   }
 
@@ -3876,7 +3989,7 @@ function generateReport() {
   const notes = String(e.notes || "").trim();
   const recommendation = String(e.recommendation || "").trim();
   const status = statusLabel(e);
-  const metaHTML = [stamp ? escapeHTML(stamp) : "", e.reviewer ? "Reviewer " + escapeHTML(e.reviewer) : "", e.designVersion ? linkifyText(e.designVersion) : ""].filter(Boolean).join(" · ");
+  const metaHTML = [stamp ? escapeHTML(stamp) : "", ownerDueText(e) ? escapeHTML(ownerDueText(e)) : "", e.reviewer ? "Reviewer " + escapeHTML(e.reviewer) : "", e.designVersion ? linkifyText(e.designVersion) : ""].filter(Boolean).join(" · ");
   const nextBody = priority.length ? "Pass only when the top issues are verified fixed." : "Re-check the same criteria to confirm it stays ready.";
   const docs = e.supportingDocs && e.supportingDocs.length ? e.supportingDocs : [];
   const isJourneyReport = e.evalType === "journey" && (e.journeySteps || []).length;
@@ -3924,7 +4037,7 @@ function generateReport() {
           const fix = String(item.recommendedFix || "").trim();
           return `<div class="present-finding-head">${pillHTML(item.score)}</div>
             <h3 class="present-title" style="font-size:24px;">${criterionNameHTML(item)}</h3>
-            <div class="present-rows"><p><strong>Problem</strong><br>${problem}</p>${fix ? `<p><strong>Fix</strong><br>${escapeHTML(item.recommendedFix)}</p>` : ""}${ownerDueText(item) ? `<p><strong>Owner / due</strong><br>${escapeHTML(ownerDueText(item))}</p>` : ""}</div>`;
+            <div class="present-rows"><p><strong>Problem</strong><br>${problem}</p>${fix ? `<p><strong>Fix</strong><br>${escapeHTML(item.recommendedFix)}</p>` : ""}</div>`;
         }).join("") : `<p class="present-recommendation">No issues on this step.</p>`}
       </section>`;
     }).join("") + (() => {
@@ -3938,7 +4051,7 @@ function generateReport() {
           const fix = String(item.recommendedFix || "").trim();
           return `<div class="present-finding-head">${pillHTML(item.score)}</div>
             <h3 class="present-title" style="font-size:24px;">${criterionNameHTML(item)}</h3>
-            <div class="present-rows"><p><strong>Problem</strong><br>${problem}</p>${fix ? `<p><strong>Fix</strong><br>${escapeHTML(item.recommendedFix)}</p>` : ""}${ownerDueText(item) ? `<p><strong>Owner / due</strong><br>${escapeHTML(ownerDueText(item))}</p>` : ""}</div>`;
+            <div class="present-rows"><p><strong>Problem</strong><br>${problem}</p>${fix ? `<p><strong>Fix</strong><br>${escapeHTML(item.recommendedFix)}</p>` : ""}</div>`;
         }).join("")}
       </section>`;
     })() : "";
@@ -3969,7 +4082,6 @@ function generateReport() {
         <div class="present-rows">
           <p><strong>Problem</strong><br>${problemLine}</p>
           ${fix ? `<p><strong>Fix</strong><br>${escapeHTML(item.recommendedFix)}</p>` : ""}
-          ${ownerDueText(item) ? `<p><strong>Owner / due</strong><br>${escapeHTML(ownerDueText(item))}</p>` : ""}
         </div>
       </section>`;
     }).join("")}`;
@@ -3986,8 +4098,7 @@ function generateReport() {
   const emailProject = e.project || "Untitled";
   const emailTop = priority.slice(0, 5).map((item, i) =>
     (i + 1) + ". " + item.title + " (" + item.score + ", " + (item.priority || "med") + " priority)" +
-    (String(item.recommendedFix || "").trim() ? "\n   Fix: " + String(item.recommendedFix).trim() : "") + (ownerDueText(item) ? "\n   " + ownerDueText(item) : "") +
-    (ownerDueText(item) ? "\n   " + ownerDueText(item) : "")
+    (String(item.recommendedFix || "").trim() ? "\n   Fix: " + String(item.recommendedFix).trim() : "")
   ).join("\n");
   const emailSubject = "UX design review — " + emailProject;
   const emailBody = [
@@ -3996,9 +4107,10 @@ function generateReport() {
     "Sharing the UX design review for " + emailProject + (stamp ? " (" + stamp + ")" : "") + ". The full report is attached as a PDF.",
     "",
     "Summary: " + fails.length + " fail · " + mixed.length + " mixed" + (accepted.length ? " (" + accepted.length + " accepted)" : "") + " · " + passes.length + " pass" +
-      (results.some(r => r.score === "unscored") ? " · " + results.filter(r => r.score === "unscored").length + " unscored (saved as incomplete)" : ""),
+      (results.some(r => r.score === "unscored") ? " · " + results.filter(r => r.score === "unscored").length + " unscored (saved as incomplete)" : "") +
+      (ownerDueText(e) ? "\n" + ownerDueText(e) : ""),
     priority.length ? "\nTop issues to fix:\n" + emailTop : "\nNo issues to fix — all criteria pass.",
-    reviewDate ? "\nNext review: " + reviewDate + ". Please update the design or add your comments before then, so we can re-check the same criteria." : "\nPlease add your comments or suggested owners for each issue, and let us know when a revised design is ready for re-review.",
+    reviewDate ? "\nNext review: " + reviewDate + ". Please update the design or add your comments before then, so we can re-check the same criteria." : "\nPlease add your comments and let us know when a revised design is ready for re-review.",
     "",
     "If anything is unclear, reply here and we will walk through it together — every voice matters in the review.",
     "",
@@ -4011,10 +4123,10 @@ function generateReport() {
     "Design Eval · " + emailProject,
     "Verdict: " + status,
     fails.length + " Fail · " + mixed.length + " Mixed · " + passes.length + " Pass",
-    stamp ? stamp + (e.reviewer ? " · Reviewer " + e.reviewer : "") + (e.designVersion ? " · " + e.designVersion : "") : "",
+    [stamp, ownerDueText(e), e.reviewer ? "Reviewer " + e.reviewer : "", e.designVersion || ""].filter(Boolean).join(" · "),
     "",
     copyTop.length ? "Top problems" : verdictText(fails.length, mixedAction.length, mixedDecision.length),
-    ...copyTop.map((item, i) => (i + 1) + ". " + item.title + (plainProblem(item) ? " — " + plainProblem(item) : resultBucket(item) === "decision" ? " — Needs reviewer decision." : "") + (String(item.recommendedFix || "").trim() ? "\n   Fix: " + String(item.recommendedFix).trim() : "") + (ownerDueText(item) ? "\n   " + ownerDueText(item) : "")),
+    ...copyTop.map((item, i) => (i + 1) + ". " + item.title + (plainProblem(item) ? " — " + plainProblem(item) : resultBucket(item) === "decision" ? " — Needs reviewer decision." : "") + (String(item.recommendedFix || "").trim() ? "\n   Fix: " + String(item.recommendedFix).trim() : "")),
     recommendation ? "\nRecommendation: " + recommendation : "",
     "",
     "Next review: " + (reviewDate || "not set"),
@@ -4025,9 +4137,9 @@ function generateReport() {
   const copyHTML = `<div style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#0B1F3A;max-width:640px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:18px;padding:20px;line-height:1.5;">
 <div style="font-size:12px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#0F766E;">Design Eval · ${escapeHTML(emailProject)}</div>
 <div style="font-size:30px;font-weight:800;line-height:1.1;margin:8px 0 4px;color:${status === "Ready" || status === "For consideration" ? "#047857" : status === "Action required" ? "#B91C1C" : status === "Need reviewer decision" ? "#92400E" : "#0B1F3A"};">${escapeHTML(status)}</div>
-${stamp || e.reviewer || e.designVersion ? `<div style="font-size:13px;color:#57606A;">${escapeHTML([stamp, e.reviewer ? "Reviewer " + e.reviewer : "", e.designVersion || ""].filter(Boolean).join(" · "))}</div>` : ""}
+${stamp || ownerDueText(e) || e.reviewer || e.designVersion ? `<div style="font-size:13px;color:#57606A;">${escapeHTML([stamp, ownerDueText(e), e.reviewer ? "Reviewer " + e.reviewer : "", e.designVersion || ""].filter(Boolean).join(" · "))}</div>` : ""}
 <table role="presentation" cellspacing="8" cellpadding="0" style="width:100%;border-collapse:separate;margin:12px -8px 4px;"><tr>${copyTile(fails.length, "Fail", "#B91C1C")}${copyTile(mixed.length, "Mixed", "#B45309")}${copyTile(passes.length, "Pass", "#047857")}</tr></table>
-${copyTop.length ? `<div style="font-size:17px;font-weight:800;margin:14px 0 2px;">Top problems</div>${copyTop.map(item => `<div style="border-top:1px solid #F1F5F9;padding:12px 0;">${item.score === "fail" ? copyPill("#DC2626", "#FFFFFF", "Fail") : copyPill("#F59E0B", "#451A03", "Mixed")} <span style="font-size:16px;font-weight:800;">${escapeHTML(item.title)}</span>${plainProblem(item) ? `<div style="font-size:14px;color:#57606A;margin-top:6px;">Problem: ${escapeHTML(plainProblem(item))}</div>` : resultBucket(item) === "decision" ? `<div style="font-size:14px;color:#57606A;margin-top:6px;">Problem: Needs reviewer decision.</div>` : ""}${String(item.recommendedFix || "").trim() ? `<div style="font-size:14px;color:#57606A;margin-top:3px;">Fix: ${escapeHTML(String(item.recommendedFix).trim())}</div>` : ""}${ownerDueText(item) ? `<div style="font-size:14px;color:#57606A;margin-top:3px;">${escapeHTML(ownerDueText(item))}</div>` : ""}</div>`).join("")}` : `<div style="font-size:14px;color:#57606A;margin-top:12px;">${escapeHTML(verdictText(fails.length, mixedAction.length, mixedDecision.length))}</div>`}
+${copyTop.length ? `<div style="font-size:17px;font-weight:800;margin:14px 0 2px;">Top problems</div>${copyTop.map(item => `<div style="border-top:1px solid #F1F5F9;padding:12px 0;">${item.score === "fail" ? copyPill("#DC2626", "#FFFFFF", "Fail") : copyPill("#F59E0B", "#451A03", "Mixed")} <span style="font-size:16px;font-weight:800;">${escapeHTML(item.title)}</span>${plainProblem(item) ? `<div style="font-size:14px;color:#57606A;margin-top:6px;">Problem: ${escapeHTML(plainProblem(item))}</div>` : resultBucket(item) === "decision" ? `<div style="font-size:14px;color:#57606A;margin-top:6px;">Problem: Needs reviewer decision.</div>` : ""}${String(item.recommendedFix || "").trim() ? `<div style="font-size:14px;color:#57606A;margin-top:3px;">Fix: ${escapeHTML(String(item.recommendedFix).trim())}</div>` : ""}</div>`).join("")}` : `<div style="font-size:14px;color:#57606A;margin-top:12px;">${escapeHTML(verdictText(fails.length, mixedAction.length, mixedDecision.length))}</div>`}
 ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px;">Recommendation</div><div style="font-size:14px;color:#57606A;">${escapeHTML(recommendation)}</div>` : ""}
 <div style="background:#0B1F3A;color:#FFFFFF;border-radius:18px;padding:16px;margin-top:14px;"><div style="font-size:16px;font-weight:800;">Next review · ${reviewDate ? escapeHTML(reviewDate) : "not set"}</div><div style="font-size:14px;color:#CBD5E1;margin-top:4px;">${escapeHTML(nextBody)}</div></div>
 </div>`;
@@ -4369,7 +4481,7 @@ ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px
       const fix = String(item.recommendedFix || "").trim();
       const problemLine = problem || (resultBucket(item) === "decision" ? "Needs reviewer decision." : "No problem recorded.");
       const groupHead = isJourneyReport && displayJourneyStepName(item) && (itemIndex === 0 || displayJourneyStepName(topItems[itemIndex - 1]) !== displayJourneyStepName(item)) ? stepLabel(item) : "";
-      return groupHead + `<div class="top-issue${linkedPinIds.has(String(item.id)) ? " has-pin" : ""}" data-criterion-id="${escapeHTML(item.id)}" data-issue-id="${item._issueId}" onclick="return pulseVerdictIssue(event,this)">${pillHTML(item.score)}<div class="top-issue-body"><a class="top-issue-link top-issue-title" href="#${item._issueId}">${escapeHTML(item.title)}</a><p>Problem: ${problemLine}</p>${fix ? `<p>Fix: ${escapeHTML(item.recommendedFix)}</p>` : ""}${ownerDueHTML(item)}</div></div>`;
+      return groupHead + `<div class="top-issue${linkedPinIds.has(String(item.id)) ? " has-pin" : ""}" data-criterion-id="${escapeHTML(item.id)}" data-issue-id="${item._issueId}" onclick="return pulseVerdictIssue(event,this)">${pillHTML(item.score)}<div class="top-issue-body"><a class="top-issue-link top-issue-title" href="#${item._issueId}">${escapeHTML(item.title)}</a><p>Problem: ${problemLine}</p>${fix ? `<p>Fix: ${escapeHTML(item.recommendedFix)}</p>` : ""}</div></div>`;
     }).join("")}` : `<p class="verdict-note">${escapeHTML(verdictText(fails.length, mixedAction.length, mixedDecision.length))}</p>`}
     ${recommendation ? `<h2>Recommendation</h2><p>${escapeHTML(recommendation)}</p>` : ""}
     <div class="next-card"><p class="next-title">Next review · ${reviewDate ? escapeHTML(reviewDate) : "not set"}</p><p>${nextBody}</p></div>
@@ -5199,7 +5311,7 @@ function loadExampleReviews() {
     { id: "error", title: "Error and empty states are helpful", cat: "Clarity & Trust", priority: "med" },
     { id: "handoff", title: "Handoff is clear", cat: "Service Design", priority: "med" }
   ];
-  const older = { id: "example-review-1", project: "Example · Service sign up", reviewer: "Example reviewer", designVersion: "Sign-up v2",
+  const older = { id: "example-review-1", project: "Example · Service sign up", owner: "Mei", dueDate: exampleDue(-1), reviewer: "Example reviewer", designVersion: "Sign-up v2",
     notes: "Sample data — delete anytime.", recommendation: "Show the fee before Continue and confirm what happens next.",
     nextReview: "", date: new Date(Date.now() - 7 * 86400000).toISOString(),
     screenshots: [shot], proposed: [], currentNames: ["Sign-up v2"], proposedNames: [], supportingDocs: [], agenda: [],
@@ -5210,9 +5322,8 @@ function loadExampleReviews() {
     results: base.map((c, i) => ({ ...c, desc: "", researchNote: "",
       score: ["fail", "fail", "mixed", "mixed"][i],
       comment: ["Primary action competes with secondary links.", "Fee only appears in small print.", "Accepted — error copy approved by Legal.", ""][i],
-      recommendedFix: ["Make Continue the only primary action.", "Show fee above Continue.", "", "Label it Continue to payment."][i],
-      owner: ["Mei", "Mei", "", "James"][i], dueDate: [exampleDue(-1), exampleDue(2), "", exampleDue(4)][i] })) };
-  const newer = { id: "example-review-2", project: "Example · Service sign up", reviewer: "Example reviewer", designVersion: "Sign-up v3",
+      recommendedFix: ["Make Continue the only primary action.", "Show fee above Continue.", "", "Label it Continue to payment."][i] })) };
+  const newer = { id: "example-review-2", project: "Example · Service sign up", owner: "Mei", dueDate: exampleDue(7), reviewer: "Example reviewer", designVersion: "Sign-up v3",
     notes: "Re-review after fixes. Sample data — delete anytime.", recommendation: "", nextReview: "",
     date: new Date().toISOString(), screenshots: [shot], proposed: [], currentNames: ["Sign-up v3"], proposedNames: [], supportingDocs: [], agenda: [], annotations: [],
     results: base.map(c => ({ ...c, desc: "", researchNote: "", score: "pass", comment: "", recommendedFix: "" })) };
@@ -5250,13 +5361,8 @@ function loadExampleReviews() {
     criterionId: c.id, stepId: "journey", stepName: OVERALL_JOURNEY_LABEL, priority: i === 1 ? "high" : "med",
     researchNote: "", score: overallFindings[i][0], comment: overallFindings[i][1],
     recommendedFix: overallFindings[i][2] }));
-  journeyResults.forEach(r => {
-    if (!["action", "decision"].includes(resultBucket(r))) return;
-    r.owner = r.id.includes("verify") || r.stepId === "journey" ? "James" : "Mei";
-    r.dueDate = r.id.includes("trust@example-step-details") ? exampleDue(-1) : exampleDue(3);
-  });
   const journey = { id: "example-journey-1", evalType: "journey", journeySteps,
-    project: "Example · Sign-up journey", reviewer: "Example reviewer", designVersion: "Journey v1",
+    project: "Example · Sign-up journey", owner: "James", dueDate: exampleDue(-1), reviewer: "Example reviewer", designVersion: "Journey v1",
     notes: "Journey sample — pain points and emotion across 4 screens. Delete anytime.",
     recommendation: "Ease Verify first: expiry countdown, resend state, and support where anxiety peaks.",
     nextReview: "", date: new Date(Date.now() - 3 * 86400000).toISOString(),
@@ -5303,8 +5409,10 @@ function attentionMetaParts(e) {
   if (fails) parts.push(`${fails} fail${fails === 1 ? "" : "s"}`);
   if (fixes > 0) parts.push(`${fixes} fix${fixes === 1 ? "" : "es"}`);
   if (decisions) parts.push(`${decisions} to decide`);
-  const overdue = (e.results || []).filter(isIssueOverdue).length;
-  if (overdue) parts.push(`${overdue} overdue`);
+  const { owner, dueDate } = projectOwnerDue(e);
+  if (owner) parts.push(owner);
+  if (isProjectOverdue(e)) parts.push("overdue");
+  else if (dueDate) parts.push("due " + formatDateShort(new Date(dueDate + "T12:00:00")));
   parts.push(formatDateShort(e.date));
   return parts;
 }
@@ -5553,6 +5661,7 @@ function renderHome() {
         <div class="home-report-wrap"><button type="button" class="home-report-btn" aria-label="View report for ${escapeHTML(e.project)}" title="View report" onclick="event.stopPropagation(); generateReportFromHistory(${group.items[0].idx});"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8"/></svg></button><div>Report</div></div>
       </div>
       <div class="home-card-summary">${statusPill(e)}<span class="home-card-counts">${countDetail}</span>${trend ? `<span class="home-trend ${trend[0]}">${trend[1]}</span>` : ""}<button type="button" class="home-rereview-btn" data-home-rereview="${group.items[0].idx}" aria-label="Start re-review of ${escapeHTML(e.project)}">Re-review →</button></div>
+      ${ownerDueHTML(e)}
       ${sinceLast}
     </div>`;
   }).join("") : `<div class="card"><p class="muted" style="margin:0;">No projects match this filter. Tap the chip again to show all.</p></div>`;
@@ -5576,6 +5685,7 @@ let historyProjectFilter = "";
 let historyViewMode = "cards";
 let issueTableFilters = { open: true, overdue: false, owner: "" };
 let issueTableSort = "due";
+let issueTableGroup = "none"; // none | owner | project
 let reviewTableStatusFilter = "all";
 let tableExportData = { issues: [], reviews: [] };
 function syncHistoryViewToggle() {
@@ -5752,7 +5862,6 @@ function historyFindingsHTML(e, idx) {
         <div class="history-finding-meta">${displayJourneyStepName(r) ? escapeHTML(displayJourneyStepName(r)) + " · " : ""}${escapeHTML((r.priority || "med").toUpperCase())}${r.cat ? ` · ${escapeHTML(r.cat)}` : ""}</div>
         ${problem ? `<div class="history-finding-detail"><b>${isProblem ? "Problem" : "Comment"}:</b> ${linkifyText(problem)}</div>` : ""}
         ${fix ? `<div class="history-finding-detail"><b>Fix:</b> ${linkifyText(fix)}</div>` : bucket === "action" ? `<div class="history-finding-detail"><b>Fix:</b> No fix recorded.</div>` : ""}
-        ${ownerDueHTML(r)}
         ${r.researchNote ? `<div class="history-finding-detail"><b>Research:</b> ${richHTML(r.researchNote)}</div>` : ""}
         ${historyFindingEvidenceHTML(e, idx, r, gradient.key)}
       </div>
@@ -5822,13 +5931,16 @@ function historySearchTokens() {
   return historySearchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
 }
 function historyFindingMatches(e, r, tokens) {
-  const haystack = [e.project, e.reviewer, e.designVersion, r.title, r.comment, r.recommendedFix,
-    r.owner, r.dueDate, r.cat, displayJourneyStepName(r), r.score].join(" ").toLowerCase();
+  const pair = projectOwnerDue(e);
+  const haystack = [e.project, pair.owner, pair.dueDate, e.reviewer, e.designVersion, r.title, r.comment, r.recommendedFix,
+    r.cat, displayJourneyStepName(r), r.score].join(" ").toLowerCase();
   return tokens.every(token => haystack.includes(token));
 }
 function historyEvaluationMatches(e, tokens) {
   if (!tokens.length) return true;
-  if (tokens.every(token => String(e.project || "").toLowerCase().includes(token))) return true;
+  const pair = projectOwnerDue(e);
+  const meta = [e.project, pair.owner, pair.dueDate, e.reviewer, e.designVersion, statusLabel(e)].join(" ").toLowerCase();
+  if (tokens.every(token => meta.includes(token))) return true;
   return (e.results || []).some(r => historyFindingMatches(e, r, tokens));
 }
 
@@ -5889,84 +6001,151 @@ function issueRows(visibleGroups, searchTokens) {
     const latest = group.items[0];
     if (!latest) return [];
     return (latest.e.results || [])
-      .filter(r => !searchTokens.length || historyFindingMatches(latest.e, r, searchTokens))
-      .map(r => ({ e: latest.e, idx: latest.idx, r }));
+      .map((r, resultIndex) => ({ e: latest.e, idx: latest.idx, r, resultIndex }))
+      .filter(({ r }) => !searchTokens.length || historyFindingMatches(latest.e, r, searchTokens));
   });
 }
 function sortIssueRows(rows) {
   const prRank = { high: 0, med: 1, low: 2 };
   const scoreRank = { fail: 0, mixed: 1, unscored: 2, pass: 3 };
-  const dueKey = r => validDueDate(r.dueDate) || "9999-12-31";
+  const dueKey = row => projectOwnerDue(row.e).dueDate || "9999-12-31";
   return [...rows].sort((a, b) => {
     if (issueTableSort === "priority") {
       return ((prRank[a.r.priority || "med"] ?? 1) - (prRank[b.r.priority || "med"] ?? 1)) ||
-        dueKey(a.r).localeCompare(dueKey(b.r));
+        dueKey(a).localeCompare(dueKey(b));
     }
     if (issueTableSort === "score") {
       return ((scoreRank[a.r.score] ?? 2) - (scoreRank[b.r.score] ?? 2)) ||
-        dueKey(a.r).localeCompare(dueKey(b.r));
+        dueKey(a).localeCompare(dueKey(b));
     }
     // Due (default): overdue first, then earliest due, no-due last.
-    return (Number(isIssueOverdue(b.r)) - Number(isIssueOverdue(a.r))) ||
-      dueKey(a.r).localeCompare(dueKey(b.r)) ||
+    return (Number(isIssueOverdue(b.r, b.e)) - Number(isIssueOverdue(a.r, a.e))) ||
+      dueKey(a).localeCompare(dueKey(b)) ||
       ((prRank[a.r.priority || "med"] ?? 1) - (prRank[b.r.priority || "med"] ?? 1)) ||
       ((scoreRank[a.r.score] ?? 2) - (scoreRank[b.r.score] ?? 2)) ||
       String(a.r.title).localeCompare(String(b.r.title));
   });
 }
+// Group the filtered/sorted issue rows by owner or project for the
+// workload stock-take. Rows keep the chosen sort inside each group;
+// groups order by overdue first, then workload, then name — with
+// Unassigned pinned first so unowned work is impossible to miss.
+function groupIssueRows(rows) {
+  if (issueTableGroup === "none") return [{ key: "", label: "", rows }];
+  const groups = new Map();
+  rows.forEach(row => {
+    const owner = projectOwnerDue(row.e).owner;
+    const label = issueTableGroup === "owner" ? (owner || "Unassigned")
+      : String(row.e.project || "Untitled").trim() || "Untitled";
+    const key = label.toLowerCase();
+    if (!groups.has(key)) groups.set(key, { key, label, rows: [] });
+    groups.get(key).rows.push(row);
+  });
+  const list = [...groups.values()];
+  list.forEach(g => {
+    g.overdue = g.rows.filter(({ e, r }) => isIssueOverdue(r, e)).length;
+    g.overdueProjects = new Set(g.rows.filter(({ e }) => isProjectOverdue(e))
+      .map(({ e }) => String(e.project || "").trim().toLowerCase())).size;
+    g.owner = projectOwnerDue(g.rows[0].e).owner;
+    g.dueDate = g.rows.map(({ e }) => projectOwnerDue(e).dueDate).filter(Boolean).sort()[0] || "";
+    g.projects = new Set(g.rows.map(({ e }) => String(e.project || "").trim().toLowerCase())).size;
+  });
+  list.sort((a, b) => {
+    if (issueTableGroup === "owner") {
+      const aUn = a.key === "unassigned" ? 0 : 1, bUn = b.key === "unassigned" ? 0 : 1;
+      if (aUn !== bUn) return aUn - bUn;
+    }
+    return (b.overdue - a.overdue) || (b.rows.length - a.rows.length) ||
+      a.label.localeCompare(b.label);
+  });
+  return list;
+}
+function issueGroupHeadHTML(group) {
+  const n = group.rows.length;
+  const parts = [`${n} issue${n === 1 ? "" : "s"}`];
+  if (group.overdue) parts.push(`<span class="overdue-count">${group.overdue} overdue</span>`);
+  if (issueTableGroup === "owner") {
+    parts.push(`${group.projects} project${group.projects === 1 ? "" : "s"}`);
+    if (group.dueDate) parts.push("earliest due " + formatDateShort(new Date(group.dueDate + "T12:00:00")));
+  } else {
+    parts.push(group.owner ? "Owner " + escapeHTML(group.owner) : "Unassigned");
+    if (group.dueDate) parts.push("due " + formatDateShort(new Date(group.dueDate + "T12:00:00")));
+  }
+  const initial = issueTableGroup === "owner"
+    ? `<span class="owner-initial" aria-hidden="true">${escapeHTML(group.key === "unassigned" ? "?" : group.label.slice(0, 1).toUpperCase())}</span>` : "";
+  return `<tr class="table-group-row"><td colspan="7"><div class="table-group-head">
+    <span class="table-group-name">${initial}${escapeHTML(group.label)}</span>
+    <span class="table-group-meta">${parts.join(" · ")}</span>
+  </div></td></tr>`;
+}
 function issuesTableHTML(visibleGroups, searchTokens) {
   const all = issueRows(visibleGroups, searchTokens);
-  const owners = [...new Set(all.map(({ r }) => String(r.owner || "").trim()).filter(Boolean))].sort();
+  const owners = [...new Set(all.map(({ e }) => projectOwnerDue(e).owner).filter(Boolean))].sort();
   if (issueTableFilters.owner && issueTableFilters.owner !== "__unassigned" &&
       !owners.includes(issueTableFilters.owner)) issueTableFilters.owner = "";
-  const filtered = all.filter(({ r }) => {
+  const filtered = all.filter(({ e, r }) => {
     const bucket = resultBucket(r);
+    const owner = projectOwnerDue(e).owner;
     if (issueTableFilters.open && !["action", "decision", "unscored"].includes(bucket)) return false;
-    if (issueTableFilters.overdue && !isIssueOverdue(r)) return false;
-    if (issueTableFilters.owner === "__unassigned" && String(r.owner || "").trim()) return false;
+    if (issueTableFilters.overdue && !isIssueOverdue(r, e)) return false;
+    if (issueTableFilters.owner === "__unassigned" && owner) return false;
     if (issueTableFilters.owner && issueTableFilters.owner !== "__unassigned" &&
-        String(r.owner || "").trim() !== issueTableFilters.owner) return false;
+        owner !== issueTableFilters.owner) return false;
     return true;
   });
   const rows = sortIssueRows(filtered);
+  const groups = groupIssueRows(rows);
+  const displayRows = groups.flatMap(g => g.rows);
   tableExportData.issues = [
     ["Issue", "Project", "Type", "Step", "Category", "Score", "Priority", "Status",
-     "Problem", "Recommended fix", "Owner", "Due date", "Overdue", "Review date",
+     "Problem", "Recommended fix", "Project owner", "Project due date", "Overdue", "Review date",
      "Reviewer", "Design version"],
-    ...rows.map(({ e, r }) => [
+    ...displayRows.map(({ e, r }) => [
       r.title, e.project, e.evalType === "journey" ? "Journey" : "Screen",
       displayJourneyStepName(r), r.cat || "", scoreLabel(r.score),
       { high: "High", med: "Med", low: "Low" }[r.priority || "med"] || "Med",
       issueStatus(r)[0], r.comment || "", r.recommendedFix || "",
-      String(r.owner || "").trim() || "Unassigned", validDueDate(r.dueDate),
-      isIssueOverdue(r) ? "Yes" : "No", csvDate(e.date),
+      projectOwnerDue(e).owner || "Unassigned", projectOwnerDue(e).dueDate,
+      isIssueOverdue(r, e) ? "Yes" : "No", csvDate(e.date),
       e.reviewer || "", e.designVersion || ""
     ])
   ];
-  const ownerCell = r => {
-    const owner = String(r.owner || "").trim();
+  // Static project owner/due on every row for at-a-glance stock-take;
+  // editing happens once in Details, never inline per issue.
+  const ownerCell = ({ e }) => {
+    const owner = projectOwnerDue(e).owner;
     return owner
-      ? `<span class="table-owner"><span class="owner-initial" aria-hidden="true">${escapeHTML(owner.slice(0, 1).toUpperCase())}</span>${escapeHTML(owner)}</span>`
-      : `<span class="table-owner unassigned">Unassigned</span>`;
+      ? `<span class="table-owner"><span class="owner-initial" aria-hidden="true">${escapeHTML(owner.slice(0, 1).toUpperCase())}</span><span class="table-owner-name">${escapeHTML(owner)}</span></span>`
+      : `<span class="table-owner unassigned"><span class="table-owner-name">Unassigned</span></span>`;
   };
-  const dueCell = r => {
-    const due = validDueDate(r.dueDate);
+  const dueCell = ({ e, r }) => {
+    const due = projectOwnerDue(e).dueDate;
     if (!due) return `<span class="table-due muted">—</span>`;
-    return isIssueOverdue(r)
-      ? `<span class="table-due">${tablePill("Overdue", "action")}<span class="table-sub">${escapeHTML(formatDateShort(new Date(due + "T12:00:00")))}</span></span>`
-      : `<span class="table-due">${escapeHTML(formatDateShort(new Date(due + "T12:00:00")))}</span>`;
+    const dateText = escapeHTML(formatDateShort(new Date(due + "T12:00:00")));
+    return isIssueOverdue(r, e)
+      ? `<span class="table-due">${tablePill("Overdue", "action")}<span class="table-sub"><span class="table-due-line">${dateText}</span></span></span>`
+      : `<span class="table-due"><span class="table-due-line">${dateText}</span></span>`;
   };
   return `<div class="card table-card">
     <div class="table-toolbar">
+      <div class="table-controls-row">
       <div class="table-filters" role="group" aria-label="Filter issues">
         <span class="table-filter-label">Filter issues</span>
         <button type="button" class="table-chip${issueTableFilters.open ? " on" : ""}" data-issue-filter="open" aria-pressed="${issueTableFilters.open}">Open only</button>
         <button type="button" class="table-chip${issueTableFilters.overdue ? " on" : ""}" data-issue-filter="overdue" aria-pressed="${issueTableFilters.overdue}">Overdue</button>
-        <select class="table-owner-select" data-issue-owner aria-label="Filter by owner">
-          <option value=""${!issueTableFilters.owner ? " selected" : ""}>All owners</option>
+        <select class="table-owner-select" data-issue-owner aria-label="Filter by project owner">
+          <option value=""${!issueTableFilters.owner ? " selected" : ""}>All project owners</option>
           <option value="__unassigned"${issueTableFilters.owner === "__unassigned" ? " selected" : ""}>Unassigned</option>
           ${owners.map(owner => `<option value="${escapeHTML(owner)}"${issueTableFilters.owner === owner ? " selected" : ""}>${escapeHTML(owner)}</option>`).join("")}
         </select>
+      </div>
+      <div class="table-group-toggle-row">
+        <span class="table-group-label" id="issue-group-label">Group by</span>
+        <div class="table-group-toggle" role="group" aria-labelledby="issue-group-label">
+          ${[["none", "None"], ["owner", "Owner"], ["project", "Project"]].map(([value, label]) =>
+            `<button type="button" class="${issueTableGroup === value ? "on" : ""}" data-issue-group="${value}" aria-pressed="${issueTableGroup === value}">${label}</button>`).join("")}
+        </div>
+      </div>
       </div>
       <div class="table-meta-row">
         <span class="table-count">Showing ${rows.length} of ${all.length} issue${all.length === 1 ? "" : "s"} · latest review per project</span>
@@ -5983,30 +6162,35 @@ function issuesTableHTML(visibleGroups, searchTokens) {
       </div>
     </div>
     ${rows.length ? `<table class="data-table issues-table">
+      <colgroup><col class="c-issue"><col class="c-project"><col class="c-score"><col class="c-priority"><col class="c-owner"><col class="c-due"><col class="c-status"></colgroup>
       <thead><tr>
         <th class="col-issue" scope="col">Issue</th>
-        <th class="col-desktop" scope="col">Project</th>
-        <th class="col-desktop" scope="col">Score</th>
-        <th class="col-desktop" scope="col">Priority</th>
+        <th class="col-desktop c-project" scope="col">Project</th>
+        <th class="col-desktop c-score" scope="col">Score</th>
+        <th class="col-desktop c-priority" scope="col">Priority</th>
         <th class="col-owner" scope="col">Owner</th>
         <th class="col-due" scope="col">Due</th>
-        <th class="col-desktop" scope="col">Status</th>
+        <th class="col-desktop c-status" scope="col">Status</th>
       </tr></thead>
-      <tbody>${rows.map(({ e, idx, r }) => {
-        const [status, statusCls] = issueStatus(r);
-        const step = displayJourneyStepName(r);
-        const problem = String(r.comment || "").trim();
-        return `<tr tabindex="0" data-issue-row="${idx}" data-issue-eval-id="${escapeHTML(e.id || "")}" data-issue-finding-id="${escapeHTML(r.id || "")}" aria-label="Open evidence for ${escapeHTML(r.title)}">
+      <tbody>${groups.map(group =>
+        (issueTableGroup === "none" ? "" : issueGroupHeadHTML(group)) +
+        group.rows.map(row => {
+          const { e, idx, r } = row;
+          const [status, statusCls] = issueStatus(r);
+          const step = displayJourneyStepName(r);
+          const problem = String(r.comment || "").trim();
+          return `<tr tabindex="0" data-issue-row="${idx}" data-issue-eval-id="${escapeHTML(e.id || "")}" data-issue-finding-id="${escapeHTML(r.id || "")}" aria-label="Open evidence for ${escapeHTML(r.title)}">
           <td class="col-issue"><span class="table-title">${escapeHTML(r.title)}</span>
             <span class="table-sub">${escapeHTML(e.project)} · ${scoreLabel(r.score)}${step ? " · " + escapeHTML(step) : ""}${problem ? " · " + escapeHTML(problem) : ""}</span></td>
           <td class="col-desktop">${escapeHTML(e.project)}<span class="table-sub">${e.evalType === "journey" ? "Journey" : "Screen"}</span></td>
           <td class="col-desktop">${tablePill(scoreLabel(r.score), ["fail", "mixed", "pass"].includes(r.score) ? r.score : "unscored")}</td>
           <td class="col-desktop">${escapeHTML({ high: "High", med: "Med", low: "Low" }[r.priority || "med"] || "Med")}</td>
-          <td class="col-owner">${ownerCell(r)}</td>
-          <td class="col-due">${dueCell(r)}</td>
+          <td class="col-owner">${ownerCell(row)}</td>
+          <td class="col-due">${dueCell(row)}</td>
           <td class="col-desktop">${tablePill(status, statusCls)}</td>
         </tr>`;
-      }).join("")}</tbody>
+        }).join("")
+      ).join("")}</tbody>
     </table>` : `<div class="table-empty">No issues match. Clear search or filters to see all.</div>`}
   </div>`;
 }
@@ -6030,11 +6214,13 @@ function reviewsTableHTML(visibleGroups, searchTokens) {
   };
   tableExportData.reviews = [
     ["Project", "Type", "Status", "Fails", "Mixed", "Pass", "Unscored", "Trend",
-     "Reviewer", "Design version", "Date", "Next review", "Recommendation"],
+     "Project owner", "Project due date", "Overdue", "Reviewer", "Design version", "Date", "Next review", "Recommendation"],
     ...entries.map(({ e, previous }) => {
       const counts = scoreCounts(e);
+      const pair = projectOwnerDue(e);
       return [e.project, e.evalType === "journey" ? "Journey" : "Screen", statusLabel(e),
         counts.fail, counts.mixed, counts.pass, counts.unscored, trendText(e, previous),
+        pair.owner || "Unassigned", pair.dueDate, isProjectOverdue(e) ? "Yes" : "No",
         e.reviewer || "", e.designVersion || "", csvDate(e.date),
         validDueDate(e.nextReview), e.recommendation || ""];
     })
@@ -6071,6 +6257,8 @@ function reviewsTableHTML(visibleGroups, searchTokens) {
         <th class="col-desktop num" scope="col">Mixed</th>
         <th class="col-desktop num" scope="col">Pass</th>
         <th class="col-desktop" scope="col">Trend</th>
+        <th class="col-desktop" scope="col">Owner</th>
+        <th class="col-desktop" scope="col">Due</th>
         <th class="col-desktop" scope="col">Reviewer</th>
         <th class="col-desktop" scope="col">Version</th>
         <th class="col-desktop" scope="col">Date</th>
@@ -6082,15 +6270,19 @@ function reviewsTableHTML(visibleGroups, searchTokens) {
           : label === "Need reviewer decision" ? "decision"
           : label === "For consideration" ? "consideration" : "progress";
         const shortLabel = label === "Need reviewer decision" ? "Need decision" : label;
+        const pair = projectOwnerDue(e);
+        const dueText = pair.dueDate ? formatDateShort(new Date(pair.dueDate + "T12:00:00")) : "—";
         return `<tr tabindex="0" data-review-row="${idx}" data-review-eval-id="${escapeHTML(e.id || "")}" aria-label="Open ${escapeHTML(e.project)} review">
           <td class="col-project"><span class="table-title">${escapeHTML(e.project)}</span>
             <span class="table-sub">${e.evalType === "journey" ? "Journey" : "Screen"} · ${escapeHTML(formatDateShort(e.date))}${e.reviewer ? " · " + escapeHTML(e.reviewer) : ""}${e.designVersion ? " · " + escapeHTML(e.designVersion) : ""}</span></td>
           <td class="col-desktop">${e.evalType === "journey" ? "Journey" : "Screen"}</td>
-          <td class="col-status">${tablePill(shortLabel, cls)}<span class="phone-counts">${counts.fail} Fail · ${counts.mixed} Mixed · ${counts.pass} Pass</span></td>
+          <td class="col-status">${tablePill(shortLabel, cls)}<span class="phone-counts">${counts.fail} Fail · ${counts.mixed} Mixed · ${counts.pass} Pass</span><span class="phone-owner-due">${escapeHTML(pair.owner || "Unassigned")}${pair.dueDate ? " · " + (isProjectOverdue(e) ? "Overdue · due " : "Due ") + escapeHTML(dueText) : ""}</span></td>
           <td class="col-desktop num">${counts.fail}</td>
           <td class="col-desktop num">${counts.mixed}</td>
           <td class="col-desktop num">${counts.pass}</td>
           <td class="col-desktop">${trendCell(e, previous)}</td>
+          <td class="col-desktop">${pair.owner ? `<span class="table-owner"><span class="owner-initial" aria-hidden="true">${escapeHTML(pair.owner.slice(0, 1).toUpperCase())}</span><span class="table-owner-name">${escapeHTML(pair.owner)}</span></span>` : `<span class="table-owner unassigned"><span class="table-owner-name">Unassigned</span></span>`}</td>
+          <td class="col-desktop">${isProjectOverdue(e) ? `<span class="table-due">${tablePill("Overdue", "action")}<span class="table-sub"><span class="table-due-line">${escapeHTML(dueText)}</span></span></span>` : `<span class="table-due"><span class="table-due-line">${escapeHTML(dueText)}</span></span>`}</td>
           <td class="col-desktop">${escapeHTML(e.reviewer || "—")}</td>
           <td class="col-desktop">${escapeHTML(e.designVersion || "—")}</td>
           <td class="col-desktop"><span class="table-due">${escapeHTML(formatDateShort(e.date))}</span></td>
@@ -6135,9 +6327,16 @@ function bindTableControls(el) {
     issueTableSort = sortSelect.value;
     renderHistory();
   });
+  el.querySelectorAll("[data-issue-group]").forEach(btn => btn.addEventListener("click", () => {
+    issueTableGroup = ["none", "owner", "project"].includes(btn.dataset.issueGroup)
+      ? btn.dataset.issueGroup : "none";
+    renderHistory();
+  }));
   const bindRow = (row, open) => {
-    row.addEventListener("click", open);
+    const guard = event => event.target.closest("button, input, select, a, datalist");
+    row.addEventListener("click", event => { if (!guard(event)) open(); });
     row.addEventListener("keydown", event => {
+      if (guard(event)) return;
       if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); }
     });
   };
@@ -6216,9 +6415,8 @@ function renderHistory() {
       <div class="history-search-meta">${searchHits.length} matching finding${searchHits.length === 1 ? "" : "s"} · ${historyEntries.length} review${historyEntries.length === 1 ? "" : "s"}</div>
       ${searchHits.slice(0, 20).map(({ e, idx, r }) => `<button type="button" class="search-hit" data-search-hit="${idx}" data-search-hit-id="${escapeHTML(e.id || "")}">
         <span class="search-hit-title">${escapeHTML(r.title)}</span>
-        <span class="search-hit-meta" style="display:block;">${escapeHTML(e.project)} · ${escapeHTML(formatDateShort(e.date))} · ${escapeHTML(r.score || "unscored")}${displayJourneyStepName(r) ? " · " + escapeHTML(displayJourneyStepName(r)) : ""}</span>
+        <span class="search-hit-meta" style="display:block;">${escapeHTML(e.project)} · ${escapeHTML(formatDateShort(e.date))} · ${escapeHTML(r.score || "unscored")}${displayJourneyStepName(r) ? " · " + escapeHTML(displayJourneyStepName(r)) : ""}${ownerDueText(e) ? " · " + escapeHTML(ownerDueText(e)) : ""}</span>
         ${String(r.comment || "").trim() ? `<span class="search-hit-problem" style="display:block;">${escapeHTML(r.comment)}</span>` : ""}
-        ${ownerDueHTML(r)}
       </button>`).join("")}
     </div>` : "";
   el.innerHTML = searchPanel + (historyEntries.length ? historyEntries.map(({ e, idx, group, showHead, isLatest }) => { try {
@@ -6235,6 +6433,7 @@ function renderHistory() {
           <span class="history-meta-primary muted">${formatDate(e.date)}${e.reviewer ? ` · ${escapeHTML(e.reviewer)}` : ""}${e.reReviewOfDate ? ` · Re-review of ${escapeHTML(formatDateShort(e.reReviewOfDate))}` : ""}</span>
           ${(e.nextReview || e.designVersion) ? `<span class="history-meta-secondary">${e.nextReview ? `Next ${escapeHTML(formatCalendarDate(e.nextReview) || e.nextReview)}` : ""}${e.nextReview && e.designVersion ? " · " : ""}${e.designVersion ? linkifyText(e.designVersion) : ""}</span>` : ""}
         </div>
+        ${ownerDueHTML(e)}
       </div>
       ${isLatest && group.items[1] ? compareCardHTML(e, group.items[1].e) : ""}
       ${e.evalType === "journey" ? "" : historyShotsHTML(e, idx, "current")}
@@ -6371,7 +6570,7 @@ function openPeek(e, source, trigger) {
       <div class="peek-text">
         <span class="peek-pill ${cls}">${escapeHTML(label)}</span>
         <div class="peek-title">${escapeHTML(e.project || "Untitled")}</div>
-        <div class="peek-counts">${counts.join(" · ")}</div>
+        <div class="peek-counts">${counts.join(" · ")}${ownerDueText(e) ? " · " + escapeHTML(ownerDueText(e)) : ""}</div>
         <div class="peek-top">${top ? `Top: ${escapeHTML(top.title)} — ${escapeHTML(problem)}` : escapeHTML(problem)}</div>
       </div>
       ${thumb ? `<img class="peek-thumb" src="${escapeHTML(thumb)}" alt="">` : ""}
@@ -6539,8 +6738,9 @@ function aiPreviewDialog(changes, unmatched) {
         ? `<div><b>${commentFieldLabel(item.score || result.score)}:</b> ${escapeHTML(item.comment || "(cleared)")}</div>` : "";
       const fix = item.recommendedFix !== undefined && item.recommendedFix !== (result.recommendedFix || "")
         ? `<div><b>Fix:</b> ${escapeHTML(item.recommendedFix || "(cleared)")}</div>` : "";
-      const ownerDue = (item.owner !== undefined && item.owner !== (result.owner || "")) || (item.dueDate !== undefined && item.dueDate !== (result.dueDate || ""))
-        ? `<div><b>Owner / due:</b> ${escapeHTML(ownerDueText({ ...result, owner: item.owner !== undefined ? item.owner : result.owner, dueDate: item.dueDate !== undefined ? item.dueDate : result.dueDate }) || "(cleared)")}</div>` : "";
+      const pair = projectOwnerDue(evaluation);
+      const ownerDue = (item.owner !== undefined && item.owner.trim() !== pair.owner) || (item.dueDate !== undefined && validDueDate(item.dueDate) !== pair.dueDate)
+        ? `<div><b>Project owner / due:</b> ${escapeHTML(ownerDueText({ ...evaluation, owner: item.owner !== undefined ? item.owner.trim() : pair.owner, dueDate: item.dueDate !== undefined ? validDueDate(item.dueDate) : pair.dueDate }) || "(cleared)")}</div>` : "";
       return `<div class="ai-preview-item"><b>${escapeHTML(evaluation.project)}</b> — ${escapeHTML(result.title || result.id)}${score}${comment}${fix}${ownerDue}${!score && !comment && !fix && !ownerDue ? "<div>No change</div>" : ""}</div>`;
     }).join("");
     wrap.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-label="Preview AI updates">
@@ -6565,13 +6765,16 @@ function applyAiPatch(patch) {
   const before = evaluations;
   const next = JSON.parse(JSON.stringify(evaluations));
   for (const { evaluation, result, item } of changes) {
-    const target = next.find(x => x.id === evaluation.id)?.results?.find(x => x.id === result.id);
+    const targetEvaluation = next.find(x => x.id === evaluation.id);
+    const target = targetEvaluation?.results?.find(x => x.id === result.id);
     if (!target) continue;
     if (item.score !== undefined) target.score = item.score;
     if (item.comment !== undefined) target.comment = item.comment;
     if (item.recommendedFix !== undefined) target.recommendedFix = item.recommendedFix;
-    if (item.owner !== undefined) target.owner = item.owner.trim();
-    if (item.dueDate !== undefined) target.dueDate = validDueDate(item.dueDate);
+    // Legacy patch owner/due now set the one project pair (last wins
+    // if a patch conflicts); results never regain per-criterion values.
+    if (item.owner !== undefined) targetEvaluation.owner = item.owner.trim().slice(0, 60);
+    if (item.dueDate !== undefined) targetEvaluation.dueDate = validDueDate(item.dueDate);
   }
   evaluations = next;
   if (!persistEvaluations()) { evaluations = before; return { applied: 0, unmatched, failed: true }; }

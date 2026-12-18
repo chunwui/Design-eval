@@ -1999,11 +1999,26 @@ if (!(() => {
     throw new Error("taste craft floor css");
   }
 
-  // Approved 5x ideas: owner+due, compare latest vs previous, History search.
+  // Project owner+due (one pair per project/review), compare, search.
   {
+    const migrated = normalizeEvaluation({ id: "legacy", project: "Legacy", date: new Date().toISOString(),
+      results: [
+        { id: "a", title: "A", score: "fail", owner: "Mei", dueDate: exampleDue(3) },
+        { id: "b", title: "B", score: "fail", owner: "James", dueDate: exampleDue(-2) },
+        { id: "c", title: "C", score: "mixed", owner: "Mei", dueDate: exampleDue(1) }],
+      agenda: [{ title: "A", owner: "Mei", dueDate: exampleDue(3) }] });
+    const explicit = normalizeEvaluation({ id: "explicit", project: "Explicit", owner: "Aisha",
+      dueDate: exampleDue(9), date: new Date().toISOString(),
+      results: [{ id: "a", title: "A", score: "fail", owner: "Mei", dueDate: exampleDue(-2) }] });
     if (validDueDate("2026-02-30") !== "" || validDueDate("20 Dec") !== "" ||
-        normalizeResult({ id: "x", title: "X", score: "fail", owner: " Mei ", dueDate: "bogus" }).dueDate !== "") {
-      throw new Error("owner/due normalize");
+        "owner" in normalizeResult({ id: "x", title: "X", score: "fail", owner: " Mei ", dueDate: "bogus" }) ||
+        migrated.owner !== "Mei" || migrated.dueDate !== exampleDue(-2) ||
+        migrated.results.some(r => "owner" in r || "dueDate" in r) ||
+        migrated.agenda.some(r => "owner" in r || "dueDate" in r) ||
+        explicit.owner !== "Aisha" || explicit.dueDate !== exampleDue(9) ||
+        !isProjectOverdue(migrated) ||
+        isProjectOverdue({ ...migrated, results: migrated.results.map(r => ({ ...r, score: "pass", comment: "", recommendedFix: "" })) })) {
+      throw new Error("project owner/due migration");
     }
     evaluations = []; loadExampleReviews(); showView("history");
     const latestCard = [...document.querySelectorAll(".history-card")]
@@ -2111,10 +2126,11 @@ if (!(() => {
     const journeyCard = [...document.querySelectorAll(".history-card")]
       .find(c => c.textContent.includes("Example · Sign-up journey"));
     journeyCard.querySelector(".history-expand-btn").click();
-    if (!journeyCard.textContent.includes("Mei") || !journeyCard.textContent.includes("James") ||
+    if (!journeyCard.textContent.includes("James") ||
+        journeyCard.querySelectorAll(".project-owner-due").length !== 1 ||
         !journeyCard.querySelector(".due-chip.overdue") ||
         !journeyCard.textContent.includes("Overdue")) {
-      throw new Error("history owner/due overdue chips");
+      throw new Error("history project owner/due chips once");
     }
     const search = document.getElementById("history-search");
     search.value = "fee Mei";
@@ -2143,6 +2159,18 @@ if (!(() => {
           b.getBoundingClientRect().height >= 44) ||
         viewBtns[0].getAttribute("aria-pressed") !== "true")
       throw new Error("history view toggle icons");
+    // Nav hierarchy: main nav solid teal segmented; mode nav quiet
+    // underline text tabs (transparent, navy text, teal underline).
+    const mainActive = document.querySelector(".nav button.active");
+    const modeToggle = document.querySelector(".history-view-toggle");
+    const modeActive = modeToggle.querySelector("button.on");
+    if (!mainActive || getComputedStyle(mainActive).backgroundColor !== "rgb(15, 118, 110)" ||
+        getComputedStyle(mainActive).color !== "rgb(255, 255, 255)" ||
+        getComputedStyle(modeToggle).backgroundColor !== "rgba(0, 0, 0, 0)" ||
+        getComputedStyle(modeActive).backgroundColor !== "rgba(0, 0, 0, 0)" ||
+        getComputedStyle(modeActive).color !== "rgb(24, 38, 66)" ||
+        !getComputedStyle(modeActive).boxShadow.includes("rgb(15, 118, 110)"))
+      throw new Error("nav hierarchy main solid vs mode underline");
     viewBtns[1].click();
     let issueRows = [...document.querySelectorAll("[data-issue-row]")];
     const issuesTable = document.querySelector(".issues-table");
@@ -2151,9 +2179,9 @@ if (!(() => {
         !document.querySelector(".table-count").textContent.includes("latest review per project"))
       throw new Error("issues table latest/open/count rows=" + issueRows.length +
         " count=" + document.querySelector(".table-count")?.textContent);
-    // Default sort Due: overdue first (Mei, fee at Details).
-    if (!issueRows[0].textContent.includes("Trust signals are present") ||
-        !issueRows[0].textContent.includes("Mei") ||
+    // Default sort Due: project overdue first (James owns Journey).
+    if (!issueRows[0].textContent.includes("Drop-off risk") ||
+        !issueRows[0].textContent.includes("James") ||
         !issueRows[0].textContent.includes("Overdue") ||
         document.querySelector("[data-issue-sort]").value !== "due")
       throw new Error("issues default sort overdue first " + issueRows[0].textContent);
@@ -2184,9 +2212,9 @@ if (!(() => {
     if (csvBytes[0] !== 0xEF || csvBytes[1] !== 0xBB || csvBytes[2] !== 0xBF)
       throw new Error("issues csv utf8 bom");
     const issuesCSVLines = issuesCSV.split("\\r\\n");
-    if (!issuesCSV.startsWith("Issue,Project,Type,Step,Category,Score,Priority,Status,Problem,Recommended fix,Owner,Due date,Overdue,Review date,Reviewer,Design version\\r\\n") ||
+    if (!issuesCSV.startsWith("Issue,Project,Type,Step,Category,Score,Priority,Status,Problem,Recommended fix,Project owner,Project due date,Overdue,Review date,Reviewer,Design version\\r\\n") ||
         issuesCSVLines.length !== 8 || issuesCSVLines[7] !== "" ||
-        !issuesCSVLines[1].startsWith("Trust signals are present,Example · Sign-up journey,Journey,Details,Clarity & Trust,Fail,High,Action required,"))
+        !issuesCSVLines[1].startsWith("Drop-off risk,Example · Sign-up journey,Journey,Overall journey,"))
       throw new Error("issues csv default rows " + JSON.stringify(issuesCSV.slice(0, 300)));
     const issueHeads = [...issuesTable.querySelectorAll("th")].map(th => th.textContent.trim()).join("|");
     if (issueHeads !== "Issue|Project|Score|Priority|Owner|Due|Status")
@@ -2204,7 +2232,8 @@ if (!(() => {
       tblDoc.close();
       const phone = tblWidth <= 640;
       const visibleHeads = [...tblDoc.querySelectorAll(".issues-table th")]
-        .filter(th => tblDoc.defaultView.getComputedStyle(th).display !== "none")
+        .filter(th => tblDoc.defaultView.getComputedStyle(th).display !== "none" &&
+          tblDoc.defaultView.getComputedStyle(th).visibility !== "collapse")
         .map(th => th.textContent.trim()).join("|");
       const pillsFit = [...tblDoc.querySelectorAll(".table-pill")]
         .every(pill => pill.scrollWidth <= pill.clientWidth + 1 &&
@@ -2227,7 +2256,16 @@ if (!(() => {
         tblDoc.querySelector("[data-issue-filter='overdue']"),
         tblDoc.querySelector("[data-issue-owner]")
       ];
-      const issueFiltersVisible = tblDoc.querySelector(".table-filter-label")?.textContent.trim() === "Filter issues" &&
+      const controlsRow = tblDoc.querySelector(".table-controls-row");
+      const groupRow = tblDoc.querySelector(".table-group-toggle-row");
+      const controlsLayout = !!controlsRow && !!groupRow && (phone
+        ? groupRow.getBoundingClientRect().top >=
+            tblDoc.querySelector(".table-filters").getBoundingClientRect().bottom - 1
+        : Math.abs(groupRow.getBoundingClientRect().top -
+            tblDoc.querySelector(".table-filters").getBoundingClientRect().top) <= 8 &&
+          groupRow.getBoundingClientRect().left >
+            tblDoc.querySelector("[data-issue-owner]").getBoundingClientRect().right);
+      const issueFiltersVisible = controlsLayout && tblDoc.querySelector(".table-filter-label")?.textContent.trim() === "Filter issues" &&
         issueFilterControls.every(el => !!el &&
           tblDoc.defaultView.getComputedStyle(el).display !== "none" &&
           el.getBoundingClientRect().height >= 44 &&
@@ -2247,14 +2285,14 @@ if (!(() => {
     // Filters exact taps: Overdue, Owner, Open only.
     document.querySelector("[data-issue-filter='overdue']").click();
     issueRows = [...document.querySelectorAll("[data-issue-row]")];
-    if (issueRows.length !== 1 || !issueRows[0].textContent.includes("Overdue"))
+    if (issueRows.length !== 6 || !issueRows.every(r => r.textContent.includes("Overdue")))
       throw new Error("issues overdue filter " + issueRows.length);
     document.querySelector("[data-issue-filter='overdue']").click();
     const ownerSelect = document.querySelector("[data-issue-owner]");
     ownerSelect.value = "James";
     ownerSelect.dispatchEvent(new Event("change", { bubbles: true }));
     issueRows = [...document.querySelectorAll("[data-issue-row]")];
-    if (issueRows.length !== 4 || !issueRows.every(r => r.textContent.includes("James")))
+    if (issueRows.length !== 6 || !issueRows.every(r => r.textContent.includes("James")))
       throw new Error("issues owner filter " + issueRows.length);
     const ownerSelect2 = document.querySelector("[data-issue-owner]");
     ownerSelect2.value = "";
@@ -2275,8 +2313,8 @@ if (!(() => {
     const sortSelect2 = document.querySelector("[data-issue-sort]");
     sortSelect2.value = "due";
     sortSelect2.dispatchEvent(new Event("change", { bubbles: true }));
-    // Search reuse in table: latest only, older Service fee/Mei excluded.
-    search.value = "fee Mei";
+    // Search reuse in table: project owner James matches Journey fee.
+    search.value = "small James";
     search.dispatchEvent(new InputEvent("input", { bubbles: true }));
     issueRows = [...document.querySelectorAll("[data-issue-row]")];
     if (issueRows.length !== 1 || !issueRows[0].textContent.includes("Sign-up journey"))
@@ -2285,9 +2323,9 @@ if (!(() => {
     document.querySelector("[data-export-csv='issues']").click();
     const filteredCSV = await csvDownloads[csvDownloads.length - 1].blob.text();
     const expectedFilteredCSV = "" +
-      "Issue,Project,Type,Step,Category,Score,Priority,Status,Problem,Recommended fix,Owner,Due date,Overdue,Review date,Reviewer,Design version\\r\\n" +
+      "Issue,Project,Type,Step,Category,Score,Priority,Status,Problem,Recommended fix,Project owner,Project due date,Overdue,Review date,Reviewer,Design version\\r\\n" +
       "Trust signals are present,Example · Sign-up journey,Journey,Details,Clarity & Trust,Fail,High,Action required," +
-      "Fee only appears in small print at Details.,Show the fee before Continue.,Mei," +
+      "Fee only appears in small print at Details.,Show the fee before Continue.,James," +
       exampleDue(-1) + ",Yes," + exampleDue(-3) + ",Example reviewer,Journey v1\\r\\n";
     if (filteredCSV !== expectedFilteredCSV ||
         csvDownloads[csvDownloads.length - 1].filename !== "design-eval-issues-" + todayISO() + ".csv")
@@ -2306,7 +2344,7 @@ if (!(() => {
     const reviewHeads = [...document.querySelectorAll(".reviews-table th")]
       .map(th => th.textContent.trim()).join("|");
     if (historyViewMode !== "reviews" || reviewRows.length !== 3 ||
-        reviewHeads !== "Project|Type|Status|Fails|Mixed|Pass|Trend|Reviewer|Version|Date" ||
+        reviewHeads !== "Project|Type|Status|Fails|Mixed|Pass|Trend|Owner|Due|Reviewer|Version|Date" ||
         !document.querySelector(".reviews-table").textContent.includes("Improving ↓") ||
         !document.querySelector(".table-count").textContent.includes("Showing 3 of 3 reviews"))
       throw new Error("reviews table rows/heads/trend " + reviewRows.length + " " + reviewHeads);
@@ -2318,11 +2356,11 @@ if (!(() => {
     reviewsExportBtn.click();
     const reviewsCSV = await csvDownloads[csvDownloads.length - 1].blob.text();
     const expectedReviewsCSV = "" +
-      "Project,Type,Status,Fails,Mixed,Pass,Unscored,Trend,Reviewer,Design version,Date,Next review,Recommendation\\r\\n" +
-      "Example · Service sign up,Screen,Ready,0,0,4,0,Improving,Example reviewer,Sign-up v3," + exampleDue(0) + ",,\\r\\n" +
-      "Example · Service sign up,Screen,Action required,2,2,0,0,,Example reviewer,Sign-up v2," + exampleDue(-7) +
+      "Project,Type,Status,Fails,Mixed,Pass,Unscored,Trend,Project owner,Project due date,Overdue,Reviewer,Design version,Date,Next review,Recommendation\\r\\n" +
+      "Example · Service sign up,Screen,Ready,0,0,4,0,Improving,Mei," + exampleDue(7) + ",No,Example reviewer,Sign-up v3," + exampleDue(0) + ",,\\r\\n" +
+      "Example · Service sign up,Screen,Action required,2,2,0,0,,Mei," + exampleDue(-1) + ",Yes,Example reviewer,Sign-up v2," + exampleDue(-7) +
       ",,Show the fee before Continue and confirm what happens next.\\r\\n" +
-      "Example · Sign-up journey,Journey,Action required,3,4,4,0,,Example reviewer,Journey v1," + exampleDue(-3) +
+      "Example · Sign-up journey,Journey,Action required,3,4,4,0,,James," + exampleDue(-1) + ",Yes,Example reviewer,Journey v1," + exampleDue(-3) +
       ",,\\"Ease Verify first: expiry countdown, resend state, and support where anxiety peaks.\\"\\r\\n";
     if (reviewsCSV !== expectedReviewsCSV ||
         csvDownloads[csvDownloads.length - 1].filename !== "design-eval-reviews-" + todayISO() + ".csv")
@@ -2359,6 +2397,13 @@ if (!(() => {
       const projectWide = revWidth > 640 ||
         projectCell.getBoundingClientRect().width >= (revWidth >= 390 ? 300 : 270);
       const countsCells = [...revDoc.querySelectorAll(".reviews-table .phone-counts")];
+      const phoneOwnerCells = [...revDoc.querySelectorAll(".reviews-table .phone-owner-due")];
+      const phoneOwnerFit = revWidth > 640
+        ? phoneOwnerCells.every(el => revDoc.defaultView.getComputedStyle(el).display === "none")
+        : phoneOwnerCells.length === 3 &&
+          phoneOwnerCells.some(el => el.textContent.includes("James") && el.textContent.includes("Overdue")) &&
+          phoneOwnerCells.every(el => revDoc.defaultView.getComputedStyle(el).display === "block" &&
+            el.getBoundingClientRect().right <= revWidth - 16);
       const countsFit = revWidth > 640
         ? countsCells.every(el => revDoc.defaultView.getComputedStyle(el).display === "none")
         : countsCells.length === 3 &&
@@ -2402,17 +2447,49 @@ if (!(() => {
           b.getBoundingClientRect().left >= 0 &&
           b.getBoundingClientRect().right <= revWidth - 16 &&
           b.scrollWidth <= b.clientWidth + 1);
+      // Table text alignment: shared left edges, numeric right
+      // edges, tabular figures, one first-line baseline.
+      const revTextRect = el => {
+        const range = revDoc.createRange(); range.selectNodeContents(el);
+        return range.getBoundingClientRect();
+      };
+      const revRow = revDoc.querySelector("[data-review-row]");
+      const revHeads = [...revDoc.querySelectorAll(".reviews-table th")];
+      const revCells = [...revRow.cells];
+      const revPill = revRow.querySelector(".table-pill");
+      const revAlign = revWidth <= 640
+        ? Math.abs(projectTitle.getBoundingClientRect().left -
+              revPill.getBoundingClientRect().left) <= 1 &&
+          Math.abs(revPill.getBoundingClientRect().left -
+              revRow.querySelector(".phone-counts").getBoundingClientRect().left) <= 1 &&
+          Math.abs(projectTitle.getBoundingClientRect().left -
+              revDoc.querySelector(".table-filter-label").getBoundingClientRect().left) <= 1
+        : [0, 1, 9, 10, 11].every(i => Math.abs(
+              revTextRect(revHeads[i]).left - revTextRect(revCells[i]).left) <= 1) &&
+          Math.abs(revTextRect(revHeads[2]).left - revPill.getBoundingClientRect().left) <= 1 &&
+          Math.abs(revTextRect(revHeads[6]).left -
+              revTextRect(revRow.querySelector(".table-trend")).left) <= 1 &&
+          [3, 4, 5].every(i =>
+            Math.abs(revTextRect(revHeads[i]).right - revTextRect(revCells[i]).right) <= 1 &&
+            revDoc.defaultView.getComputedStyle(revHeads[i]).textAlign === "right" &&
+            revDoc.defaultView.getComputedStyle(revCells[i]).fontVariantNumeric === "tabular-nums") &&
+          revCells.every(c =>
+            revDoc.defaultView.getComputedStyle(c).verticalAlign === "baseline") &&
+          Math.abs(revTextRect(revPill).bottom -
+              revTextRect(revCells[3]).bottom) <= 1.5 &&
+          Math.abs(revTextRect(revPill).bottom -
+              (projectTitle.getBoundingClientRect().top + 19)) <= 1.5;
       const projectWidth = Math.round(projectCell.getBoundingClientRect().width);
       const projectTitleHeight = Math.round(projectTitle.getBoundingClientRect().height);
       revFrame.remove();
       if (visibleHeads !== (revWidth <= 640
             ? ""
-            : "Project|Type|Status|Fails|Mixed|Pass|Trend|Reviewer|Version|Date") ||
-          !pillsFit || !noOverflow || !projectWide || !countsFit || !twoLine || !projectReadable || !revExportFits || !reviewFiltersVisible)
+            : "Project|Type|Status|Fails|Mixed|Pass|Trend|Owner|Due|Reviewer|Version|Date") ||
+          !pillsFit || !noOverflow || !projectWide || !countsFit || !phoneOwnerFit || !twoLine || !projectReadable || !revExportFits || !reviewFiltersVisible || !revAlign)
         throw new Error("reviews table geometry " + revWidth + " heads=" + visibleHeads +
           " export=" + revExportFits + " project=" + projectWidth +
           " titleH=" + projectTitleHeight +
-          " countsFit=" + countsFit + " twoLine=" + twoLine + " readable=" + projectReadable + " filters=" + reviewFiltersVisible);
+          " countsFit=" + countsFit + " twoLine=" + twoLine + " readable=" + projectReadable + " filters=" + reviewFiltersVisible + " align=" + revAlign);
     }
     // Larger phone font scaling (~125%): stacked pill/counts must
     // still fit inside 360px with headroom, never overflow right.
@@ -2464,8 +2541,8 @@ if (!(() => {
       input: radiusOf("input") === "12px",
       statusPill: radiusOf(".status-pill") === "999px",
       tablePill: radiusOf(".table-pill") === "999px",
-      segmentShell: radiusOf(".history-view-toggle") === "16px",
-      segmentBtn: radiusOf(".history-view-toggle button") === "12px",
+      segmentShell: radiusOf(".history-view-toggle") === "0px",
+      segmentBtn: radiusOf(".history-view-toggle button") === "0px",
       priorityBtn: radiusOf(".priority-btns button") === "9px",
       toolbarBtn: radiusOf(".rich-toolbar button") === "8px",
       circle: radiusOf(".step-num") === "50%",
@@ -2585,49 +2662,215 @@ if (!(() => {
     window.scrollTo(0, 0);
     issueTableFilters = { open: true, overdue: false, owner: "" };
     issueTableSort = "due";
-    // Scoring exact path: Fail reveals owner/due, values save into pending result + agenda chips.
+    // Group by project owner/project; owner/due cells are static
+    // project values — no inline per-issue editing anywhere.
+    {
+      evaluations = []; loadExampleReviews(); showView("history");
+      document.querySelector("[data-history-view='issues']").click();
+      const groupBtns = [...document.querySelectorAll("[data-issue-group]")];
+      if (groupBtns.map(b => b.textContent.trim()).join("|") !== "None|Owner|Project" ||
+          !groupBtns.every(b => b.getBoundingClientRect().height >= 44) ||
+          groupBtns[0].getAttribute("aria-pressed") !== "true" ||
+          document.querySelectorAll(".table-group-row").length !== 0 ||
+          document.querySelector("[data-inline-edit], [data-inline-owner], [data-inline-due]"))
+        throw new Error("issue group toggle none default / no inline edit");
+      const groupHeadText = () => [...document.querySelectorAll(".table-group-row")]
+        .map(r => r.textContent.replace(/\\s+/g, " ").trim());
+      document.querySelector("[data-issue-group='owner']").click();
+      let heads = groupHeadText();
+      if (issueTableGroup !== "owner" || heads.length !== 1 ||
+          !heads[0].includes("James") || !heads[0].includes("6 issues") ||
+          !heads[0].includes("6 overdue") || !heads[0].includes("1 project") ||
+          document.querySelectorAll("[data-issue-row]").length !== 6 ||
+          tableExportData.issues[1][10] !== "James" ||
+          tableExportData.issues[1][11] !== exampleDue(-1))
+        throw new Error("group by project owner workload/order " + heads.join(" / "));
+      document.querySelector("[data-issue-group='project']").click();
+      heads = groupHeadText();
+      if (heads.length !== 1 || !heads[0].includes("Example · Sign-up journey") ||
+          !heads[0].includes("6 issues") || !heads[0].includes("6 overdue") ||
+          !heads[0].includes("Owner James"))
+        throw new Error("group by project workload " + heads.join(" / "));
+      document.querySelector("[data-issue-filter='open']").click();
+      heads = groupHeadText();
+      if (heads.length !== 2 || document.querySelectorAll("[data-issue-row]").length !== 15 ||
+          !heads[0].includes("11 issues") || !heads[0].includes("Owner James") ||
+          !heads[1].includes("Example · Service sign up") ||
+          !heads[1].includes("4 issues") || !heads[1].includes("Owner Mei"))
+        throw new Error("group by project all rows " + heads.join(" / "));
+      document.querySelector("[data-issue-filter='open']").click();
+      // Geometry: grouped table fits phone + desktop; desktop filter
+      // and Group by share one row, phone stacks them.
+      document.querySelector("[data-issue-group='owner']").click();
+      const groupHTML = document.querySelector(".history-view-toggle").outerHTML +
+        document.querySelector(".table-card").outerHTML;
+      for (const groupWidth of [360, 390, 1100]) {
+        const groupFrame = document.createElement("iframe");
+        groupFrame.style.cssText = "width:" + groupWidth + "px;height:1100px;border:0;";
+        document.body.appendChild(groupFrame);
+        const groupDoc = groupFrame.contentDocument;
+        groupDoc.open();
+        groupDoc.write("<style>" + tStyles + "</style><div class='container'>" + groupHTML + "</div>");
+        groupDoc.close();
+        const textRect = el => {
+          const range = groupDoc.createRange(); range.selectNodeContents(el);
+          return range.getBoundingClientRect();
+        };
+        const alignRow = [...groupDoc.querySelectorAll("[data-issue-row]")]
+          .find(r => r.querySelector(".owner-initial"));
+        const alignTitle = alignRow.querySelector(".table-title");
+        const alignOwner = alignRow.querySelector(".table-owner-name");
+        const alignInitial = alignRow.querySelector(".owner-initial");
+        const alignDueLine = alignRow.querySelector(".col-due .table-due-line");
+        const alignHeads = [...groupDoc.querySelectorAll(".issues-table th")];
+        const groupName = groupDoc.querySelector(".table-group-name");
+        const groupMeta = groupDoc.querySelector(".table-group-meta");
+        const filtersRect = groupDoc.querySelector(".table-filters").getBoundingClientRect();
+        const groupRowRect = groupDoc.querySelector(".table-group-toggle-row").getBoundingClientRect();
+        const ownerSelectRect = groupDoc.querySelector("[data-issue-owner]").getBoundingClientRect();
+        const groupChecks = {
+          headLeftEdges:
+            Math.abs(textRect(alignHeads[0]).left - alignTitle.getBoundingClientRect().left) <= 1 &&
+            Math.abs(textRect(alignHeads[4]).left - alignInitial.getBoundingClientRect().left) <= 1 &&
+            Math.abs(textRect(alignHeads[5]).left - alignDueLine.getBoundingClientRect().left) <= 1 &&
+            Math.abs(alignTitle.getBoundingClientRect().left - groupName.getBoundingClientRect().left) <= 1 &&
+            Math.abs(alignTitle.getBoundingClientRect().left -
+              groupDoc.querySelector(".table-filter-label").getBoundingClientRect().left) <= 1,
+          firstLineBaseline:
+            Math.abs(alignOwner.getBoundingClientRect().top - alignTitle.getBoundingClientRect().top) <= 1.5 &&
+            (alignRow.querySelector(".col-due .table-pill")
+              ? Math.abs(textRect(alignRow.querySelector(".col-due .table-pill")).bottom -
+                  (alignTitle.getBoundingClientRect().top + 19)) <= 1.5
+              : Math.abs(textRect(alignDueLine).bottom - (alignTitle.getBoundingClientRect().top + 19)) <= 1.5) &&
+            [...alignRow.cells].every(c =>
+              groupDoc.defaultView.getComputedStyle(c).verticalAlign === "baseline" &&
+              groupDoc.defaultView.getComputedStyle(c).fontVariantNumeric === "tabular-nums"),
+          groupBaseline:
+            Math.abs(groupMeta.getBoundingClientRect().top - groupName.getBoundingClientRect().top) <= 1.5 ||
+            Math.abs(groupMeta.getBoundingClientRect().left - groupName.getBoundingClientRect().left) <= 1,
+          controlsRow: groupWidth <= 640
+            ? groupRowRect.top >= filtersRect.bottom - 1 &&
+              Math.abs(groupRowRect.left - filtersRect.left) <= 1
+            : Math.abs(groupRowRect.top - filtersRect.top) <= 8 &&
+              groupRowRect.left > ownerSelectRect.right &&
+              groupRowRect.right <= groupWidth - 16,
+          noOverflow: groupDoc.documentElement.scrollWidth <= groupWidth + 1,
+          groupToggle: [...groupDoc.querySelectorAll("[data-issue-group]")].every(b =>
+            b.getBoundingClientRect().height >= 44 &&
+            b.scrollWidth <= b.clientWidth + 1 &&
+            b.getBoundingClientRect().right <= groupWidth - 16),
+          groupHeads: groupDoc.querySelectorAll(".table-group-row").length >= 1 &&
+            [...groupDoc.querySelectorAll(".table-group-row")].every(r =>
+              r.getBoundingClientRect().right <= groupWidth + 1),
+          noInline: !groupDoc.querySelector("[data-inline-edit], [data-inline-owner], [data-inline-due], .table-edit-row"),
+          issueColumn: groupDoc.querySelector("[data-issue-row] .col-issue")
+            .getBoundingClientRect().width >= (groupWidth <= 640 ? 100 : 180),
+          ownerNamesFit: [...groupDoc.querySelectorAll(".table-owner-name")]
+            .every(el => el.scrollWidth <= el.clientWidth + 1)
+        };
+        groupFrame.remove();
+        if (Object.values(groupChecks).some(v => !v))
+          throw new Error("group/controls geometry " + groupWidth + " " + JSON.stringify(groupChecks));
+      }
+      document.querySelector("[data-issue-group='none']").click();
+      evaluations = []; loadExampleReviews(); showView("history");
+      issueTableFilters = { open: true, overdue: false, owner: "" };
+      issueTableSort = "due"; issueTableGroup = "none";
+    }
+    // Scoring exact path: one Project owner/due pair in Details,
+    // no per-criterion fields; agenda/report show it once.
     clearForm(); clearDraft(); showView("eval");
     document.getElementById("project-name").value = "OwnerProj";
+    const projectOwnerInput = document.getElementById("project-owner");
+    const projectDueInput = document.getElementById("project-due");
+    if (!projectOwnerInput || !projectDueInput ||
+        projectOwnerInput.getBoundingClientRect().height < 44 ||
+        projectDueInput.getBoundingClientRect().height < 44 ||
+        document.querySelector("[id^='owner-'], [id^='due-'], [id^='owner-wrap-']"))
+      throw new Error("project owner/due details fields only");
+    projectOwnerInput.value = "Mei";
+    projectOwnerInput.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    projectDueInput.value = exampleDue(-1);
+    projectDueInput.dispatchEvent(new Event("change", { bubbles: true }));
     selected = [LIBRARY.find(c => c.id === "nextstep")];
     renderSelected(); startScoring(true);
     const row = document.querySelector('.eval-row[data-id="nextstep"]');
-    if (!row.querySelector("#owner-wrap-nextstep").classList.contains("hidden")) throw new Error("owner fields hidden before score");
     row.querySelector("button.fail").click();
-    const ownerInput = document.getElementById("owner-nextstep");
-    const dueInput = document.getElementById("due-nextstep");
-    if (row.querySelector("#owner-wrap-nextstep").classList.contains("hidden") ||
-        ownerInput.getBoundingClientRect().height < 44 || dueInput.getBoundingClientRect().height < 44) {
-      throw new Error("owner/due fields reveal on Fail");
-    }
+    if (row.querySelector("[id^='owner-'], [id^='due-']"))
+      throw new Error("no per-criterion owner/due on Fail");
     document.getElementById("comment-nextstep").value = "Fee hidden";
     document.getElementById("fix-nextstep").value = "Show fee";
-    ownerInput.value = "Mei"; ownerInput.dispatchEvent(new InputEvent("input", { bubbles: true }));
-    dueInput.value = exampleDue(-1); dueInput.dispatchEvent(new Event("change", { bubbles: true }));
     generateAgenda(false);
     const pending = window._pendingEval.results.find(r => r.id === "nextstep");
-    if (!pending || pending.owner !== "Mei" || pending.dueDate !== exampleDue(-1) ||
-        !document.querySelector("#agenda-area .due-chip.overdue") ||
-        !document.getElementById("agenda-area").textContent.includes("Mei")) {
-      throw new Error("owner/due agenda pending");
-    }
+    if (!pending || "owner" in pending || "dueDate" in pending ||
+        window._pendingEval.owner !== "Mei" ||
+        window._pendingEval.dueDate !== exampleDue(-1) ||
+        document.querySelectorAll("#agenda-area .project-owner-due").length !== 1 ||
+        !document.querySelector("#agenda-area .due-chip.overdue"))
+      throw new Error("project owner/due agenda pending once");
     row.querySelector("button.pass").click();
     generateAgenda(false);
-    const passed = window._pendingEval.results.find(r => r.id === "nextstep");
-    if (passed.owner !== "" || passed.dueDate !== "") throw new Error("owner/due cleared on Pass");
-    // Re-review carries owner/due; guard still blocks unscored save.
+    if (window._pendingEval.owner !== "Mei" || isProjectOverdue(window._pendingEval))
+      throw new Error("project owner stays, overdue clears when all pass");
+    // Draft: top-level pair saves/restores; legacy per-field draft
+    // migrates most-common owner + earliest due and strips fields.
+    localStorage.setItem("evalLoopDraft", JSON.stringify(collectDraft()));
+    const savedDraft = JSON.parse(localStorage.getItem("evalLoopDraft"));
+    if (savedDraft.owner !== "Mei" || savedDraft.dueDate !== exampleDue(-1) ||
+        Object.values(savedDraft.fields || {}).some(f => "owner" in f || "dueDate" in f))
+      throw new Error("draft project owner/due");
+    localStorage.setItem("evalLoopDraft", JSON.stringify({
+      project: "LegacyDraft", evalType: "screen", selectedIds: ["nextstep"],
+      fields: { nextstep: { score: "fail", comment: "x", fix: "y", owner: "James", dueDate: exampleDue(2) },
+                trust: { score: "fail", owner: "Mei", dueDate: exampleDue(-3) },
+                error: { score: "mixed", owner: "James", dueDate: exampleDue(5) } },
+      screenshots: [], proposed: [], journeySteps: [], annotations: []
+    }));
+    if (!restoreDraft() || document.getElementById("project-owner").value !== "James" ||
+        document.getElementById("project-due").value !== exampleDue(-3) ||
+        Object.values(scoreFields).some(f => "owner" in f || "dueDate" in f))
+      throw new Error("legacy draft owner/due migration");
+    clearForm(); clearDraft();
+    // Re-review + duplicate carry the project pair; guard still blocks.
     evaluations = []; loadExampleReviews(); showView("history");
     const journeyIdx = evaluations.findIndex(e => e.id === "example-journey-1");
-    await startReReview(journeyIdx);
-    setActiveJourneyStep("example-step-details");
-    const carriedOwner = document.getElementById("owner-example-step-details::trust");
-    if (!carriedOwner || carriedOwner.value !== "Mei" ||
-        document.getElementById("due-example-step-details::trust").value !== exampleDue(-1)) {
-      throw new Error("re-review carries owner/due");
-    }
+    duplicateEvaluation(journeyIdx);
+    const duplicated = evaluations.find(e => e.project === "Example · Sign-up journey" && e.id !== "example-journey-1");
+    if (!duplicated || duplicated.owner !== "James" || duplicated.dueDate !== exampleDue(-1) ||
+        duplicated.results.some(r => "owner" in r || "dueDate" in r))
+      throw new Error("duplicate carries project owner/due");
+    evaluations = evaluations.filter(e => e.id === "example-journey-1" ||
+      ["example-review-1", "example-review-2"].includes(e.id));
+    persistEvaluations(); renderHistory();
+    await startReReview(evaluations.findIndex(e => e.id === "example-journey-1"));
+    if (document.getElementById("project-owner").value !== "James" ||
+        document.getElementById("project-due").value !== exampleDue(-1) ||
+        document.querySelector("[id^='owner-'], [id^='due-']"))
+      throw new Error("re-review carries project owner/due");
     const beforeCount = evaluations.length;
     await saveEvaluation();
-    if (evaluations.length !== beforeCount) throw new Error("re-review guard with owner/due");
+    if (evaluations.length !== beforeCount) throw new Error("re-review guard with project owner/due");
     clearForm(); clearDraft();
+    // AI patch legacy owner/due applies at project level only.
+    const journeyEval = evaluations.find(e => e.id === "example-journey-1");
+    const patchResult = applyAiPatch([{ evaluationId: journeyEval.id,
+      resultId: journeyEval.results[0].id, owner: "Aisha", dueDate: exampleDue(4) }]);
+    const patched = evaluations.find(e => e.id === "example-journey-1");
+    if (patchResult.applied !== 1 || patched.owner !== "Aisha" ||
+        patched.dueDate !== exampleDue(4) ||
+        patched.results.some(r => "owner" in r || "dueDate" in r))
+      throw new Error("ai patch project owner/due");
+    patched.owner = "James"; patched.dueDate = exampleDue(-1); persistEvaluations();
+    // Report meta carries project owner/due once, not per issue.
+    let reportHTML = ""; const realOpenHtml = openHtmlDocument;
+    openHtmlDocument = h => { reportHTML = h; };
+    generateReportFromHistory(evaluations.findIndex(e => e.id === "example-journey-1"));
+    openHtmlDocument = realOpenHtml;
+    const reportDoc = new DOMParser().parseFromString(reportHTML, "text/html");
+    if (!reportHTML.includes("Project owner James") ||
+        !reportHTML.includes("Overdue · project due") ||
+        [...reportDoc.querySelectorAll(".top-issue, .issue")].some(el => el.textContent.includes("James")))
+      throw new Error("report project owner/due once, not per issue");
   }
 
 
@@ -2682,7 +2925,7 @@ if (!(() => {
     }
     if (document.getElementById("comment-" + writingKey).placeholder !== "What is the problem?" ||
         document.getElementById("fix-" + writingKey).placeholder !== "What should change?" ||
-        document.getElementById("owner-" + writingKey).placeholder !== "Owner" ||
+        document.getElementById("project-owner").placeholder !== "Owner" ||
         document.querySelector(".thumb-name").placeholder !== "Name" ||
         document.getElementById("rich-" + writingKey).dataset.placeholder !== "Research note") {
       throw new Error("scoring short placeholders");
@@ -2873,22 +3116,23 @@ if (!(() => {
     if (!cameraInputTapped || researchCameraKey !== "nextstep" ||
         document.getElementById("research-wrap-nextstep").classList.contains("hidden"))
       throw new Error("research camera exact tap");
-    // Research UI polish (chun screenshot): Owner/Due labels quiet,
-    // Camera aligned on the Research row at exactly 44px, toolbar
-    // compact + even with a soft mint active state (no solid block).
+    // Research UI polish: no per-criterion Owner/Due in scoring;
+    // Project owner/due labels quiet in Details, inputs aligned.
     const researchRow = document.querySelector(".eval-row[data-id='nextstep']");
-    const ownerLabel = researchRow.querySelector("label[for='owner-nextstep']");
-    const dueLabel = researchRow.querySelector("label[for='due-nextstep']");
-    if (!ownerLabel.querySelector(".muted") || !dueLabel.querySelector(".muted") ||
-        ownerLabel.getBoundingClientRect().height > 20 ||
-        dueLabel.getBoundingClientRect().height > 20)
-      throw new Error("owner/due labels");
-    const ownerInput = document.getElementById("owner-nextstep");
-    const dueInput = document.getElementById("due-nextstep");
+    if (researchRow.querySelector("[id^='owner-'], [id^='due-']"))
+      throw new Error("no per-criterion owner/due in research row");
+    const ownerLabel = document.querySelector("label[for='project-owner']");
+    const dueLabel = document.querySelector("label[for='project-due']");
+    if (!ownerLabel.textContent.includes("Project owner") ||
+        !dueLabel.textContent.includes("Project due date") ||
+        !ownerLabel.querySelector(".muted") || !dueLabel.querySelector(".muted"))
+      throw new Error("project owner/due labels");
+    const ownerInput = document.getElementById("project-owner");
+    const dueInput = document.getElementById("project-due");
     if (Math.round(ownerInput.getBoundingClientRect().height) !== 48 ||
         Math.round(dueInput.getBoundingClientRect().height) !== 48 ||
         Math.abs(ownerInput.getBoundingClientRect().top - dueInput.getBoundingClientRect().top) > 1)
-      throw new Error("owner/due input alignment");
+      throw new Error("project owner/due input alignment");
     const researchToggle = researchRow.querySelector(".research-toggle");
     if (Math.round(cameraBtn.getBoundingClientRect().height) !== 44 ||
         researchToggle.getBoundingClientRect().height < 44 ||

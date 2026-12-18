@@ -574,12 +574,16 @@
   .save-preset-card { border-style: dashed; color: var(--teal); }
 
   /* Templates: card options, one simple line-icon style throughout. */
-  .template-cards { grid-template-columns: 1fr 1fr; gap: var(--space-3); }
-  @media (min-width: 720px) { .template-cards { grid-template-columns: repeat(4, 1fr); } }
-  .template-card { min-height: 128px; padding: var(--space-4); border-radius: 20px; box-shadow: 0 10px 28px rgba(24,38,66,0.08); }
-  .template-icon { width: 40px; height: 40px; border-radius: 12px; background: #F0FDFA; color: var(--teal); display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
-  .template-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .template-card .choice-card-name { font-size: 17px; }
+  .template-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  @media (min-width: 720px) { .template-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); } }
+  .template-card { min-width: 0; min-height: 116px; padding: var(--space-3); border-radius: 18px; box-shadow: 0 10px 28px rgba(24,38,66,0.08); }
+  .template-icon { width: 36px; height: 36px; border-radius: 11px; background: #F0FDFA; color: var(--teal); display: flex; align-items: center; justify-content: center; margin-bottom: var(--space-2); }
+  .template-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  /* Titles never break mid-word (Dashboard/Onboarding/My template on phone):
+     smaller title + tighter padding leaves real headroom at 360px. */
+  .template-card .choice-card-name { font-size: 15px; line-height: 1.25; letter-spacing: -0.01em; overflow-wrap: normal; word-break: normal; hyphens: none; }
+  .template-card .choice-card-desc { overflow-wrap: normal; word-break: normal; hyphens: none; }
+  @media (min-width: 720px) { .template-card { padding: var(--space-4); } .template-card .choice-card-name { font-size: 16px; } }
   .template-count { display: block; color: var(--muted); font-size: 12px; font-weight: 700; margin-top: 6px; }
   .template-preview { background: #FFFFFF; border: 1px solid var(--border); border-radius: 20px; box-shadow: 0 10px 28px rgba(24,38,66,0.08); padding: var(--space-4); margin-bottom: var(--space-3); }
   .template-preview h4 { margin: 0; font-size: 18px; color: var(--navy); }

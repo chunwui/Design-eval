@@ -37,28 +37,47 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
       b.querySelector(".template-icon svg") &&
       getComputedStyle(b.querySelector(".template-icon svg")).strokeWidth === "1.8px" &&
       b.querySelector(".template-count").textContent === "5 criteria" &&
-      b.getBoundingClientRect().height >= 128)) throw new Error("template cards/icons/counts");
+      b.getBoundingClientRect().height >= 116)) throw new Error("template cards/icons/counts");
   // Distinct criteria: no id shared between templates, none generic library ids.
   const templateIdList = TEMPLATES.flatMap(t => t.ids);
   if (new Set(templateIdList).size !== templateIdList.length) throw new Error("template criteria repeat");
   if (templateIdList.some(id => ["nextstep","trust","handoff","error","stage","status","support"].includes(id)))
     throw new Error("template criteria generic");
   if (!templateIdList.every(id => LIBRARY.some(c => c.id === id))) throw new Error("template criteria missing from library");
-  // 2-col phone geometry in a 390px frame.
-  const tFrame = document.createElement("iframe");
-  tFrame.style.cssText = "width:390px;height:900px;border:0;";
-  document.body.appendChild(tFrame);
-  const tDoc = tFrame.contentDocument;
+  // 2-col phone geometry at 360/390px, inside the real container + section
+  // padding, with the longest titles: no mid-word break, one line each.
   const tStyles = [...document.querySelectorAll("style")].map(el => el.textContent).join(" ");
-  tDoc.open();
-  tDoc.write("<style>" + tStyles + "</style><div class='container'><div class='choice-cards template-cards'>" +
-    templateCards.slice(0, 4).map(b => b.outerHTML).join("") + "</div></div>");
-  tDoc.close();
-  const tRects = [...tDoc.querySelectorAll(".template-card")].map(el => el.getBoundingClientRect());
-  const twoCol = Math.abs(tRects[0].top - tRects[1].top) < 1 && tRects[2].top > tRects[0].bottom - 1 &&
-    tDoc.documentElement.scrollWidth <= 391;
-  tFrame.remove();
-  if (!twoCol) throw new Error("template cards not 2-col phone");
+  const longCards = ["dashboard", "onboarding", "ai"].map(id =>
+    document.querySelector('[data-template="' + id + '"]'));
+  longCards.push(document.getElementById("save-template"));
+  if (longCards.some(b => !b)) throw new Error("template long-title cards missing");
+  for (const tWidth of [360, 390]) {
+    const tFrame = document.createElement("iframe");
+    tFrame.style.cssText = "width:" + tWidth + "px;height:900px;border:0;";
+    document.body.appendChild(tFrame);
+    const tDoc = tFrame.contentDocument;
+    tDoc.open();
+    tDoc.write("<style>" + tStyles + "</style><div class='container'><section class='eval-section'>" +
+      "<div class='choice-cards template-cards'>" +
+      longCards.map(b => b.outerHTML).join("") + "</div></section></div>");
+    tDoc.close();
+    const tCards = [...tDoc.querySelectorAll(".template-card")];
+    const tRects = tCards.map(el => el.getBoundingClientRect());
+    const twoCol = Math.abs(tRects[0].top - tRects[1].top) < 1 && tRects[2].top > tRects[0].bottom - 1 &&
+      tDoc.documentElement.scrollWidth <= tWidth + 1;
+    if (!twoCol) throw new Error("template cards not 2-col phone " + tWidth);
+    for (const card of tCards) {
+      const name = card.querySelector(".choice-card-name");
+      const cs = getComputedStyle(name);
+      const oneLine = name.getBoundingClientRect().height <= parseFloat(cs.lineHeight) + 1;
+      if (cs.fontSize !== "15px" || cs.overflowWrap !== "normal" || cs.wordBreak !== "normal" ||
+          !oneLine || name.scrollWidth > name.clientWidth + 1)
+        throw new Error("template title breaks " + tWidth + " " + name.textContent + " " +
+          cs.fontSize + "/" + cs.overflowWrap + " h=" + name.getBoundingClientRect().height +
+          " sw=" + name.scrollWidth + " cw=" + name.clientWidth);
+    }
+    tFrame.remove();
+  }
   // Preview before use: tapping Forms shows its criteria, selects nothing yet.
   document.querySelector('[data-template="forms"]').click();
   const tPreview = document.getElementById("template-preview");
@@ -673,7 +692,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (btnH(document.getElementById("home-new-btn")) !== 44) throw new Error("home primary height " + btnH(document.getElementById("home-new-btn")));
   showView("eval");
   const presetH = [...document.querySelectorAll("[data-template]")].map(btnH);
-  if (presetH.some(h => h < 128)) throw new Error("template card heights " + presetH);
+  if (presetH.some(h => h < 116)) throw new Error("template card heights " + presetH);
   confirmDialog = realConfirmDialog;
   const modalPromise = confirmDialog("Delete this?", "Delete", true);
   const modalH = [...document.querySelectorAll(".modal-actions button")].map(btnH);

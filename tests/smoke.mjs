@@ -78,6 +78,65 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
     }
     tFrame.remove();
   }
+  // Spacing audit fix: 24 between groups / 12 within / 8 grid, phone
+  // card inset 16 everywhere, Criteria nesting trimmed, header aligned
+  // to the 960 container, History meta 12 / actions 16.
+  for (const sWidth of [360, 390, 1100]) {
+    const sFrame = document.createElement("iframe");
+    sFrame.style.cssText = "width:" + sWidth + "px;height:900px;border:0;";
+    document.body.appendChild(sFrame);
+    const sDoc = sFrame.contentDocument;
+    sDoc.open();
+    sDoc.write("<style>" + tStyles + "</style>" +
+      "<header><div class='brand'><div class='logo'></div><div><h1>Design Eval</h1></div></div></header>" +
+      "<div class='container'>" +
+      "<p class='home-subline'>Sub</p><div class='home-hero'>Hero</div>" +
+      "<div class='card attention-card'><div class='attention-subrow'>x</div></div>" +
+      "<div class='group-head'><div class='group-head-title'>Group</div></div>" +
+      "<div class='card' id='s-card'>Card</div><div class='card search-results'>Search</div>" +
+      "<section class='eval-section'><div id='criteria-selector' class='card'></div>" +
+      "<div id='selected-criteria' class='card'></div>" +
+      "<div class='template-preview'><div class='template-preview-row'>r</div></div>" +
+      "<span class='template-count'>5 criteria</span></section>" +
+      "<div class='card history-card'><div class='history-meta'>m</div>" +
+      "<details class='history-notes'><summary>Notes</summary></details>" +
+      "<button class='history-expand-btn'>Findings</button>" +
+      "<div class='history-actions'><button>Edit</button><button>Report</button></div></div>" +
+      "</div>");
+    sDoc.close();
+    const cs = el => sDoc.defaultView.getComputedStyle(el);
+    const q = sel => sDoc.querySelector(sel);
+    const phone = sWidth <= 640;
+    const inset = phone ? "16px" : "20px";
+    const header = q("header"), container = q(".container"), brand = q(".brand");
+    const checks = {
+      noOverflow: sDoc.documentElement.scrollWidth <= sWidth + 1,
+      headerAlign: Math.abs(header.getBoundingClientRect().left - container.getBoundingClientRect().left) < 1 &&
+        Math.abs(brand.getBoundingClientRect().left -
+          (container.getBoundingClientRect().left + parseFloat(cs(container).paddingLeft))) < 1,
+      cardInset: cs(q("#s-card")).paddingLeft === inset && cs(q(".home-hero")).paddingLeft === inset &&
+        cs(q(".search-results")).paddingLeft === inset && cs(q(".eval-section")).paddingLeft === inset &&
+        cs(q(".attention-card")).paddingLeft === "16px",
+      textEdge: !phone || Math.abs((q("#s-card").getBoundingClientRect().left + 16) -
+        (q(".attention-card").getBoundingClientRect().left + 16)) < 1,
+      criteriaTrim: cs(q("#criteria-selector")).paddingLeft === "12px" &&
+        cs(q("#selected-criteria")).paddingLeft === "16px" &&
+        cs(q(".template-preview")).marginTop === "12px",
+      groupGaps: cs(q(".group-head")).marginTop === "24px" && cs(q(".group-head")).marginBottom === "12px" &&
+        cs(q("#s-card")).marginBottom === "12px" && cs(q(".eval-section")).marginBottom === "24px" &&
+        cs(q(".home-hero")).marginBottom === "24px" && cs(q(".home-subline")).marginBottom === "24px",
+      snapped: cs(q(".attention-subrow")).marginTop === "8px" &&
+        cs(q(".template-count")).marginTop === "4px" &&
+        cs(q(".template-preview-row")).paddingTop === "8px",
+      historyGroup: cs(q(".history-meta")).marginTop === "12px" &&
+        cs(q(".history-notes")).marginTop === "12px" &&
+        cs(q(".history-expand-btn")).marginTop === "12px" &&
+        cs(q(".history-actions")).marginTop === "16px"
+    };
+    sFrame.remove();
+    if (Object.values(checks).some(v => !v))
+      throw new Error("spacing audit geometry " + sWidth + " " + JSON.stringify(checks));
+  }
   // Preview before use: tapping Forms shows its criteria, selects nothing yet.
   document.querySelector('[data-template="forms"]').click();
   const tPreview = document.getElementById("template-preview");
@@ -231,7 +290,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
       labelsAligned: Math.abs(names[0].top - names[1].top) < 1 && Math.abs(names[2].top - names[3].top) < 1 &&
         Math.abs(emotions[0].top - emotions[1].top) < 1 && Math.abs(emotions[2].top - emotions[3].top) < 1,
       spacing: getComputedStyle(card.querySelector(".history-status-row")).marginTop === "8px" &&
-        getComputedStyle(card.querySelector(".history-meta")).marginTop === "8px" &&
+        getComputedStyle(card.querySelector(".history-meta")).marginTop === "12px" &&
         getComputedStyle(journeyCard).paddingTop === "12px" &&
         getComputedStyle(card.querySelector(".journey-card-hint")).marginTop === "4px",
       hint: card.querySelector(".journey-card-hint").textContent.trim() === "Tap image to enlarge"
@@ -273,8 +332,8 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
       getComputedStyle(exampleCard.querySelector(".since-last")).backgroundColor !== "rgba(0, 0, 0, 0)") throw new Error("quiet since-last line");
   const homeHero = document.querySelector(".home-hero");
   if (!homeHero || document.querySelector(".home-tiles, .home-tile") ||
-      getComputedStyle(homeHero).marginBottom !== "16px" ||
-      getComputedStyle(exampleCard).paddingTop !== "20px" || getComputedStyle(exampleCard).marginBottom !== "16px" ||
+      getComputedStyle(homeHero).marginBottom !== "24px" ||
+      getComputedStyle(exampleCard).paddingTop !== "20px" || getComputedStyle(exampleCard).marginBottom !== "12px" ||
       getComputedStyle(exampleSummary).marginTop !== "12px" ||
       getComputedStyle(exampleCard.querySelector(".since-last")).marginTop !== "8px") {
     throw new Error("home spacing scale/grouping");
@@ -1547,8 +1606,8 @@ if (!(() => {
   closeLightbox();
   const historyFindingEl = card.querySelector(".history-finding");
   const historyGradientEl = card.querySelector(".history-gradient-evidence, .journey-card");
-  if (getComputedStyle(card).paddingTop !== "20px" || getComputedStyle(card).marginBottom !== "16px" ||
-      getComputedStyle(card.querySelector(".history-expand-btn")).marginTop !== "8px" ||
+  if (getComputedStyle(card).paddingTop !== "20px" || getComputedStyle(card).marginBottom !== "12px" ||
+      getComputedStyle(card.querySelector(".history-expand-btn")).marginTop !== "12px" ||
       getComputedStyle(card.querySelector(".history-expand-btn")).paddingTop !== "12px" ||
       (historyFindingEl && getComputedStyle(historyFindingEl).paddingTop !== "16px") ||
       (historyGradientEl && !["12px", "16px"].includes(getComputedStyle(historyGradientEl).paddingTop))) {

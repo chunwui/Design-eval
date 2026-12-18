@@ -7766,6 +7766,7 @@ async function uploadToFirebaseStorage(name, dataUrl) {
   let deferredPrompt = null;
   const standalone = ["standalone","fullscreen","minimal-ui"].some(m=>window.matchMedia("(display-mode: "+m+")").matches) || window.navigator.standalone || document.referrer.startsWith("android-app://") || new URLSearchParams(location.search).has("pwa");
   if (btn && standalone) btn.hidden = true;
+  if(navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(apps=>{if(apps.length&&btn)btn.hidden=true;}).catch(()=>{});
   window.addEventListener("beforeinstallprompt", e => {
     e.preventDefault();
     deferredPrompt = e;

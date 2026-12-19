@@ -3135,7 +3135,7 @@ if (!(() => {
     const dueInput = document.getElementById("project-due");
     if (Math.round(ownerInput.getBoundingClientRect().height) !== 48 ||
         Math.round(dueInput.getBoundingClientRect().height) !== 48 ||
-        Math.abs(ownerInput.getBoundingClientRect().top - dueInput.getBoundingClientRect().top) > 1)
+        dueInput.getBoundingClientRect().top <= ownerInput.getBoundingClientRect().bottom)
       throw new Error("project owner/due input alignment");
     // Phone: native dd/mm/yyyy + calendar icon need real width; the
     // "(optional)" qualifiers sit on their own aligned line.

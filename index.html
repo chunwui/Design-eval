@@ -998,9 +998,9 @@
 </style>
 </head>
 <body>
-<div id="lock-screen" style="position:fixed;inset:0;background:#0B1F3A;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
+<div id="lock-screen" style="position:fixed;inset:0;background:linear-gradient(#F7F3EC,#CCFBF1);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
   <div style="background:white;border-radius:18px;padding:24px;max-width:340px;width:100%;box-sizing:border-box;text-align:center;">
-    <div style="font-size:36px;">🔒</div>
+    
     <h2 style="margin:8px 0 4px;">Design Eval for UX Team</h2>
     <p class="muted" id="lock-msg" style="margin-top:0;">Review with evidence.</p>
     <input type="password" id="lock-input" inputmode="numeric" autocomplete="off" placeholder="6-digit passcode" maxlength="6" pattern="[0-9]*" style="width:100%;box-sizing:border-box;padding:14px;border:1px solid var(--border);border-radius:12px;text-align:center;font-size:18px;letter-spacing:4px;margin-bottom:12px;">
@@ -4800,7 +4800,7 @@ ${stamp || ownerDueText(e) || e.reviewer || e.designVersion ? `<div style="font-
 <table role="presentation" cellspacing="8" cellpadding="0" style="width:100%;border-collapse:separate;margin:12px -8px 4px;"><tr>${copyTile(fails.length, "Fail", "#B91C1C")}${copyTile(mixed.length, "Mixed", "#B45309")}${copyTile(passes.length, "Pass", "#047857")}</tr></table>
 ${copyTop.length ? `<div style="font-size:17px;font-weight:800;margin:14px 0 2px;">Top problems</div>${copyTop.map(item => `<div style="border-top:1px solid #F1F5F9;padding:12px 0;">${item.score === "fail" ? copyPill("#DC2626", "#FFFFFF", "Fail") : copyPill("#F59E0B", "#451A03", "Mixed")} <span style="font-size:16px;font-weight:800;">${escapeHTML(item.title)}</span>${plainProblem(item) ? `<div style="font-size:14px;color:#57606A;margin-top:6px;">Problem: ${escapeHTML(plainProblem(item))}</div>` : resultBucket(item) === "decision" ? `<div style="font-size:14px;color:#57606A;margin-top:6px;">Problem: Needs reviewer decision.</div>` : ""}${String(item.recommendedFix || "").trim() ? `<div style="font-size:14px;color:#57606A;margin-top:3px;">Fix: ${escapeHTML(String(item.recommendedFix).trim())}</div>` : ""}</div>`).join("")}` : `<div style="font-size:14px;color:#57606A;margin-top:12px;">${escapeHTML(verdictText(fails.length, mixedAction.length, mixedDecision.length))}</div>`}
 ${recommendation ? `<div style="font-size:17px;font-weight:800;margin:12px 0 4px;">Recommendation</div><div style="font-size:14px;color:#57606A;">${escapeHTML(recommendation)}</div>` : ""}
-<div style="background:#0B1F3A;color:#FFFFFF;border-radius:18px;padding:16px;margin-top:14px;"><div style="font-size:16px;font-weight:800;">Next review · ${reviewDate ? escapeHTML(reviewDate) : "not set"}</div><div style="font-size:14px;color:#CBD5E1;margin-top:4px;">${escapeHTML(nextBody)}</div></div>
+<div style="background:linear-gradient(#F7F3EC,#CCFBF1);color:#FFFFFF;border-radius:18px;padding:16px;margin-top:14px;"><div style="font-size:16px;font-weight:800;">Next review · ${reviewDate ? escapeHTML(reviewDate) : "not set"}</div><div style="font-size:14px;color:#CBD5E1;margin-top:4px;">${escapeHTML(nextBody)}</div></div>
 </div>`;
 
   openHtmlDocument(`<!DOCTYPE html>
@@ -5387,7 +5387,7 @@ function showCopyToast(msg) {
     t = document.createElement("div");
     t.id = "copy-toast";
     t.setAttribute("role", "status");
-    t.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0B1F3A;color:#fff;border-radius:999px;padding:13px 18px;font-size:14px;font-weight:700;box-shadow:0 10px 30px rgba(15,23,42,.25);z-index:999;opacity:0;transition:opacity .2s;";
+    t.style.cssText = "position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:linear-gradient(#F7F3EC,#CCFBF1);color:#fff;border-radius:999px;padding:13px 18px;font-size:14px;font-weight:700;box-shadow:0 10px 30px rgba(15,23,42,.25);z-index:999;opacity:0;transition:opacity .2s;";
     document.body.appendChild(t);
   }
   t.textContent = msg;

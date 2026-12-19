@@ -3588,5 +3588,5 @@ const title2 = await runSmokePage("file:///tmp/design-eval-smoke-migration.html"
 if (title2 !== "SMOKE-OK") { console.error("FAIL migration", title2 || "no result"); process.exit(1); }
 
 if(!src.includes('id="home-checklist"')||!src.includes('function renderChecklist')||!src.includes('setTimeout(()=>{renderChecklist();renderCalendar()},500)')||!src.includes('padding:24px;max-width:340px;width:100%;box-sizing:border-box')){console.error("FAIL mobile checklist/passcode");process.exit(1)}
-if(!src.includes('function localToday()')||!src.includes('today=localToday()')||!src.includes('[0,6].includes(new Date(y,m,d).getDay())?"#DC2626"')||!src.includes('position:absolute;bottom:4px')||!src.includes('["S","M","T","W","T","F","S"]')){console.error("FAIL calendar local-date/weekend/dot");process.exit(1)}
+if(!src.includes('function localToday()')||!src.includes('today=localToday()')||!src.includes('[0,6].includes(new Date(y,m,d).getDay())?"#DC2626"')||!src.includes('position:absolute;bottom:4px')||!src.includes('["S","M","T","W","T","F","S"]')||!src.includes('t.due===iso&&!t.done')||!src.includes('t.due===calSel&&!t.done')){console.error("FAIL calendar local-date/weekend/dot");process.exit(1)}
 console.log("SMOKE-OK: all views render, filter and template tap works");

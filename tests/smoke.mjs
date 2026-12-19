@@ -2929,7 +2929,7 @@ if (!(() => {
     }
     if (document.getElementById("comment-" + writingKey).placeholder !== "What is the problem?" ||
         document.getElementById("fix-" + writingKey).placeholder !== "What should change?" ||
-        document.getElementById("project-owner").placeholder !== "Owner" ||
+        document.getElementById("project-owner").placeholder !== "Name" ||
         document.querySelector(".thumb-name").placeholder !== "Name" ||
         document.getElementById("rich-" + writingKey).dataset.placeholder !== "Research note") {
       throw new Error("scoring short placeholders");

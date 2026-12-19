@@ -3592,3 +3592,4 @@ if(!src.includes('function localToday()')||!src.includes('today=localToday()')||
 if(src.includes("t.due<=new Date().toISOString()")||!src.includes("t.due<=localToday()")){console.error("FAIL inbox local-date");process.exit(1)}
 if(!src.includes('filter(ev=>!sel||ev.project===sel)')||src.includes('+" fails most."')||!src.includes('Are fails going down?')||!src.includes('What fails most?')){console.error("FAIL analytics project trend/labels");process.exit(1)}
 console.log("SMOKE-OK: all views render, filter and template tap works");
+if(!src.includes('id="menu-inbox" style="font-family:inherit;color:inherit')||!src.includes('id="menu-analytics" style="font-family:inherit;color:inherit')||!src.includes('M4.9 4.9l2.1 2.1')){console.error("FAIL profile menu font/icon");process.exit(1)}

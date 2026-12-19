@@ -304,7 +304,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
     const checks = {
       noOverflow: fdoc.documentElement.scrollWidth <= width + 1 && card.getBoundingClientRect().right <= width + 1,
       statusRow: badge && status && Math.abs(badge.getBoundingClientRect().top - status.getBoundingClientRect().top) < 1,
-      countsIntegrated: counts && counts.textContent.includes("3 Fail") && counts.textContent.includes("4 Mixed") && counts.textContent.includes("4 Pass"),
+      countsIntegrated: counts && counts.textContent.includes("3 of 3 failed") && counts.textContent.includes("4 Mixed") && counts.textContent.includes("4 Pass"),
       meta: primary.textContent.includes("Example reviewer") && !primary.textContent.includes("Reviewer:") &&
         secondary && secondary.textContent.includes("Journey v1") && !secondary.textContent.includes("Design:"),
       notesCollapsed: notes && !notes.open && !card.querySelector(".result-detail"),
@@ -996,7 +996,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
       getComputedStyle(card.querySelector(".since-last")).backgroundColor !== "rgba(0, 0, 0, 0)")) throw new Error("home cards still stacked");
   const worseCard = trendCards.find(card => card.querySelector(".home-card-title").textContent === "WorseProj");
   if (!worseCard || worseCard.querySelector(".status-pill").textContent.trim() !== "● Action required" ||
-      worseCard.querySelector(".home-card-counts").textContent !== "3 Fail" ||
+      worseCard.querySelector(".home-card-counts").textContent !== "3 of 3 failed" ||
       worseCard.querySelector(".since-last").textContent !== "Fails 1 → 3 since last review") throw new Error("status pill + counts");
   if (/[\u{1F300}-\u{1FAFF}]/u.test(document.querySelector("#home-stats").textContent)) throw new Error("emoji on tiles");
   // Home attention + project card alignment at phone width: title full

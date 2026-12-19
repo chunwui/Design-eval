@@ -3536,7 +3536,7 @@ if (manifest.short_name !== "Design Eval" || manifest.display !== "standalone" |
     !manifest.icons.some(i => i.sizes === "192x192") || !manifest.icons.some(i => i.sizes === "512x512"))
   { console.error("FAIL manifest"); process.exit(1); }
 const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-if (!sw.includes("design-eval-v23") || !sw.includes("index.html") || !sw.includes("manifest.webmanifest"))
+if (!/design-eval-v\d+/.test(sw) || !sw.includes("index.html") || !sw.includes("manifest.webmanifest"))
   { console.error("FAIL service worker"); process.exit(1); }
 for (const icon of ["icon-192.png", "icon-512.png"]) {
   const bytes = readFileSync(new URL("../" + icon, import.meta.url));
@@ -3587,5 +3587,6 @@ writeFileSync("/tmp/design-eval-smoke-migration.html",
 const title2 = await runSmokePage("file:///tmp/design-eval-smoke-migration.html");
 if (title2 !== "SMOKE-OK") { console.error("FAIL migration", title2 || "no result"); process.exit(1); }
 
-if(!src.includes('id="home-checklist"')||!src.includes('function renderChecklist')||src.split('setTimeout(renderChecklist').length!==2||!src.includes('box-sizing:border-box;padding:24px;max-width:340px')){console.error("FAIL mobile checklist/passcode");process.exit(1)}
+if(!src.includes('id="home-checklist"')||!src.includes('function renderChecklist')||!src.includes('setTimeout(()=>{renderChecklist();renderCalendar()},500)')||!src.includes('padding:24px;max-width:340px;width:100%;box-sizing:border-box')){console.error("FAIL mobile checklist/passcode");process.exit(1)}
+if(!src.includes('function localToday()')||!src.includes('today=localToday()')||!src.includes('[0,6].includes(new Date(y,m,d).getDay())?"#DC2626"')||!src.includes('position:absolute;bottom:4px')||!src.includes('["S","M","T","W","T","F","S"]')){console.error("FAIL calendar local-date/weekend/dot");process.exit(1)}
 console.log("SMOKE-OK: all views render, filter and template tap works");

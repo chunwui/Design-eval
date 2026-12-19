@@ -1016,7 +1016,7 @@
       <h1>Design Eval for UX Team</h1>
       <div class="tagline">UX critique for the whole team</div>
     </div>
-  </div>
+  </div><button id="top-signout" style="margin-left:auto;border:1px solid var(--border);background:white;border-radius:999px;padding:10px 14px">Sign out</button>
 </header>
 <div class="container">
   <div class="nav">
@@ -1034,11 +1034,11 @@
     <details class="card sync-card"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center"><span><b>Sync</b> <span class="muted" id="sync-summary">Firebase</span></span><span aria-hidden="true">›</span></summary><div style="margin-top:12px">
       <p class="muted" id="sync-status" style="margin:0 0 12px;">Offline only — data stays in this browser (IndexedDB).</p>
       <div class="sync-actions">
-        <button type="button" class="secondary" id="sync-configure">Configure Firebase</button>
+        <button type="button" class="secondary" id="sync-configure" style="display:none">Configure Firebase</button>
         <button type="button" class="secondary" id="sync-signin" disabled>Sign in with Google</button>
-        <button type="button" class="secondary" id="sync-now" disabled>Sync now</button>
+        <button type="button" class="secondary" id="sync-now" style="display:none" disabled>Sync now</button>
         <button type="button" class="secondary hidden" id="sync-signout">Sign out</button>
-        <button type="button" class="secondary hidden" id="sync-clear">Remove config</button>
+        <button type="button" class="secondary hidden" id="sync-clear" style="display:none">Remove config</button>
       </div>
 </div></details>
   </div>
@@ -7888,5 +7888,5 @@ async function uploadToFirebaseStorage(name, dataUrl) {
   input.focus();
 })();
 </script>
-<script>setTimeout(()=>{renderChecklist();renderCalendar()},500);setInterval(()=>{if(document.getElementById("home-checklist")&&!document.getElementById("home-checklist").innerHTML)renderChecklist()},1000)</script></body>
+<script>setTimeout(()=>{renderChecklist();renderCalendar();document.getElementById("top-signout").onclick=async()=>{await initFirebase();await _fbAuth.signOut();location.reload()}},500);setInterval(()=>{if(document.getElementById("home-checklist")&&!document.getElementById("home-checklist").innerHTML)renderChecklist()},1000)</script></body>
 </html>

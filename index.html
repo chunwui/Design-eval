@@ -7719,7 +7719,7 @@ async function firebaseSignIn() {
   const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
   
   const result = await _fbAuth.signInWithPopup(provider);
-  if ((result.user.email || "").toLowerCase() !== "lim.chunwui@gmail.com") { await _fbAuth.signOut(); throw new Error("This account is not on the allowlist"); }
+  if ((result.user.email || "").toLowerCase() !== "lim.chunwui@gmail.com") { await syncNow().catch(()=>{});await _fbAuth.signOut(); throw new Error("This account is not on the allowlist"); }
   _fbUser = result.user;
   renderSyncUI();
   showToast("Signed in — syncing");
@@ -7758,7 +7758,7 @@ async function showSharedComments(token,e,type){
  document.getElementById("c-post").onclick=async()=>{const text=document.getElementById("c-text").value.trim();if(!text)return;await ref.add({name:document.getElementById("c-name").value.trim()||"Guest",email:document.getElementById("c-email").value.trim(),text,createdAt:firebase.firestore.FieldValue.serverTimestamp()});document.getElementById("c-text").value="";render()};
 }
 async function firebaseSignOut() {
-  if (_fbAuth) await _fbAuth.signOut();
+  if (_fbAuth) await syncNow().catch(()=>{});await _fbAuth.signOut();
   _fbUser = null;
   renderSyncUI();
   showToast("Signed out — data stays in this browser");
@@ -7888,5 +7888,5 @@ async function uploadToFirebaseStorage(name, dataUrl) {
   input.focus();
 })();
 </script>
-<script>setTimeout(()=>{renderChecklist();renderCalendar();document.getElementById("top-signout").onclick=async()=>{await initFirebase();await _fbAuth.signOut();location.reload()}},500);setInterval(()=>{if(document.getElementById("home-checklist")&&!document.getElementById("home-checklist").innerHTML)renderChecklist()},1000)</script></body>
+<script>setTimeout(()=>{renderChecklist();renderCalendar();document.getElementById("top-signout").onclick=async()=>{await initFirebase();await syncNow().catch(()=>{});await _fbAuth.signOut();location.reload()}},500);setInterval(()=>{if(document.getElementById("home-checklist")&&!document.getElementById("home-checklist").innerHTML)renderChecklist()},1000)</script></body>
 </html>

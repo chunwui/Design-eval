@@ -6349,7 +6349,7 @@ function renderHome() {
     const prev = group.items[1]?.e;
     const unscored = Math.max(c.unscored, e.results.length - c.fail - c.mixed - c.pass);
     const countDetail = [
-      c.fail ? `${c.fail} Fail` : "",
+      c.fail ? `${c.fail} of ${e.results.length} failed` : "",
       c.mixed ? `${c.mixed} Mixed` : "",
       c.pass ? `${c.pass} Pass` : "",
       unscored ? `${unscored} Unscored` : ""

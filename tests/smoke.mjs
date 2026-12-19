@@ -359,7 +359,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
       getComputedStyle(homeHero).marginBottom !== "32px" ||
       getComputedStyle(exampleCard).paddingTop !== "20px" || getComputedStyle(exampleCard).marginBottom !== "16px" ||
       getComputedStyle(exampleSummary).marginTop !== "12px" ||
-      getComputedStyle(exampleCard.querySelector(".since-last")).marginTop !== "12px") {
+      getComputedStyle(exampleCard.querySelector(".since-last")).marginTop !== "0px") {
     throw new Error("home spacing scale/grouping");
   }
   if (!exampleReportBtn.querySelector('svg path[d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"]') ||
@@ -998,6 +998,13 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
   if (!worseCard || worseCard.querySelector(".status-pill").textContent.trim() !== "● Action required" ||
       worseCard.querySelector(".home-card-counts").textContent !== "3 of 3 failed" ||
       worseCard.querySelector(".since-last").textContent !== "Fails 1 → 3 since last review") throw new Error("status pill + counts");
+  // Home card order: counts under pill, owner/due + trend above the
+  // Re-review button (button last, as in the approved mock), counts wrap
+  // instead of clipping, due chip drops the current year.
+  if (getComputedStyle(worseCard.querySelector(".home-card-counts")).whiteSpace !== "normal" ||
+      worseCard.querySelector(".home-card-summary").lastElementChild !== worseCard.querySelector(".home-rereview-btn") ||
+      formatCalendarDate(new Date().getFullYear() + "-12-24").includes(String(new Date().getFullYear())))
+    throw new Error("home card order/counts/due year");
   if (/[\u{1F300}-\u{1FAFF}]/u.test(document.querySelector("#home-stats").textContent)) throw new Error("emoji on tiles");
   // Home attention + project card alignment at phone width: title full
   // width, status pill below it, meta one short line, red action tint

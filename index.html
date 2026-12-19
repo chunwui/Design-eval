@@ -200,7 +200,10 @@
   .home-card-meta { font-size: 13px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .home-card-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: 20px; }
   .home-card-summary .status-pill { height: 24px; padding: 0 10px; margin-top: 0; font-size: 12px; white-space: nowrap; flex-shrink: 0; }
-  .home-card-counts { flex-basis: 100%; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; line-height: 1.3; flex-shrink: 0; }
+  .home-card-counts { flex-basis: 100%; font-size: 13px; font-weight: 600; color: var(--muted); white-space: normal; overflow-wrap: anywhere; line-height: 1.3; flex-shrink: 0; }
+  .home-card-summary .project-owner-due { flex-basis: 100%; margin-top: 4px; }
+  .home-card-meta-row { flex: 1 1 180px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .home-card-meta-row .since-last { margin-top: 0; }
   .home-trend { font-size: 13px; font-weight: 800; white-space: nowrap; flex-shrink: 0; padding-right: 3px; }
   .home-trend.improving { color: #059669; }
   .home-trend.worse { color: #DC2626; }
@@ -2224,7 +2227,7 @@ function formatDateTime(ts) {
 function formatCalendarDate(value) {
   const match = String(value || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return "";
-  return formatDate(new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+  return formatDateShort(new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
 }
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, function (ch) {
@@ -6367,9 +6370,7 @@ function renderHome() {
         </div>
         <div class="home-report-wrap"><button type="button" class="home-report-btn" aria-label="View report for ${escapeHTML(e.project)}" title="View report" onclick="event.stopPropagation(); generateReportFromHistory(${group.items[0].idx});"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8M16 17H8"/></svg></button><div>Report</div></div>
       </div>
-      <div class="home-card-summary">${statusPill(e)}<span class="home-card-counts">${countDetail}</span>${trend ? `<span class="home-trend ${trend[0]}">${trend[1]}</span>` : ""}<button type="button" class="home-rereview-btn" data-home-rereview="${group.items[0].idx}" aria-label="Start re-review of ${escapeHTML(e.project)}">Re-review →</button></div>
-      ${ownerDueHTML(e)}
-      ${sinceLast}
+      <div class="home-card-summary">${statusPill(e)}<span class="home-card-counts">${countDetail}</span>${ownerDueHTML(e)}${trend || sinceLast ? `<div class="home-card-meta-row">${trend ? `<span class="home-trend ${trend[0]}">${trend[1]}</span>` : ""}${sinceLast}</div>` : ""}<button type="button" class="home-rereview-btn" data-home-rereview="${group.items[0].idx}" aria-label="Start re-review of ${escapeHTML(e.project)}">Re-review →</button></div>
     </div>`;
   }).join("") : `<div class="card"><p class="muted" style="margin:0;">No projects match this filter. Tap the chip again to show all.</p></div>`;
   el.querySelectorAll("[data-home-rereview]").forEach(btn => btn.addEventListener("click", event => {

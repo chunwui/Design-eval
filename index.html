@@ -1016,7 +1016,7 @@
       <h1>Design Eval for UX Team</h1>
       <div class="tagline">UX critique for the whole team</div>
     </div>
-  </div><button id="top-signout" style="margin-left:auto;border:1px solid var(--border);background:white;border-radius:999px;padding:10px 14px">Sign out</button>
+  </div><button id="top-signout" style="margin-left:auto;border:1px solid var(--border);background:white;border-radius:999px;padding:10px 14px"><span id="profile-avatar">Sign out</span></button>
 </header>
 <div class="container">
   <div class="nav">
@@ -7888,5 +7888,5 @@ async function uploadToFirebaseStorage(name, dataUrl) {
   input.focus();
 })();
 </script>
-<script>setTimeout(()=>{renderChecklist();renderCalendar();document.getElementById("top-signout").onclick=async()=>{await initFirebase();await syncNow().catch(()=>{});await _fbAuth.signOut();location.reload()}},500);setInterval(()=>{if(document.getElementById("home-checklist")&&!document.getElementById("home-checklist").innerHTML)renderChecklist()},1000)</script></body>
+<script>setTimeout(()=>{renderChecklist();renderCalendar();initFirebase().then(()=>_fbAuth.onAuthStateChanged(u=>{if(u&&u.photoURL)document.getElementById("profile-avatar").innerHTML=`<img src="${u.photoURL}" style="width:28px;height:28px;border-radius:50%;vertical-align:middle"> ${u.displayName||"Sign out"}`}));document.getElementById("top-signout").onclick=async()=>{await initFirebase();await syncNow().catch(()=>{});await _fbAuth.signOut();location.reload()}},500);setInterval(()=>{if(document.getElementById("home-checklist")&&!document.getElementById("home-checklist").innerHTML)renderChecklist()},1000)</script></body>
 </html>

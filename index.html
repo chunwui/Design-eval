@@ -4329,7 +4329,7 @@ function showCompare(idx) {
         <div class="col"><h3>Current Design</h3>${current.map(s => `<img src="${escapeHTML(s)}" alt="Current design">`).join("") || "<p>None</p>"}</div>
         <div class="col"><h3>Proposed Design</h3>${proposed.map(s => `<img src="${escapeHTML(s)}" alt="Proposed design">`).join("") || "<p>None</p>"}</div>
       </div>
-    <script>setTimeout(renderChecklist,500);setInterval(()=>{if(document.getElementById("home-checklist")&&!document.getElementById("home-checklist").innerHTML)renderChecklist()},1000)</script></body></html>
+    </body></html>
   `);
 }
 
@@ -5941,7 +5941,7 @@ function saveAsPDF() {
   }
 }
 <\/script>
-<script>setTimeout(renderChecklist,500);setInterval(()=>{if(document.getElementById("home-checklist")&&!document.getElementById("home-checklist").innerHTML)renderChecklist()},1000)</script></body>
+</body>
 </html>`);
 }
 

@@ -2404,7 +2404,7 @@ if (!(() => {
       const countsFit = revWidth > 640
         ? countsCells.every(el => revDoc.defaultView.getComputedStyle(el).display === "none")
         : countsCells.length === 3 &&
-          countsCells.some(el => el.textContent.trim() === "3 of 11 failed · 4 Mixed · 4 Pass") &&
+          countsCells.some(el => el.textContent.trim() === "3 Fail · 4 Mixed · 4 Pass") &&
           countsCells.every(el => revDoc.defaultView.getComputedStyle(el).display === "block" &&
             el.getBoundingClientRect().width > 80 &&
             // Real headroom: counts end well inside the right edge,

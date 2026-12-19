@@ -7827,7 +7827,7 @@ async function uploadToFirebaseStorage(name, dataUrl) {
   const msg = document.getElementById("lock-msg");
   const err = document.getElementById("lock-error");
   if (new URLSearchParams(location.search).has("share")) { loadSharedReview().catch(()=>showToast("Could not load share link")); return; }
-  if(/design-eval\.(web\.app|firebaseapp\.com)/.test(location.hostname)){ initFirebase().then(()=>_fbAuth.onAuthStateChanged(u=>{if(u&&(u.email||"").toLowerCase()==="lim.chunwui@gmail.com")screen.remove()})); document.getElementById("lock-btn").onclick=()=>signInGoogle().then(()=>screen.remove()).catch(e=>err.textContent=e.message); input.style.display="none"; return; }
+  if(/design-eval\.(web\.app|firebaseapp\.com)/.test(location.hostname)){ initFirebase().then(()=>_fbAuth.onAuthStateChanged(u=>{if(u&&(u.email||"").toLowerCase()==="lim.chunwui@gmail.com")screen.remove()})); document.getElementById("lock-btn").onclick=()=>firebaseSignIn().then(()=>screen.remove()).catch(e=>err.textContent=e.message); input.style.display="none"; return; }
   const unlockedAt = Number(sessionStorage.getItem("evalLoopUnlockedAt") || 0);
   if (unlockedAt && Date.now() - unlockedAt < 30 * 60 * 1000) {
     screen.remove();

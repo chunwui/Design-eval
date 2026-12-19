@@ -66,7 +66,7 @@
   .eval-row:first-child { padding-top: var(--space-1); }
   .eval-row:last-child { padding-bottom: var(--space-1); }
   .score-btns { display: flex; gap: var(--space-3); margin: var(--space-4) 0 var(--space-3); flex-wrap: wrap; }
-  .score-btns button { padding: 8px 16px; border-radius: var(--radius-control); font-size: 13px; font-weight: 500; min-height: 36px; }
+  .score-btns button { padding: 8px 16px; border-radius: var(--radius-control); font-size: 13px; font-weight: 500; min-height: 0; }
   .score-btns button.pass { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
   .score-btns button.fail { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
   .score-btns button.mixed { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
@@ -532,7 +532,7 @@
   .owner-due-fields input[type="date"]::-webkit-date-and-time-value { text-align: left; }
   @media (max-width: 420px) {
     .owner-due-fields { grid-template-columns: 1fr; }
-    .owner-due-fields .field-label > span:first-child { min-height: 36px; }
+    .owner-due-fields .field-label > span:first-child { min-height: 0; }
   }
   .issue-meta-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
   .owner-chip, .due-chip { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 4px 11px 4px 5px; border-radius: var(--radius-pill); background: #F1F5F9; color: var(--navy); font-size: 13px; font-weight: 700; line-height: 1.2; }
@@ -688,7 +688,7 @@
   .preset-cards { margin-bottom: var(--space-4); }
   .custom-preset { position: relative; min-width: 0; }
   .custom-preset .choice-card { width: 100%; height: 100%; padding-right: 44px; }
-  .custom-preset-delete { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: var(--radius-circle); background: transparent; color: var(--muted); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+  .custom-preset-delete { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: var(--radius-circle); background: transparent; color: var(--muted); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
   .custom-preset-delete:focus-visible { outline: 3px solid var(--teal); outline-offset: 1px; }
   .save-preset-card { border-style: dashed; color: var(--teal); }
 

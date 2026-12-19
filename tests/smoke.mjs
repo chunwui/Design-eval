@@ -3587,4 +3587,5 @@ writeFileSync("/tmp/design-eval-smoke-migration.html",
 const title2 = await runSmokePage("file:///tmp/design-eval-smoke-migration.html");
 if (title2 !== "SMOKE-OK") { console.error("FAIL migration", title2 || "no result"); process.exit(1); }
 
+if(!src.includes('id="home-checklist"')||!src.includes('function renderChecklist')||src.split('setTimeout(renderChecklist').length!==2||!src.includes('box-sizing:border-box;padding:24px;max-width:340px')){console.error("FAIL mobile checklist/passcode");process.exit(1)}
 console.log("SMOKE-OK: all views render, filter and template tap works");

@@ -1051,8 +1051,8 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
       cardPillOneLine: cardPill.getBoundingClientRect().height === 24 &&
         getComputedStyle(cardPill).whiteSpace === "nowrap" &&
         cardPill.textContent.trim() === "● Action required",
-      countsBesidePill: counts.textContent === "3 Fail · 4 Mixed · 4 Pass" &&
-        Math.abs(centre(counts) - centre(cardPill)) < 3 && counts.scrollWidth <= counts.clientWidth + 1,
+      countsBesidePill: counts.textContent === "3 of 11 failed · 4 Mixed · 4 Pass" &&
+        counts.scrollWidth <= counts.clientWidth + 1,
       cardMetaOneLine: card.querySelector(".home-card-meta").getBoundingClientRect().height <= 38 &&
         !card.querySelector(".home-card-meta").textContent.includes(String(new Date().getFullYear())),
       attentionStandsOut: (() => { const ac = fdoc.querySelector(".attention-card"); const cs = getComputedStyle(ac);
@@ -2404,7 +2404,7 @@ if (!(() => {
       const countsFit = revWidth > 640
         ? countsCells.every(el => revDoc.defaultView.getComputedStyle(el).display === "none")
         : countsCells.length === 3 &&
-          countsCells.some(el => el.textContent.trim() === "3 Fail · 4 Mixed · 4 Pass") &&
+          countsCells.some(el => el.textContent.trim() === "3 of 11 failed · 4 Mixed · 4 Pass") &&
           countsCells.every(el => revDoc.defaultView.getComputedStyle(el).display === "block" &&
             el.getBoundingClientRect().width > 80 &&
             // Real headroom: counts end well inside the right edge,

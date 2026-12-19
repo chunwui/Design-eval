@@ -3471,7 +3471,7 @@ if (!(() => {
 writeFileSync("/tmp/design-eval-smoke.html", src + scenario);
 
 const candidates = [process.env.CHROME_BIN,
-  join(homedir(), ".cache/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-linux64/chrome-headless-shell"),
+  join(homedir(), ".cache/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-linux64/chrome-headless-shell"),
   "chromium", "google-chrome"].filter(Boolean);
 const bin = candidates.find(c => c.includes("/") ? existsSync(c) : true);
 

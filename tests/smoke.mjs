@@ -1758,8 +1758,8 @@ if (!(() => {
     const homeBtn = document.querySelector("[data-home-rereview]");
     if (!homeBtn || homeBtn.textContent.trim() !== "Re-review →" ||
         homeBtn.getBoundingClientRect().height < 44 ||
-        getComputedStyle(homeBtn).backgroundColor !== "rgba(0, 0, 0, 0)" ||
-        getComputedStyle(homeBtn).borderTopWidth !== "0px") throw new Error("home re-review quiet text action");
+        getComputedStyle(homeBtn).backgroundColor === "rgba(0, 0, 0, 0)" ||
+        getComputedStyle(homeBtn).borderTopWidth !== "0px") throw new Error("home re-review teal button");
     const trendEl = homeBtn.closest(".home-card").querySelector(".home-trend");
     if (trendEl) {
       const tr = trendEl.getBoundingClientRect(), br = homeBtn.getBoundingClientRect();

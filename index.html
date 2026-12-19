@@ -1002,9 +1002,9 @@
   <div style="background:white;border-radius:18px;padding:24px;max-width:340px;width:100%;box-sizing:border-box;text-align:center;">
     <div style="font-size:36px;">🔒</div>
     <h2 style="margin:8px 0 4px;">Design Eval for UX Team</h2>
-    <p class="muted" id="lock-msg" style="margin-top:0;">Enter passcode</p>
+    <p class="muted" id="lock-msg" style="margin-top:0;">Review with evidence.</p>
     <input type="password" id="lock-input" inputmode="numeric" autocomplete="off" placeholder="6-digit passcode" maxlength="6" pattern="[0-9]*" style="width:100%;box-sizing:border-box;padding:14px;border:1px solid var(--border);border-radius:12px;text-align:center;font-size:18px;letter-spacing:4px;margin-bottom:12px;">
-    <button class="primary" id="lock-btn" style="width:100%;">Unlock</button>
+    <button class="primary" id="lock-btn" style="width:100%;">Continue with Google</button>
     <p class="muted" id="lock-error" style="color:#DC2626;font-size:13px;min-height:18px;"></p>
     <button type="button" class="text-link" id="lock-reset" style="display:none;font-size:13px;">Forgot passcode? Reset it on this device</button>
   </div>
@@ -7827,6 +7827,7 @@ async function uploadToFirebaseStorage(name, dataUrl) {
   const msg = document.getElementById("lock-msg");
   const err = document.getElementById("lock-error");
   if (new URLSearchParams(location.search).has("share")) { loadSharedReview().catch(()=>showToast("Could not load share link")); return; }
+  if(/design-eval\.(web\.app|firebaseapp\.com)/.test(location.hostname)){ initFirebase().then(()=>_fbAuth.onAuthStateChanged(u=>{if(u&&(u.email||"").toLowerCase()==="lim.chunwui@gmail.com")screen.remove()})); document.getElementById("lock-btn").onclick=()=>signInGoogle().then(()=>screen.remove()).catch(e=>err.textContent=e.message); input.style.display="none"; return; }
   const unlockedAt = Number(sessionStorage.getItem("evalLoopUnlockedAt") || 0);
   if (unlockedAt && Date.now() - unlockedAt < 30 * 60 * 1000) {
     screen.remove();

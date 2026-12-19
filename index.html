@@ -7764,16 +7764,16 @@ async function firebaseSignOut() {
   renderSyncUI();
   showToast("Signed out — data stays in this browser");
 }
-function syncReviewsRef(){ return _fbDb.collection("users").doc(_fbUser.uid).collection("reviews"); }
+function syncReviewsRef(){ return _fbDb.collection("users").doc(_fbUser.email).collection("reviews"); }
 async function syncNow(){
  if(!_fbUser||!_fbDb) return false;
  const stamps=JSON.parse(storeGet("evalLoopSyncStamps")||"{}");
- const snap=await syncReviewsRef().get(); let changed=false;
+ const snap=await syncReviewsRef().get(); if(snap.empty) Object.keys(stamps).forEach(k=>delete stamps[k]); let changed=false;
  snap.forEach(doc=>{ const d=doc.data(); try{ const remote=normalizeEvaluations([JSON.parse(d.evaluation)])[0]; if(!remote) return; const i=evaluations.findIndex(e=>e.id===remote.id); if(i<0){evaluations.unshift(remote);changed=true;} else if((d.clientUpdatedAt||0)>(stamps[remote.id]?.at||0) && JSON.stringify(evaluations[i])!==JSON.stringify(remote)){evaluations[i]=remote;changed=true;} stamps[remote.id]={at:Math.max(stamps[remote.id]?.at||0,d.clientUpdatedAt||0),hash:JSON.stringify(remote)}; }catch(e){} });
  if(changed){ persist("evalLoop",JSON.stringify(evaluations)); updateHistoryBadge(); renderHome(); renderHistory(); }
  let skipped=0; const batch=_fbDb.batch(); let writes=0;
  for(const e of evaluations){ const json=JSON.stringify(e); if(json.length>900000){skipped++;continue;} if(stamps[e.id]?.hash!==json){ const at=Date.now(); batch.set(syncReviewsRef().doc(e.id),{evaluation:json,clientUpdatedAt:at,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true}); stamps[e.id]={at,hash:json}; writes++; } }
- const checkRef=_fbDb.collection("users").doc(_fbUser.uid).collection("meta").doc("checklist"); const checkSnap=await checkRef.get(); const localCheck=storeGet("evalLoopChecklist")||"[]"; if(checkSnap.exists&&(checkSnap.data().clientUpdatedAt||0)>(+storeGet("evalLoopChecklistAt")||0)){storeSet("evalLoopChecklist",checkSnap.data().tasks||"[]");storeSet("evalLoopChecklistAt",String(checkSnap.data().clientUpdatedAt));renderChecklist()}else{await checkRef.set({tasks:localCheck,clientUpdatedAt:Date.now()},{merge:true})}
+ const checkRef=_fbDb.collection("users").doc(_fbUser.email).collection("meta").doc("checklist"); const checkSnap=await checkRef.get(); const localCheck=storeGet("evalLoopChecklist")||"[]"; if(checkSnap.exists&&(checkSnap.data().clientUpdatedAt||0)>(+storeGet("evalLoopChecklistAt")||0)){storeSet("evalLoopChecklist",checkSnap.data().tasks||"[]");storeSet("evalLoopChecklistAt",String(checkSnap.data().clientUpdatedAt));renderChecklist()}else{await checkRef.set({tasks:localCheck,clientUpdatedAt:Date.now()},{merge:true})}
  if(writes) await batch.commit();
  storeSet("evalLoopSyncStamps",JSON.stringify(stamps)); storeSet("evalLoopLastSynced",String(Date.now())); storeSet("evalLoopSyncQueue","[]"); renderSyncUI();
  showToast(skipped?("Synced — "+skipped+" large review(s) kept local only"):"Synced with Firebase"); return true;

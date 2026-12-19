@@ -12,7 +12,7 @@ service cloud.firestore {
    allow update, delete: if allowed();
   }
   match /users/{uid}/{document=**} {
-   allow read, write: if allowed() && request.auth.uid == uid;
+   allow read, write: if allowed() && (request.auth.uid == uid || request.auth.token.email == uid);
   }
  }
 }

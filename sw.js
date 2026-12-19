@@ -1,6 +1,6 @@
 // Design Eval service worker: cache-first app shell for offline launch.
 // Data lives in IndexedDB/localStorage, never in this cache.
-const CACHE = "design-eval-v105";
+const CACHE = "design-eval-v106";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", event => {

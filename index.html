@@ -7717,7 +7717,7 @@ async function firebaseSignIn() {
   await initFirebase();
   const provider = new firebase.auth.GoogleAuthProvider();
   const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
-  if (standalone) { await _fbAuth.signInWithRedirect(provider); return; }
+  
   const result = await _fbAuth.signInWithPopup(provider);
   if ((result.user.email || "").toLowerCase() !== "lim.chunwui@gmail.com") { await _fbAuth.signOut(); throw new Error("This account is not on the allowlist"); }
   _fbUser = result.user;

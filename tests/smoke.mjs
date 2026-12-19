@@ -304,7 +304,7 @@ window.onerror = e => { document.title = "SMOKE-FAIL:" + e; };
     const checks = {
       noOverflow: fdoc.documentElement.scrollWidth <= width + 1 && card.getBoundingClientRect().right <= width + 1,
       statusRow: badge && status && Math.abs(badge.getBoundingClientRect().top - status.getBoundingClientRect().top) < 1,
-      countsIntegrated: counts && counts.textContent.includes("3 of 3 failed") && counts.textContent.includes("4 Mixed") && counts.textContent.includes("4 Pass"),
+      countsIntegrated: counts && counts.textContent.includes("3 Fail") && counts.textContent.includes("4 Mixed") && counts.textContent.includes("4 Pass"),
       meta: primary.textContent.includes("Example reviewer") && !primary.textContent.includes("Reviewer:") &&
         secondary && secondary.textContent.includes("Journey v1") && !secondary.textContent.includes("Design:"),
       notesCollapsed: notes && !notes.open && !card.querySelector(".result-detail"),

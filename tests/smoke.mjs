@@ -3157,8 +3157,8 @@ if (!(() => {
       const odDueStyle = odDoc.defaultView.getComputedStyle(odDue);
       if (odDue.getBoundingClientRect().width < 168 ||
           parseFloat(odDueStyle.paddingRight) > 10 ||
-          Math.abs(odOwner.getBoundingClientRect().top - odDue.getBoundingClientRect().top) > 1 ||
-          Math.abs(odOwnerOpt.getBoundingClientRect().top - odDueOpt.getBoundingClientRect().top) > 1 ||
+          odDue.getBoundingClientRect().top <= odOwner.getBoundingClientRect().bottom ||
+          odDueOpt.getBoundingClientRect().top <= odOwnerOpt.getBoundingClientRect().bottom ||
           odDoc.documentElement.scrollWidth > odWidth + 1)
         throw new Error("project due phone fit " + odWidth + " dueW=" +
           odDue.getBoundingClientRect().width + " padR=" + odDueStyle.paddingRight +
